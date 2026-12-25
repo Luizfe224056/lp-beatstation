@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel dos 10 Agentes de Crescimento Orgânico — LP Beatstation Studio</title>
+  <meta name="description" content="Central real e gratuita dos 10 agentes de SEO, RSS, IndexNow, Telegram Bot e roteiros diários para promover o LP Beatstation Studio com custo R$ 0." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" type="image/png" href="./assets/icon-512.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./config.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/icon-512.png" alt="LP Beatstation Studio" class="brand-icon" width="40" height="40" />
+        <div class="brand-text">
+          <span class="brand-name">LP Beatstation Studio</span>
+          <span class="brand-sub">CENTRAL DE 10 AGENTES</span>
+        </div>
+      </a>
+      <nav class="nav-links" style="display:flex;">
+        <a href="./index.html" class="nav-link">← Voltar ao Site</a>
+        <a href="./promo-feed.xml" class="nav-link" target="_blank" rel="noopener">RSS Feed</a>
+        <a href="./COMO_PUBLICAR_GRATIS.md" class="nav-link" target="_blank" rel="noopener">Guia R$ 0</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">Automação Orgânica • Custo R$ 0</span>
+        <h2>Painel dos 10 Agentes de Promoção</h2>
+        <p id="campaignMeta">Carregando campanha diária gerada pelo motor <code>10-agentes-promocao.mjs</code>...</p>
+      </div>
+
+      <div class="honesty-banner">
+        <strong>Transparência Técnica (Regra Honestidade Total):</strong> Nenhum site consegue disparar anúncios pagos de graça ou rodar bots fazendo spam automático em Instagram/TikTok/YouTube — isso gera banimento imediato. Este painel usa <strong>automação REAL, legal e 100% gratuita</strong> via <strong>GitHub Actions (cron diário)</strong>: atualiza SEO/sitemap, gera feed RSS (<code>promo-feed.xml</code>), dispara ping <strong>IndexNow</strong> (quando configurado), envia opcionalmente no seu <strong>canal Telegram via Bot API grátis</strong> e prepara diariamente 10 peças prontas para copiar ou agendar no Buffer/IFTTT.
+      </div>
+
+      <div class="agents-grid" id="agentsGrid"></div>
+
+      <div class="changelog-box" style="margin-top:28px;">
+        <h4>⚡ Como deixar os 10 Agentes rodando todo dia de graça</h4>
+        <ol class="download-list">
+          <li>Suba a pasta <code>website/</code> para um repositório grátis no <strong>GitHub</strong> e ative o <strong>GitHub Pages</strong> (custo R$ 0).</li>
+          <li>Copie <code>automation/auto-growth-agents.yml</code> para <code>.github/workflows/auto-growth-agents.yml</code> no repositório do site.</li>
+          <li>Defina a variável <code>SITE_URL</code> no GitHub (<em>Settings → Secrets and variables → Actions → Variables</em>).</li>
+          <li><strong>Opcional (100% grátis):</strong> adicione <code>INDEXNOW_KEY</code> (indexação rápida Bing/Yandex) e <code>TELEGRAM_BOT_TOKEN</code> + <code>TELEGRAM_CHAT_ID</code> (post diário automático no seu canal do Telegram).</li>
+          <li>Pronto: todo dia às <strong>09:00 (Brasília)</strong> os 10 agentes rodam sozinhos na nuvem do GitHub e atualizam esta página!</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>© 2026 <strong>LP Beatstation Studio</strong> • Central de Crescimento Orgânico</div>
+      <div class="footer-links">
+        <a href="./index.html">Site Oficial</a>
+        <a href="./sitemap.xml">Sitemap XML</a>
+        <a href="./promo-feed.xml">RSS 2.0</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (async function () {
+      const grid = document.getElementById("agentsGrid");
+      const meta = document.getElementById("campaignMeta");
+      const toastEl = document.getElementById("toast");
+      let t = null;
+      function toast(m) {
+        toastEl.textContent = m;
+        toastEl.classList.add("show");
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+      }
+
+      try {
+        const res = await fetch("./data/latest-campaign.json?_=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        meta.innerHTML = `Campanha de <strong>${data.date}</strong> • Tema do dia: <strong style="color:var(--cyan)">${data.themeOfDay}</strong> • v${data.version}`;
+
+        grid.innerHTML = "";
+        data.agents.forEach((a) => {
+          const card = document.createElement("article");
+          card.className = "agent-card";
+          const statusClass = a.mode === "auto" ? "auto" : a.mode === "api" ? "api" : "copy";
+
+          const head = document.createElement("div");
+          head.className = "agent-head";
+          const h3 = document.createElement("h3");
+          h3.className = "agent-name";
+          h3.textContent = a.name;
+          const badge = document.createElement("span");
+          badge.className = "agent-status " + statusClass;
+          badge.textContent = a.modeLabel;
+          head.append(h3, badge);
+
+          const pre = document.createElement("div");
+          pre.className = "agent-output";
+          pre.textContent = a.output;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-ghost";
+          btn.style.minHeight = "44px";
+          btn.style.fontSize = "0.84rem";
+          btn.textContent = "📋 Copiar Saída do Agente";
+          btn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(a.output);
+              toast(`${a.name} copiado!`);
+            } catch (_) {
+              toast("Selecione e copie manualmente o texto acima.");
+            }
+          });
+
+          card.append(head, pre, btn);
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        meta.textContent = "Não foi possível carregar ./data/latest-campaign.json (abra via servidor HTTP ou GitHub Pages, não por duplo clique file://).";
+      }
+    })();
+  </script>
+</body>
+</html>

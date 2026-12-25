@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Atualize a URL abaixo quando publicar no seu domínio gratuito (GitHub Pages / Cloudflare Pages)
+Sitemap: https://SEU-USUARIO.github.io/lp-beatstation-studio/sitemap.xml

@@ -1,0 +1,39 @@
+name: "LP Beatstation - 10 Agentes de Crescimento (Gratis 24h)"
+
+on:
+  schedule:
+    # Roda todos os dias automaticamente às 09:00 (Brasília) / 12:00 UTC — 100% grátis no GitHub Actions
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run_growth_agents:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório do site
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Executar os 10 Agentes Orgânicos
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          APP_VERSION: "33.0"
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node automation/10-agentes-promocao.mjs
+
+      - name: Salvar sitemap, RSS e campanha diária
+        run: |
+          git config user.name "lp-growth-agents[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml promo-feed.xml data/latest-campaign.json automation/daily-output/
+          git diff --cached --quiet || git commit -m "chore(seo): campanha diária dos 10 agentes"
+          git push

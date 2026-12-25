@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LP Beatstation Studio — Sampler 128 Pads, Waveform 64x, 808 & Dual Audio BT para Android</title>
+  <meta name="description" content="Baixe o LP Beatstation Studio (v33.0) para Android: 128 pads 3D (Bancos A–H), Waveform Chopper Zoom 64x, Key Lock, Stems, Sequenciador 16-Step, Sintetizador 808, Dual Audio Bluetooth + Celular, Skins, Kits .ZIP e IA 24h." />
+  <meta name="keywords" content="LP Beatstation Studio, sampler android, drum pad android, beatmaker gratis, mpc celular, pads 3d funk, dual audio bluetooth android, waveform chopper, sintetizador 808, sequenciador 16 passos, separar stems, app de dj android" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#00e5ff" />
+  <link rel="canonical" href="https://SEU-USUARIO.github.io/lp-beatstation-studio/" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icon-512.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-512.png" />
+
+  <!-- Open Graph (WhatsApp / Facebook / Instagram / Telegram / Discord) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:site_name" content="LP Beatstation Studio" />
+  <meta property="og:title" content="LP Beatstation Studio — Estúdio de 128 Pads & Sampler Profissional no Android" />
+  <meta property="og:description" content="Pads 3D expressivos, Zoom 64x não-destrutivo, Dual Audio Bluetooth + Alto-falante em tempo real, Stems, 808 Synth, Kits .ZIP e Tema Dia/Noite. Teste grátis!" />
+  <meta property="og:image" content="./assets/feature-graphic.png" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="500" />
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LP Beatstation Studio — Sampler & Beatmaker Pro para Android" />
+  <meta name="twitter:description" content="128 pads, Dual Audio Bluetooth + Monitor local, Key Lock, Stems, 808 Synth e exportação WAV 24-bit." />
+  <meta name="twitter:image" content="./assets/feature-graphic.png" />
+
+  <!-- Schema.org JSON-LD: SoftwareApplication + FAQPage (Google Rich Snippets) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "LP Beatstation Studio",
+        "operatingSystem": "Android 7.0+",
+        "applicationCategory": "MultimediaApplication",
+        "softwareVersion": "33.0",
+        "description": "Estação standalone de produção musical e sampler para Android com 128 pads expressivos (Bancos A-H), waveform chopper com zoom 64x, sequenciador 16 passos, arranger, sintetizador 808, separação de stems, Dual Audio Bluetooth + Alto-falante/P2 em tempo real, skins personalizadas e exportação WAV/ZIP.",
+        "offers": [
+          { "@type": "Offer", "name": "Grátis (Banco A)", "price": "0.00", "priceCurrency": "BRL" },
+          { "@type": "Offer", "name": "Passe Baile 48h", "price": "12.90", "priceCurrency": "BRL" },
+          { "@type": "Offer", "name": "Passe Semana 7d", "price": "24.90", "priceCurrency": "BRL" },
+          { "@type": "Offer", "name": "Plano Mensal PRO", "price": "44.90", "priceCurrency": "BRL" },
+          { "@type": "Offer", "name": "Plano Anual VIP", "price": "249.90", "priceCurrency": "BRL" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "O LP Beatstation Studio é grátis?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim! O Banco A (16 pads) com até 3 áudios próprios, layouts 4x4/4x4 MAX/8x2, DESLIZE, PITCH 16, Tema Dia/Noite e Escala DPI são gratuitos. Os planos PRO liberam os Bancos B-H (128 pads), Saída Dupla BT, Kits .ZIP, Modo Flutuante, Skins e LP Studio IA." }
+          },
+          {
+            "@type": "Question",
+            "name": "Como funciona o Dual Audio Bluetooth + Celular?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Enquanto o áudio principal toca na caixa Bluetooth A2DP/LE Audio, uma segunda thread dedicada alimentada por buffer SPSC lock-free envia o monitoramento para o alto-falante do celular, fone P2 ou DAC USB-C com delay ajustável (0 a 500 ms) e proteção contra distorção." }
+          },
+          {
+            "@type": "Question",
+            "name": "Funciona offline em bailes e shows?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim! Todo o motor DSP, samples, sequenciador, mixer, exportação WAV e kits .ZIP funcionam 100% offline no aparelho. Internet é usada apenas para ativação/sincronização de licença, suporte online e LP Studio IA." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./config.js"></script>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#topo" class="brand">
+        <img src="./assets/icon-512.png" alt="Ícone LP Beatstation Studio" class="brand-icon" width="40" height="40" />
+        <div class="brand-text">
+          <span class="brand-name">LP Beatstation Studio</span>
+          <span class="brand-sub">DSP ENGINE • v33.0</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Navegação Principal">
+        <a href="#demo" class="nav-link">Demo ao Vivo</a>
+        <a href="#showcase" class="nav-link">Vídeo 10 Cenas</a>
+        <a href="#recursos" class="nav-link">Recursos</a>
+        <a href="#mecanica" class="nav-link">Mecânica</a>
+        <a href="#galeria" class="nav-link">Imagens</a>
+        <a href="#manual" class="nav-link">Manual</a>
+        <a href="#planos" class="nav-link">Planos</a>
+        <a href="#suporte" class="nav-link">Suporte</a>
+        <a href="./agentes.html" class="nav-link">10 Agentes</a>
+        <a href="#download" class="nav-cta">⬇ Baixar</a>
+      </nav>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Abrir menu">☰</button>
+    </div>
+  </header>
+
+  <main id="topo">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-row">
+            <span class="led-pill"><span class="led-dot"></span> Versão <span data-cfg="version">33.0</span> Oficial</span>
+            <span class="led-pill cyan">128 Pads • A–H</span>
+            <span class="led-pill amber">Dual Audio BT</span>
+            <span class="led-pill magenta">LP Studio IA</span>
+          </div>
+
+          <h1>Seu estúdio de <span class="accent">128 pads, sampler 64x e 808</span> direto no Android.</h1>
+          <p class="hero-lead">
+            Construído em modo paisagem com resposta instantânea e motor DSP 44.1 / 48 kHz:
+            pads 3D expressivos, waveform não-destrutiva com zoom 64x, Key Lock (sem desafinar),
+            separação de Stems, sequenciador 16 passos, saída simultânea Bluetooth + Alto-falante/P2
+            e exportação WAV 16/24-bit e Kits .ZIP.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#download" class="btn btn-primary" data-cfg-href="playStoreUrl" target="_blank" rel="noopener">
+              ▶ Baixar no Google Play
+            </a>
+            <a href="#download" class="btn btn-secondary" data-cfg-href="directApkUrl" target="_blank" rel="noopener">
+              ⬇ Download APK Direto
+            </a>
+            <a href="#showcase" class="btn btn-ghost">🎬 Ver Demo 10 Cenas</a>
+          </div>
+
+          <div class="hero-meta">
+            <span>📱 <strong>Android 7.0+</strong> (API 24)</span>
+            <span>🔄 <strong>Modo Paisagem</strong> + Auto-DPI</span>
+            <span>🔒 <strong>Ed25519</strong> + Keystore AES-256</span>
+            <span>📴 <strong>100% Offline</strong> no palco</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hardware-frame">
+            <img src="./assets/promo-cover-wide.jpg" alt="Hardware LP Beatstation Studio com pads 3D iluminados e waveform" width="1280" height="720" fetchpriority="high" />
+            <div class="hardware-frame-caption">
+              <span>COM.AISTUDIO.BEATSTATIONXL.MPXKQT</span>
+              <span>44.1/48 KHZ • DUAL BT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="stats-strip">
+          <div class="stat-card">
+            <div class="stat-value">128 Pads</div>
+            <div class="stat-label">8 Bancos (A–H) • 4×4 MAX fixo</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">64× Zoom</div>
+            <div class="stat-label">Waveform 720 amostras não-destrutiva</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">0–500 ms</div>
+            <div class="stat-label">Dual Audio BT + Monitor Local</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">24-bit WAV</div>
+            <div class="stat-label">Master Bounce + Kits & Perfis .ZIP</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 8-PAD DEMO -->
+    <section id="demo" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Teste Instantâneo no Navegador</span>
+          <h2>Sinta a pegada dos Pads antes de baixar</h2>
+          <p>Toque nos pads abaixo (ou use as teclas <strong>1–4</strong> e <strong>Q–R</strong> no computador). Som sintetizado em tempo real via Web Audio API — zero arquivos extras.</p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-topbar">
+            <div class="demo-title">🎛️ Mini Beatstation Demo • 130 BPM</div>
+            <div class="demo-controls">
+              <button type="button" class="btn btn-amber" id="demoBeatBtn">▶ Tocar Groove Demo</button>
+              <button type="button" class="btn btn-ghost" id="demoStopBtn">■ Parar</button>
+            </div>
+          </div>
+
+          <div class="pad-grid" id="webPadGrid">
+            <button type="button" class="drum-pad" data-sound="kick" data-key="1" style="--pad-color:#ff3b5c">
+              <span class="pad-code">A01 • KICK</span><span class="pad-key">1</span>
+              <span class="pad-name">PUNCH KICK</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="bass808" data-key="2" style="--pad-color:#e040fb">
+              <span class="pad-code">A02 • 808</span><span class="pad-key">2</span>
+              <span class="pad-name">SUB 808 GLIDE</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="snare" data-key="3" style="--pad-color:#ffb300">
+              <span class="pad-code">A03 • SNARE</span><span class="pad-key">3</span>
+              <span class="pad-name">CRISP SNARE</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="clap" data-key="4" style="--pad-color:#00e5ff">
+              <span class="pad-code">A04 • CLAP</span><span class="pad-key">4</span>
+              <span class="pad-name">STAGE CLAP</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="hihat" data-key="q" style="--pad-color:#00e676">
+              <span class="pad-code">A05 • HAT</span><span class="pad-key">Q</span>
+              <span class="pad-name">TRAP HI-HAT</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="openhat" data-key="w" style="--pad-color:#00e5ff">
+              <span class="pad-code">A06 • OPEN</span><span class="pad-key">W</span>
+              <span class="pad-name">OPEN CYMBAL</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="perc" data-key="e" style="--pad-color:#ffb300">
+              <span class="pad-code">A07 • PERC</span><span class="pad-key">E</span>
+              <span class="pad-name">BAILE ATABAQ</span>
+            </button>
+            <button type="button" class="drum-pad" data-sound="vox" data-key="r" style="--pad-color:#e040fb">
+              <span class="pad-code">A08 • FX</span><span class="pad-key">R</span>
+              <span class="pad-name">LASER DROP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 10-SCENE VIDEO SHOWCASE -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Apresentação Comercial Interativa (75s)</span>
+          <h2>Vídeo Showcase Oficial — 10 Cenas Narradas</h2>
+          <p>Assista ao roteiro completo real do <strong>Estúdio Promo</strong> do aplicativo com imagens 1920×1080, legendas sincronizadas, narração em Português (voz do navegador) e batida ao vivo.</p>
+        </div>
+
+        <div class="showcase-shell">
+          <div class="showcase-stage" id="showcaseStage">
+            <img id="showcaseImg" src="./assets/promo-cover-wide.jpg" alt="Cena atual do LP Beatstation Studio" loading="lazy" />
+            <div class="showcase-overlay">
+              <span class="showcase-scene-badge" id="showcaseBadge">CENA 1/10 • LP BEATSTATION STUDIO</span>
+              <div class="showcase-caption-box">
+                <h3 id="showcaseHeadline">LP BEATSTATION STUDIO</h3>
+                <p id="showcaseSubtitle">128 Pads • DSP Ultra-Baixa Latência • Saída Dupla BT + Celular • Tema Dia & Noite • Auto-DPI</p>
+              </div>
+            </div>
+          </div>
+          <div class="showcase-progress"><div class="showcase-progress-fill" id="showcaseProgress"></div></div>
+          <div class="showcase-bar">
+            <div class="demo-controls">
+              <button type="button" class="btn btn-primary" id="showcasePlayBtn">▶ Assistir Apresentação</button>
+              <button type="button" class="btn btn-ghost" id="showcaseNextBtn">⏭ Próxima Cena</button>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--text-secondary);cursor:pointer;min-height:44px;padding:0 6px;">
+                <input type="checkbox" id="showcaseVoiceToggle" checked /> 🎙️ Narração PT-BR
+              </label>
+            </div>
+            <div class="scene-pills" id="scenePills"></div>
+          </div>
+        </div>
+
+        <!-- Promo Cover Kit (16:9 & 9:16) -->
+        <div class="media-kit-grid">
+          <div class="media-kit-card">
+            <img src="./assets/feature-graphic.png" alt="Capa oficial 16:9 LP Beatstation Studio" loading="lazy" />
+            <div class="media-kit-footer">
+              <span><strong>Banner 16:9</strong> • YouTube / Site / Play Store (1024×500)</span>
+              <a href="./assets/feature-graphic.png" download="LP_Beatstation_Banner_16x9.png" class="btn btn-ghost" style="min-height:40px;padding:0 14px;font-size:0.82rem;">⬇ Baixar</a>
+            </div>
+          </div>
+          <div class="media-kit-card">
+            <img src="./assets/promo-cover-vertical.jpg" alt="Capa vertical 9:16 para Reels, TikTok e Shorts" loading="lazy" />
+            <div class="media-kit-footer">
+              <span><strong>Capa 9:16</strong> • Reels / TikTok / Status</span>
+              <a href="./assets/promo-cover-vertical.jpg" download="LP_Beatstation_Capa_9x16.jpg" class="btn btn-ghost" style="min-height:40px;padding:0 14px;font-size:0.82rem;">⬇ Baixar</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE INTERFACE & FEATURES -->
+    <section id="recursos" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Interface & Recursos Completos</span>
+          <h2>Todas as 7 áreas do estúdio em um único app</h2>
+          <p>Arquitetura modular em modo paisagem com gavetas flutuantes que nunca encolhem os pads.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">🥁</div>
+            <h3>MAIN • 128 Pads 3D Expressivos</h3>
+            <p>8 bancos (A–H), layouts <strong>4×4</strong>, <strong>4×4 MAX fixo</strong> e <strong>8×2</strong>. Faders <strong>RPT</strong>, <strong>Alvo [PAD/ALL]</strong> e <strong>XYFX</strong>. Modos <strong>DESLIZE</strong>, <strong>PITCH 16</strong>, <strong>SEL</strong>, <strong>LATCH</strong>, <strong>3D X/Y</strong> (padrão NORMAL 100% Dry) e <strong>PAD EDIT</strong> com Cópia Profunda independente.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon amber">📂</div>
+            <h3>Gavetas Flutuantes & PAD MIX</h3>
+            <p>Gaveta Esquerda com mini waveform, LOOP, CORTE, MONO/POLY, 4 knobs Q-Link e mini XYFX. Gaveta Direita (<strong>PASTAS</strong>) com prévia limpa isolada antes de carregar, favoritos, subpastas e <strong>PAD MIX</strong> de volume/pitch rápido.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon emerald">〰️</div>
+            <h3>SAMPLE • Waveform 64× & Stems</h3>
+            <p>720 amostras de alta definição, Zoom 64× (pinça ou botões) com alças de milissegundos (00:00.000). <strong>SALVAR NO PAD 100% não-destrutivo</strong>, knobs ao vivo na pré-escuta, <strong>Delay dedicado por pad</strong> (Bypass Estrito), <strong>SLICE</strong> 4/8/16 (Zero-Cross Snap) e separação de <strong>STEMS</strong> (Vocal, Bateria, Baixo, Outros).</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon magenta">🧩</div>
+            <h3>GRID • Sequenciador 16-Step & Arranger</h3>
+            <p>Programe batidas passo a passo com controle de velocidade por golpe, quantização, <strong>SWING</strong>, gravação ao vivo via <strong>OVD (Overdub)</strong> e <strong>ARRANGER</strong> para montar introdução, verso, viradas e drop.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🎚️</div>
+            <h3>MIXER • Console Pro & Sintetizador 808</h3>
+            <p>Volume, pan, mute/solo por canal, coloração clássica (<strong>Studio HD</strong>, <strong>Vintage 60</strong>, <strong>Warm 3000</strong>, <strong>Grit 1200</strong>), compressor/drive/reverb master, Limiter até <strong>180%</strong> e <strong>Sub Bass 808 Synth</strong> com glide e oitavas.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon magenta">🎛️</div>
+            <h3>PERFORM • Pad Gigante XYFX ao Vivo</h3>
+            <p>Tela dedicada de performance com <strong>Beat Repeat</strong>, <strong>Tape Stop</strong> (parada de vinil), <strong>Flanger</strong>, <strong>Low/High Pass Filter</strong> e <strong>Bit Crusher</strong>, controle de WET Mix e botão <strong>HOLD</strong> para travar o efeito.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon emerald">💾</div>
+            <h3>FILES • WAV 24-bit & Kits .ZIP</h3>
+            <p>Importe WAV/MP3/OGG, grave sua sessão via <strong>Master Audio Bounce (.WAV 16 ou 24-bit)</strong> em <code>Downloads/BeatStationXL</code> e compartilhe <strong>Kits .ZIP</strong> e <strong>Perfis de Config .ZIP</strong> completos (com cortes, loops, BPM, Skin e LEDs).</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon amber">🌈</div>
+            <h3>Visual • Tema Dia/Noite, LEDs & Skins</h3>
+            <p>Seletor de cores HSV / HEX / RGB, controle de transparência e ocultar ondinhas, <strong>Tema Dia</strong> (nitidez sob sol) e <strong>Tema Noite</strong>, <strong>LEDs Reativos 60 FPS</strong>, <strong>Letreiro 16 Pads até 450 sp</strong> (modo DVD Bounce), Letreiro Superior e <strong>Skin do Chassi</strong> com recorte interativo.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">⚙️</div>
+            <h3>CONFIG 4 Abas • Flutuante & LP Studio IA</h3>
+            <p>Áudio (Cabo P2, USB-C DAC, BT Sync + <strong>Saída Dupla BT</strong>), Tela & Tema (<strong>Escala DPI 70%–125% / AUTO</strong>), Perfis .ZIP e Tools: <strong>Modo Flutuante</strong> (sobre YouTube/Spotify/Reels), Editor BPM Key Lock, <strong>Estúdio Promo</strong>, <strong>Suporte 24h</strong> e <strong>LP Studio IA</strong>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUDIO ENGINE & MECHANICS -->
+    <section id="mecanica" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Engenharia Interna & Mecânica de Áudio</span>
+          <h2>Como o motor DSP e o Dual Audio Bluetooth funcionam</h2>
+          <p>Baixa latência real, zero travamento ao alternar rotas e qualidade de estúdio em celulares básicos ou topo de linha.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>DSP 44.1 / 48 kHz + 3 Tiers</h3>
+            <p>Inicializa no sample rate nativo do aparelho com fila <strong>SPSC wait-free</strong> (toque → DSP sem lock). Possui fallback automático em 3 níveis: <code>LOW_LATENCY</code> → <code>STANDARD_2X</code> → <code>SAFE_4X</code> e auto-ajuste de buffer ao detectar XRuns.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon amber">🎼</div>
+            <h3>WSOLA Key Lock & Filtros ZDF</h3>
+            <p>Algoritmo <strong>WSOLA Dual-Grain Hanning Overlap-Add</strong> (40–240 BPM) preserva o tom da voz (<em>Key Lock</em>) ou varia como vinil (<em>Com Pitch</em>). Filtros estéreo <strong>Cytomic Trapezoidal ZDF SVF</strong> garantem varreduras livres de clique.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon emerald">📡</div>
+            <h3>Dual Audio BT + Monitor Local</h3>
+            <p>O Bluetooth A2DP bloqueia em rajadas de 15–23 ms. Um <strong>RingBuffer SPSC Lock-Free (8192 frames)</strong> separa o BT da thread dedicada <code>URGENT_AUDIO</code> do monitor (Alto-falante, P2 ou USB-C), com delay 0–500 ms, HPF 90 Hz e soft limiter.</p>
+          </article>
+        </div>
+
+        <div class="pipeline-box">[Toque no Pad / MIDI] ──(Fila SPSC Wait-Free)──► [Thread DSP 44.1/48 kHz (URGENT_AUDIO)]
+                                                        │
+                     ┌──────────────────────────────────┴──────────────────────────────────┐
+                     ▼                                                                     ▼
+        [AudioTrack Principal]                                             [DualAudioDelayBuffer 0–500ms]
+        (Bluetooth A2DP / LE / P2 / USB)                                   (HPF 90 Hz + Headroom + Limiter)
+        WRITE_BLOCKING • Zero cortes                                                       │
+                                                                                           ▼
+                                                                          [DualMonitorRingBuffer SPSC 8192]
+                                                                                           │
+                                                                                           ▼
+                                                                          [Thread Monitor URGENT_AUDIO]
+                                                                          (Alto-falante ALARM/SONIF ou P2/USB)</div>
+      </div>
+    </section>
+
+    <!-- REAL SCREENSHOT GALLERY -->
+    <section id="galeria" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Imagens Reais do Aplicativo</span>
+          <h2>Galeria Completa em Full HD (1920×1080)</h2>
+          <p>Toque em qualquer imagem para ampliar em tela cheia. O app também possui layouts dedicados para Tablet 7″/10″, Computador e Dobráveis.</p>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid">
+          <figure class="shot-card" data-full="./assets/screenshots/01_pads_mixer_1920x1080.jpg" data-title="01 • Pads 3D Expressivos & Mixer ao Vivo">
+            <img src="./assets/screenshots/01_pads_mixer_1920x1080.jpg" alt="Pads 3D Expressivos e Mixer" loading="lazy" />
+            <figcaption class="shot-caption"><span>01 • Pads 3D Expressivos & Mixer</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/02_sample_chopper_fx_1920x1080.jpg" data-title="02 • Sample Chopper 64x, Slice & Delay por Pad">
+            <img src="./assets/screenshots/02_sample_chopper_fx_1920x1080.jpg" alt="Sample Chopper e FX" loading="lazy" />
+            <figcaption class="shot-caption"><span>02 • Sample Chopper 64× & FX</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/03_step_sequencer_1920x1080.jpg" data-title="03 • Sequenciador 16 Passos & Arranger">
+            <img src="./assets/screenshots/03_step_sequencer_1920x1080.jpg" alt="Sequenciador 16 Passos" loading="lazy" />
+            <figcaption class="shot-caption"><span>03 • Sequenciador 16 Passos & Arranger</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/04_sample_browser_1920x1080.jpg" data-title="04 • Navegador de Pastas, Prévias & Favoritos">
+            <img src="./assets/screenshots/04_sample_browser_1920x1080.jpg" alt="Navegador de Pastas e Samples" loading="lazy" />
+            <figcaption class="shot-caption"><span>04 • Pastas Locais, Prévias & Favoritos</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/05_live_xy_dj_fx_1920x1080.jpg" data-title="05 • Perform XYFX ao Vivo (Beat Repeat, Tape Stop, Flanger)">
+            <img src="./assets/screenshots/05_live_xy_dj_fx_1920x1080.jpg" alt="XYFX DJ Performance" loading="lazy" />
+            <figcaption class="shot-caption"><span>05 • Perform XYFX ao Vivo</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/06_audio_midi_engine_1920x1080.jpg" data-title="06 • Motor de Áudio, Dual Output BT & USB MIDI">
+            <img src="./assets/screenshots/06_audio_midi_engine_1920x1080.jpg" alt="Motor de Áudio e MIDI" loading="lazy" />
+            <figcaption class="shot-caption"><span>06 • Áudio, Dual Output BT & MIDI</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/07_master_eq_export_1920x1080.jpg" data-title="07 • Master EQ, Bounce WAV 24-bit & Kits .ZIP">
+            <img src="./assets/screenshots/07_master_eq_export_1920x1080.jpg" alt="Master EQ e Exportação WAV/ZIP" loading="lazy" />
+            <figcaption class="shot-caption"><span>07 • Master EQ, Bounce WAV & .ZIP</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+          <figure class="shot-card" data-full="./assets/screenshots/08_skins_studio_ai_1920x1080.jpg" data-title="08 • Skins, LEDs, Letreiro 450sp & LP Studio IA">
+            <img src="./assets/screenshots/08_skins_studio_ai_1920x1080.jpg" alt="Skins Personalizadas e IA" loading="lazy" />
+            <figcaption class="shot-caption"><span>08 • Skins, LEDs & LP Studio IA</span><span>Ampliar ⤢</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE MANUAL & 22-STEP TUTORIAL -->
+    <section id="manual" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Instruções & Manual Oficial</span>
+          <h2>Guia Passo a Passo — Do Zero ao Baile</h2>
+          <p>Todo o manual integrado ao aplicativo organizado em 4 módulos rápidos.</p>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="tab-1">1. Início Rápido</button>
+          <button type="button" class="tab-btn" data-tab="tab-2">2. Abas & Motor</button>
+          <button type="button" class="tab-btn" data-tab="tab-3">3. Cores, LEDs & Skins</button>
+          <button type="button" class="tab-btn" data-tab="tab-4">4. .ZIP, Áudio & IA</button>
+        </div>
+
+        <div id="tab-1" class="tab-panel active">
+          <div class="manual-grid">
+            <article class="manual-card">
+              <span class="manual-step-tag emerald">PASSO 1 • PADS & BANCOS</span>
+              <h4>128 Pads (Bancos A–H) & 4×4 MAX Fixo</h4>
+              <p>Toque nos 16 pads na aba MAIN e alterne entre os 8 bancos (A–H). Use <strong>PAD: 4×4 / 4×4 MAX / 8×2</strong> — o 4×4 MAX fica salvo e as gavetas flutuam sem encolher os pads. No topo ficam REC, OVD, PLAY, STOP, CLK, Undo/Redo, Limiter e STOP ALL / CALAR.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag">PASSO 2 • 3D & MODOS</span>
+              <h4>3D NORMAL (Som Limpo), DESLIZE, PITCH 16 & RPT</h4>
+              <p>Os eixos 3D X e Y começam em <strong>NORMAL</strong> (100% Dry/Limpo). Ative <strong>DESLIZE</strong> para arrastar o dedo nos pads, <strong>PITCH 16</strong> para espalhar um som em 16 tons e <strong>RPT</strong> (Note Repeat) sincronizado ao BPM em sons internos e importados.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag amber">PASSO 3 • PAD EDIT</span>
+              <h4>Organizar, Trocar e Copiar (Cópia Profunda)</h4>
+              <p>Ative <strong>PAD EDIT</strong> para arrastar um pad sobre outro ou Copiar, Colar, Mover e Limpar. Copiar/Colar cria uma cópia 100% independente: mudar cortes, loop, BPM ou FX na cópia nunca altera o original.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag magenta">PASSO 4 • GRAVAR & FX</span>
+              <h4>Grave ao Vivo no GRID (OVD) e Comande o XYFX</h4>
+              <p>Com <strong>PLAY + OVD</strong> ativos no topo, tudo o que você tocar grava automaticamente no GRID. Na aba <strong>PERFORM</strong> (ou gaveta esquerda), arraste o dedo para Beat Repeat, Tape Stop, Flanger, Filtro e Bit Crusher com <strong>HOLD</strong>.</p>
+            </article>
+          </div>
+        </div>
+
+        <div id="tab-2" class="tab-panel">
+          <div class="manual-grid">
+            <article class="manual-card">
+              <span class="manual-step-tag">GAVETAS MAIN</span>
+              <h4>Gaveta Esquerda & Gaveta Direita (PASTAS)</h4>
+              <p>Na esquerda: mini waveform, LOOP, CORTE, MONO/POLY, 0st, 4 knobs Q-Link (TUNE, CUTOFF, RESO, LEVEL) e Mini XYFX. Na direita: navegue em pastas/favoritos, ouça prévia isolada no ▶ azul, carregue com <code>&gt; PAD</code> e ajuste no <strong>PAD MIX</strong>.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag emerald">SAMPLE PRO 64×</span>
+              <h4>Waveform 720 Amostras, Delay & Stems</h4>
+              <p>Zoom até 64× com alças de milissegundos. Knobs ao vivo na pré-escuta. <strong>SALVAR NO PAD</strong> é 100% não-destrutivo. Delay dedicado por pad com Bypass Estrito. <strong>SLICE</strong> 4/8/16 (Zero-Cross) + <strong>CONVERT TO BANK</strong> + separação de <strong>STEMS</strong>.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag amber">GRID + ARRANGER</span>
+              <h4>Sequenciador 16 Passos & Estrutura</h4>
+              <p>Programe batidas passo a passo, edite a velocidade por golpe, adicione SWING e use o ARRANGER para montar introdução, verso, virada e drop.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag magenta">MIXER + 808</span>
+              <h4>Console, Modos Vintage & Sub Bass 808</h4>
+              <p>Equilibre volume, pan, mute/solo por canal, aplique texturas Studio HD, Vintage 60, Warm 3000 ou Grit 1200, use compressor/drive/reverb master (até 180% com limiter) e toque o <strong>808 Synth</strong> integrado.</p>
+            </article>
+          </div>
+        </div>
+
+        <div id="tab-3" class="tab-panel">
+          <div class="manual-grid">
+            <article class="manual-card">
+              <span class="manual-step-tag amber">CORES & TEMA</span>
+              <h4>Tema Dia/Noite, HEX/RGB & Ondinhas</h4>
+              <p>Alterne entre <strong>☀ DIA</strong> (alta nitidez sob sol) e <strong>🌙 NOITE</strong>. Em <strong>CORES</strong>, ajuste paleta HSV, códigos HEX e R/G/B, transparência sobre a Skin, brilho e opção de ocultar/mostrar as ondas nos pads.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag">LEDS & LETREIROS</span>
+              <h4>3 Abas: Reativos, 16 Pads (450sp) & Topo</h4>
+              <p>1) LEDs Reativos 60 FPS (Grave/Médio/Agudo); 2) Letreiro 16 Pads com quebra de linha, 5 fontes, negrito/itálico, multicor, DVD Bounce e tamanho até 450 sp; 3) Letreiro Superior (largura 25%–100%, altura 10–40 sp).</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag magenta">SKIN DO CHASSI</span>
+              <h4>Foto da Galeria com Recorte Interativo</h4>
+              <p>Use sua logo ou qualquer foto no fundo dos 16 pads com controle exato de Zoom, Largura, Altura, Posição, Escurecimento e Desfoque, além de importar/exportar em <code>.ZIP</code>.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag emerald">AUTO-DPI (TELA)</span>
+              <h4>Proporção Perfeita em Qualquer Tela</h4>
+              <p>Em <strong>⚙️ CONFIG → TELA & TEMA</strong>, ajuste a Escala DPI em <strong>AUTO</strong> ou manual (<strong>70%–125%</strong>) para enquadrar todos os botões perfeitamente em celulares pequenos, tablets e dobráveis.</p>
+            </article>
+          </div>
+        </div>
+
+        <div id="tab-4" class="tab-panel">
+          <div class="manual-grid">
+            <article class="manual-card">
+              <span class="manual-step-tag emerald">FILES & EXPORT WAV</span>
+              <h4>Bounce WAV 16/24-bit & Kits .ZIP</h4>
+              <p>Importe pastas locais (PRO), salve projetos completos, grave sua batida em WAV 16 ou 24-bit (<code>Downloads/BeatStationXL</code>) e compartilhe Kits <code>.ZIP</code> preservando cortes, loops, BPM e Key Lock.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag">ÁUDIO & DUAL BT</span>
+              <h4>Cabo P2, USB-C DAC & Saída Dupla</h4>
+              <p>Em <strong>⚙️ CONFIG → ÁUDIO</strong>, escolha Cabo P2, USB-C DAC ou Bluetooth, calibre com TAP SYNC PULSE + Sync Offset (ms), ative Modo Low-End ou ligue a <strong>Saída Dupla PRO</strong> (BT + Alto-falante/Fone). Se usar canal <code>ALARM</code>, mantenha o volume de Alarme do celular acima de zero.</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag amber">PERFIS .ZIP</span>
+              <h4>Backup Completo de Visual & Áudio</h4>
+              <p>Salve e troque em 1 clique perfis <code>.ZIP</code> contendo Skin, LEDs, Letreiros, Tema Dia/Noite, Ondinhas, 4×4 MAX, Áudio e BPM (ex: perfil "Baile P2" e perfil "Estúdio Dia").</p>
+            </article>
+            <article class="manual-card">
+              <span class="manual-step-tag magenta">FLUTUANTE, PROMO & IA</span>
+              <h4>Modo Flutuante, Showcase & LP Studio IA</h4>
+              <p>Abra os pads flutuando sobre YouTube, Spotify ou Reels; gere demonstrações de 10 cenas com narração e capas 16:9 / 9:16 no <strong>Estúdio Promo</strong>; e use a <strong>LP Studio IA 24h</strong> integrada ao estúdio.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANS & PRICING (REAL VALUES FROM PlayBillingManager.kt) -->
+    <section id="planos" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Transparência Total • Grátis vs PRO</span>
+          <h2>Planos Oficiais do LP Beatstation Studio</h2>
+          <p>Comece gratuitamente sem cartão. Quando quiser liberar os 128 pads, Saída Dupla BT, Kits .ZIP, Skins, Flutuante e IA, escolha o passe ideal.</p>
+        </div>
+
+        <div class="plans-grid">
+          <article class="plan-card free">
+            <span class="plan-duration" style="color:var(--emerald)">Para Sempre</span>
+            <h3 class="plan-title">Modo Grátis</h3>
+            <div class="plan-price">R$ 0</div>
+            <div class="plan-type">Kit de Fábrica</div>
+            <p class="plan-desc">Banco A (16 pads) + até 3 áudios próprios, layouts 4×4 / 4×4 MAX / 8×2, DESLIZE, PITCH 16, Tema Dia/Noite e Escala DPI.</p>
+            <a href="#download" class="btn btn-secondary" style="min-height:44px;font-size:0.86rem;">Baixar Grátis</a>
+          </article>
+
+          <article class="plan-card">
+            <span class="plan-duration">48 Horas</span>
+            <h3 class="plan-title">Passe Baile</h3>
+            <div class="plan-price">R$ 12,90</div>
+            <div class="plan-type">Compra avulsa • lp_pass_48h</div>
+            <p class="plan-desc">Ideal para shows e eventos no fim de semana. Libera todos os recursos PRO por 48 horas sem renovação.</p>
+            <a href="#download" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">Ativar no App</a>
+          </article>
+
+          <article class="plan-card">
+            <span class="plan-duration">7 Dias</span>
+            <h3 class="plan-title">Passe Semana</h3>
+            <div class="plan-price">R$ 24,90</div>
+            <div class="plan-type">Compra avulsa • lp_pass_7d</div>
+            <p class="plan-desc">Produção completa, Saída Dupla BT, Stems e exportação de Kits .ZIP por 7 dias.</p>
+            <a href="#download" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">Ativar no App</a>
+          </article>
+
+          <article class="plan-card">
+            <span class="plan-duration">30 Dias</span>
+            <h3 class="plan-title">Plano Mensal PRO</h3>
+            <div class="plan-price">R$ 44,90</div>
+            <div class="plan-type">Assinatura • lp_pro_monthly</div>
+            <p class="plan-desc">Todos os 8 bancos (128 pads), janela flutuante, skins, Kits .ZIP ilimitados, Dual Audio BT e LP Studio IA.</p>
+            <a href="#download" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">Ativar no App</a>
+          </article>
+
+          <article class="plan-card best">
+            <span class="plan-badge">Mais Vendido</span>
+            <span class="plan-duration" style="color:var(--magenta)">365 Dias</span>
+            <h3 class="plan-title">Plano Anual VIP</h3>
+            <div class="plan-price">R$ 249,90</div>
+            <div class="plan-type">Assinatura • lp_pro_annual</div>
+            <p class="plan-desc">Melhor custo-benefício (equivale a R$ 20,82/mês). Acesso VIP completo por 1 ano inteiro.</p>
+            <a href="#download" class="btn btn-primary" style="min-height:44px;font-size:0.86rem;">Quero VIP Anual</a>
+          </article>
+        </div>
+
+        <p class="plans-note">
+          * Valores de referência no Brasil (<code>PlayBillingManager.kt</code>). O preço final exibido no Google Play ou checkout pode variar conforme país, impostos ou cupom promocional.
+          Pagamentos e assinaturas Google Play podem ser restaurados ou gerenciados a qualquer momento na própria loja.
+        </p>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD HUB -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Central Oficial de Downloads</span>
+          <h2>Baixe o LP Beatstation Studio agora</h2>
+          <p>Escolha entre a instalação oficial pela Google Play ou o download direto via GitHub Releases (hospedagem gratuita).</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card featured">
+            <span class="led-pill cyan" style="align-self:flex-start;">Recomendado • Atualização Automática</span>
+            <h3>Google Play Store</h3>
+            <ul class="download-list">
+              <li>Instalação verificada pelo Google Play Protect</li>
+              <li>Atualizações automáticas sem reinstalar APK</li>
+              <li>Assinaturas e restauração segura na conta Google</li>
+              <li>Pacote: <code>com.aistudio.beatstationxl.mpxkqt</code></li>
+            </ul>
+            <a href="#" data-cfg-href="playStoreUrl" target="_blank" rel="noopener" class="btn btn-primary">
+              ▶ Abrir no Google Play
+            </a>
+          </div>
+
+          <div class="download-card">
+            <span class="led-pill amber" style="align-self:flex-start;">Alternativa • Download Direto</span>
+            <h3>APK Oficial (v<span data-cfg="version">33.0</span>)</h3>
+            <ul class="download-list">
+              <li>Ideal para testes e dispositivos sem Play Store</li>
+              <li>Requisitos: Android 7.0+ (API 24), modo paisagem</li>
+              <li>Hospedado grátis via GitHub Releases</li>
+              <li>Para atualizar sem perder kits, instale por cima</li>
+            </ul>
+            <a href="#" data-cfg-href="directApkUrl" target="_blank" rel="noopener" class="btn btn-secondary">
+              ⬇ Baixar APK Direto
+            </a>
+          </div>
+        </div>
+
+        <div class="changelog-box">
+          <h4>🚀 Novidades da Versão <span data-cfg="version">33.0</span> (Build <span data-cfg="versionCode">33</span>)</h4>
+          <ul class="download-list">
+            <li><strong>Dual Audio Bluetooth corrigido e sem travamentos:</strong> monitoramento no alto-falante do celular agora aceita roteamento multi-saída <code>ALARM</code>/<code>SONIFICATION</code> sem falsas rejeições e abre/fecha de forma assíncrona sem cortar o áudio Bluetooth.</li>
+            <li><strong>Editor de Skin aprimorado:</strong> ajuste fino de imagem alinhado aos 16 pads com pré-visualização em tempo real e exportação em <code>.ZIP</code>.</li>
+            <li><strong>SDK atualizado & Play Console:</strong> <code>androidx.fragment:fragment:1.8.9</code> fixado via <code>constraints</code>, target SDK 36 e R8/Minify otimizado.</li>
+            <li><strong>Segurança blindada:</strong> licenciamento assimétrico Ed25519 + cofre Android Keystore AES-256-GCM + <code>allowBackup=false</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORT, PRIVACY & AI -->
+    <section id="suporte" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Atendimento, Segurança & Privacidade</span>
+          <h2>Suporte 24h & Canais Oficiais</h2>
+          <p>Todo usuário conta com suporte direto dentro do app (ícone de ⚙️ CONFIG → Suporte) e por e-mail oficial.</p>
+        </div>
+
+        <div class="support-grid">
+          <div class="support-card">
+            <h3>🤖 LP Studio IA 24h</h3>
+            <p>Assistente inteligente conectado ao estado real do seu estúdio (BPM, banco, pads e configurações) para tirar dúvidas e ajudar a produzir mais rápido.</p>
+            <a href="#download" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">Acessar dentro do App</a>
+          </div>
+          <div class="support-card">
+            <h3>💬 Suporte Humano & E-mail</h3>
+            <p>Envie seu <strong>Device ID</strong> (mostrado na tela de Suporte do app) para atendimento ágil sobre ativações, dúvidas de áudio Bluetooth ou sugestões.</p>
+            <a href="mailto:luuiz.amorim@gmail.com?subject=Suporte%20LP%20Beatstation%20Studio" class="btn btn-primary" style="min-height:44px;font-size:0.86rem;">✉ Enviar E-mail</a>
+          </div>
+          <div class="support-card">
+            <h3>🔒 Segurança & Privacidade</h3>
+            <p>Seus samples e projetos ficam salvos localmente no aparelho. Não exigimos permissões invasivas de galeria ampla (usa seletor do sistema) e licenças usam criptografia Ed25519 + Keystore AES-256-GCM.</p>
+            <a href="./COMO_PUBLICAR_GRATIS.md" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">📄 Ver Guia do Site</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Dúvidas Frequentes</span>
+          <h2>Perguntas e Respostas</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Por que o alto-falante do celular às vezes fica mudo no Dual Audio (canal ALARM)?</summary>
+            <div class="faq-answer">Quando o Android não permite dois fluxos <code>USAGE_MEDIA</code> separados ao mesmo tempo, o motor ativa automaticamente o canal <code>ALARM</code> no alto-falante interno. Basta deixar o volume de <strong>Alarme</strong> do celular acima de zero.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Qual a diferença entre SALVAR NO PAD e CORTAR REGIÃO no editor SAMPLE?</summary>
+            <div class="faq-answer"><strong>SALVAR NO PAD</strong> é 100% não-destrutivo: salva apenas suas marcações de início/fim, loop e FX mantendo o áudio original inteiro. <strong>CORTAR REGIÃO</strong> remove permanentemente o trecho selecionado.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Funciona com controladores USB MIDI e fones P2 / USB-C DAC?</summary>
+            <div class="faq-answer">Sim! O app conta com ponte <code>UsbMidiBridge</code> para controladores MIDI plug-and-play e prioriza saída direta P2 / USB-C DAC para latência mínima em shows ao vivo.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Como funciona a promoção gratuita dos 10 Agentes?</summary>
+            <div class="faq-answer">Acesse o <a href="./agentes.html" style="color:var(--cyan);font-weight:800;">Painel dos 10 Agentes de Crescimento</a>. Ele reúne a automação real e gratuita (SEO, sitemap, RSS, IndexNow, Telegram Bot API opcional e gerador diário de roteiros/legendas via GitHub Actions cron).</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIRAL SHARE BAR -->
+    <section class="section" style="padding-top:10px;">
+      <div class="container">
+        <div class="share-bar">
+          <div>
+            <h3 style="margin:0 0 4px;font-size:1.35rem;font-weight:900;">Curtiu? Ajude o app a alcançar mais DJs e beatmakers!</h3>
+            <p style="margin:0;color:var(--text-secondary);">Compartilhe em grupos de produção, funk, trap, DJ e status do WhatsApp em 1 clique.</p>
+          </div>
+          <div class="share-buttons">
+            <button type="button" class="btn btn-secondary" id="shareWhatsappBtn">WhatsApp</button>
+            <button type="button" class="btn btn-primary" id="shareTelegramBtn">Telegram</button>
+            <button type="button" class="btn btn-ghost" id="shareCopyBtn">📋 Copiar Link</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>© 2026 <strong>LP Beatstation Studio</strong> • Versão <span data-cfg="version">33.0</span> • Todos os direitos reservados.</div>
+      <div class="footer-links">
+        <a href="#demo">Demo</a>
+        <a href="#showcase">Showcase</a>
+        <a href="#planos">Planos</a>
+        <a href="#manual">Manual</a>
+        <a href="#download">Download</a>
+        <a href="./agentes.html">10 Agentes</a>
+        <a href="./promo-feed.xml">RSS Feed</a>
+        <a href="./sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Visualização ampliada">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Fechar imagem">×</button>
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
