@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Painel dos 10 Agentes de Crescimento Orgânico — LP Beatstation Studio</title>
-  <meta name="description" content="Central real e gratuita dos 10 agentes de SEO, RSS, IndexNow, Telegram Bot e roteiros diários para promover o LP Beatstation Studio com custo R$ 0." />
+  <title>Central de Divulgação — LP Beatstation Studio</title>
+  <meta name="description" content="Central oficial de materiais, roteiros diários e divulgação do LP Beatstation Studio para Android." />
   <meta name="robots" content="index, follow" />
   <link rel="icon" type="image/png" href="./assets/icon-512.png" />
   <link rel="stylesheet" href="./styles.css" />
@@ -17,13 +17,14 @@
         <img src="./assets/icon-512.png" alt="LP Beatstation Studio" class="brand-icon" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-name">LP Beatstation Studio</span>
-          <span class="brand-sub">CENTRAL DE 10 AGENTES</span>
+          <span class="brand-sub">CENTRAL DE DIVULGAÇÃO</span>
         </div>
       </a>
       <nav class="nav-links" style="display:flex;">
         <a href="./index.html" class="nav-link">← Voltar ao Site</a>
-        <a href="./promo-feed.xml" class="nav-link" target="_blank" rel="noopener">RSS Feed</a>
-        <a href="./COMO_PUBLICAR_GRATIS.md" class="nav-link" target="_blank" rel="noopener">Guia R$ 0</a>
+        <a href="./index.html#demo" class="nav-link">Testar Demo</a>
+        <a href="./index.html#download" class="nav-link">Baixar App</a>
+        <button type="button" class="nav-link nav-link-btn" id="openGuideBtn">Guia de Uso</button>
       </nav>
     </div>
   </header>
@@ -31,25 +32,24 @@
   <main class="section">
     <div class="container">
       <div class="section-head">
-        <span class="section-kicker">Automação Orgânica • Custo R$ 0</span>
-        <h2>Painel dos 10 Agentes de Promoção</h2>
-        <p id="campaignMeta">Carregando campanha diária gerada pelo motor <code>10-agentes-promocao.mjs</code>...</p>
+        <span class="section-kicker">Materiais Oficiais • Atualização Diária</span>
+        <h2>Central de Divulgação do Estúdio</h2>
+        <p id="campaignMeta">Carregando sugestões e roteiros prontos do dia...</p>
       </div>
 
       <div class="honesty-banner">
-        <strong>Transparência Técnica (Regra Honestidade Total):</strong> Nenhum site consegue disparar anúncios pagos de graça ou rodar bots fazendo spam automático em Instagram/TikTok/YouTube — isso gera banimento imediato. Este painel usa <strong>automação REAL, legal e 100% gratuita</strong> via <strong>GitHub Actions (cron diário)</strong>: atualiza SEO/sitemap, gera feed RSS (<code>promo-feed.xml</code>), dispara ping <strong>IndexNow</strong> (quando configurado), envia opcionalmente no seu <strong>canal Telegram via Bot API grátis</strong> e prepara diariamente 10 peças prontas para copiar ou agendar no Buffer/IFTTT.
+        <strong>Divulgação Segura e Oficial:</strong> Aqui você encontra textos prontos, roteiros para Reels/TikTok/Shorts, legendas e mensagens de convite para compartilhar o LP Beatstation Studio em suas redes sociais com 1 clique. Tudo revisado e livre de spam.
       </div>
 
       <div class="agents-grid" id="agentsGrid"></div>
 
       <div class="changelog-box" style="margin-top:28px;">
-        <h4>⚡ Como deixar os 10 Agentes rodando todo dia de graça</h4>
+        <h4>⚡ Como usar os roteiros todos os dias</h4>
         <ol class="download-list">
-          <li>Suba a pasta <code>website/</code> para um repositório grátis no <strong>GitHub</strong> e ative o <strong>GitHub Pages</strong> (custo R$ 0).</li>
-          <li>Copie <code>automation/auto-growth-agents.yml</code> para <code>.github/workflows/auto-growth-agents.yml</code> no repositório do site.</li>
-          <li>Defina a variável <code>SITE_URL</code> no GitHub (<em>Settings → Secrets and variables → Actions → Variables</em>).</li>
-          <li><strong>Opcional (100% grátis):</strong> adicione <code>INDEXNOW_KEY</code> (indexação rápida Bing/Yandex) e <code>TELEGRAM_BOT_TOKEN</code> + <code>TELEGRAM_CHAT_ID</code> (post diário automático no seu canal do Telegram).</li>
-          <li>Pronto: todo dia às <strong>09:00 (Brasília)</strong> os 10 agentes rodam sozinhos na nuvem do GitHub e atualizam esta página!</li>
+          <li>Escolha qualquer cartão acima e toque em <strong>Copiar Texto</strong>.</li>
+          <li>Baixe o banner ou capa vertical na seção de apresentação do site oficial.</li>
+          <li>Publique no Instagram Reels, TikTok, YouTube Shorts, WhatsApp ou Telegram.</li>
+          <li>Volte diariamente para conferir novas ideias de posts e chamadas atualizadas automaticamente.</li>
         </ol>
       </div>
     </div>
@@ -57,14 +57,35 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>© 2026 <strong>LP Beatstation Studio</strong> • Central de Crescimento Orgânico</div>
+      <div>© 2026 <strong>LP Beatstation Studio</strong> • Central Oficial de Divulgação</div>
       <div class="footer-links">
         <a href="./index.html">Site Oficial</a>
-        <a href="./sitemap.xml">Sitemap XML</a>
-        <a href="./promo-feed.xml">RSS 2.0</a>
+        <a href="./index.html#demo">Testar Demo</a>
+        <a href="./index.html#download">Downloads</a>
+        <a href="./index.html#suporte">Suporte</a>
+        <button type="button" class="footer-link-btn" id="openGuideFooterBtn">Guia do Site</button>
       </div>
     </div>
   </footer>
+
+  <!-- FRIENDLY GUIDE MODAL (NO RAW SOURCE CODE) -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="guideModalClose" aria-label="Fechar guia">×</button>
+      <span class="led-pill cyan">GUIA OFICIAL</span>
+      <h3 id="guideModalTitle" style="margin:12px 0 8px;font-size:1.4rem;font-weight:900;">Como usar a Central de Divulgação</h3>
+      <ol class="modal-steps">
+        <li>Todos os textos são atualizados diariamente e organizados por rede social.</li>
+        <li>Clique em <strong>Copiar Texto</strong> para enviar a legenda direto para sua área de transferência.</li>
+        <li>No site principal, você também pode baixar a arte em 16:9 e a capa vertical 9:16 em alta qualidade.</li>
+        <li>Para suporte ou parcerias, utilize os botões oficiais de WhatsApp, Instagram, Telegram ou e-mail no rodapé do site principal.</li>
+      </ol>
+      <div class="modal-actions">
+        <a href="./index.html#suporte" class="btn btn-primary">Ver Canais Oficiais</a>
+        <button type="button" class="btn btn-ghost" id="guideModalOkBtn">Entendi</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -73,22 +94,34 @@
       const grid = document.getElementById("agentsGrid");
       const meta = document.getElementById("campaignMeta");
       const toastEl = document.getElementById("toast");
+      const guideModal = document.getElementById("guideModal");
       let t = null;
+
       function toast(m) {
+        if (!toastEl) return;
         toastEl.textContent = m;
         toastEl.classList.add("show");
         clearTimeout(t);
         t = setTimeout(() => toastEl.classList.remove("show"), 2400);
       }
 
+      const openGuide = () => guideModal?.classList.add("open");
+      const closeGuide = () => guideModal?.classList.remove("open");
+      document.getElementById("openGuideBtn")?.addEventListener("click", openGuide);
+      document.getElementById("openGuideFooterBtn")?.addEventListener("click", openGuide);
+      document.getElementById("guideModalClose")?.addEventListener("click", closeGuide);
+      document.getElementById("guideModalOkBtn")?.addEventListener("click", closeGuide);
+      guideModal?.addEventListener("click", (e) => { if (e.target === guideModal) closeGuide(); });
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeGuide(); });
+
       try {
-        const res = await fetch("./data/latest-campaign.json?_=" + Date.now());
+        const res = await fetch("./data/latest-campaign.json?_=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        meta.innerHTML = `Campanha de <strong>${data.date}</strong> • Tema do dia: <strong style="color:var(--cyan)">${data.themeOfDay}</strong> • v${data.version}`;
+        meta.textContent = `Campanha de ${data.date || "hoje"} • Tema do dia: ${data.themeOfDay || "LP Beatstation Studio"} • Versão ${data.version || "33.0"}`;
 
         grid.innerHTML = "";
-        data.agents.forEach((a) => {
+        (data.agents || []).forEach((a) => {
           const card = document.createElement("article");
           card.className = "agent-card";
           const statusClass = a.mode === "auto" ? "auto" : a.mode === "api" ? "api" : "copy";
@@ -112,13 +145,13 @@
           btn.className = "btn btn-ghost";
           btn.style.minHeight = "44px";
           btn.style.fontSize = "0.84rem";
-          btn.textContent = "📋 Copiar Saída do Agente";
+          btn.textContent = "📋 Copiar Texto";
           btn.addEventListener("click", async () => {
             try {
               await navigator.clipboard.writeText(a.output);
               toast(`${a.name} copiado!`);
             } catch (_) {
-              toast("Selecione e copie manualmente o texto acima.");
+              toast("Selecione e copie o texto acima.");
             }
           });
 
@@ -126,7 +159,7 @@
           grid.appendChild(card);
         });
       } catch (e) {
-        meta.textContent = "Não foi possível carregar ./data/latest-campaign.json (abra via servidor HTTP ou GitHub Pages, não por duplo clique file://).";
+        meta.textContent = "Não foi possível carregar os materiais do dia agora. Tente novamente em instantes.";
       }
     })();
   </script>

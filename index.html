@@ -189,57 +189,147 @@
       </div>
     </section>
 
-    <!-- INTERACTIVE 8-PAD DEMO (STOPS CLEANLY — NO INFINITE LOOP) -->
+    <!-- REAL BROWSER BEATSTATION STUDIO DEMO (15m -> 15m wait -> 10m -> 15m wait -> 5m -> LOCK) -->
     <section id="demo" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <span class="section-kicker">Teste Instantâneo no Navegador</span>
-          <h2>Sinta a pegada dos Pads antes de baixar</h2>
-          <p>Toque nos pads abaixo (ou use as teclas <strong>1–4</strong> e <strong>Q–R</strong> no computador). O groove de demonstração toca 2 compassos e encerra automaticamente.</p>
+          <span class="section-kicker">Estúdio Real no Navegador • 3 Tentativas Grátis</span>
+          <h2>Teste o LP Beatstation Studio com seus próprios áudios</h2>
+          <p>Carregue <strong>samples e faixas reais direto do celular</strong> (MP3, WAV, OGG, M4A — 100% local, sem enviar nada para servidores). <strong>1ª tentativa: 15 min</strong> → espera 15 min → <strong>2ª tentativa: 10 min</strong> → espera 15 min → <strong>3ª tentativa: 5 min</strong>.</p>
         </div>
 
-        <div class="demo-shell">
-          <div class="demo-topbar">
-            <div class="demo-title">🎛️ Demonstração Interativa • 130 BPM</div>
-            <div class="demo-controls">
-              <button type="button" class="btn btn-amber" id="demoBeatBtn">▶ Tocar Groove Demo</button>
-              <button type="button" class="btn btn-ghost" id="demoStopBtn">■ Parar Som</button>
+        <div class="ws-shell" id="webStudio">
+          <!-- TOP TRANSPORT & TRIAL BAR -->
+          <div class="ws-topbar">
+            <div class="ws-status-group">
+              <span class="ws-phase-badge ready" id="wsPhaseBadge">PRONTO • TENTATIVA 1/3</span>
+              <span class="ws-timer" id="wsTimer">15:00</span>
+              <span class="ws-attempt-meta" id="wsAttemptLabel">1ª: 15m • 2ª: 10m • 3ª: 5m</span>
+            </div>
+            <div class="ws-id-group">
+              <span class="ws-id-pill">ID: <strong id="wsClientId">LPW-0000-0000</strong></span>
+              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsCopyIdBtn">📋 Copiar ID</button>
+              <button type="button" class="btn btn-primary ws-mini-btn" id="wsStartBtn">▶ Iniciar Tentativa 1 (15 min)</button>
+              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsStopAllBtn">■ Parar Tudo</button>
+              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsFullscreenBtn">⛶ Tela Cheia</button>
             </div>
           </div>
 
-          <div class="pad-grid" id="webPadGrid">
-            <button type="button" class="drum-pad" data-sound="kick" data-key="1" style="--pad-color:#ff3b5c">
-              <span class="pad-code">A01 • BUMBO</span><span class="pad-key">1</span>
-              <span class="pad-name">PUNCH KICK</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="bass808" data-key="2" style="--pad-color:#e040fb">
-              <span class="pad-code">A02 • GRAVE</span><span class="pad-key">2</span>
-              <span class="pad-name">SUB 808 GLIDE</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="snare" data-key="3" style="--pad-color:#ffb300">
-              <span class="pad-code">A03 • CAIXA</span><span class="pad-key">3</span>
-              <span class="pad-name">CRISP SNARE</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="clap" data-key="4" style="--pad-color:#00e5ff">
-              <span class="pad-code">A04 • PALMA</span><span class="pad-key">4</span>
-              <span class="pad-name">STAGE CLAP</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="hihat" data-key="q" style="--pad-color:#00e676">
-              <span class="pad-code">A05 • PRATO</span><span class="pad-key">Q</span>
-              <span class="pad-name">TRAP HI-HAT</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="openhat" data-key="w" style="--pad-color:#00e5ff">
-              <span class="pad-code">A06 • ABERTO</span><span class="pad-key">W</span>
-              <span class="pad-name">OPEN CYMBAL</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="perc" data-key="e" style="--pad-color:#ffb300">
-              <span class="pad-code">A07 • PERC</span><span class="pad-key">E</span>
-              <span class="pad-name">BAILE ATABAQ</span>
-            </button>
-            <button type="button" class="drum-pad" data-sound="vox" data-key="r" style="--pad-color:#e040fb">
-              <span class="pad-code">A08 • EFEITO</span><span class="pad-key">R</span>
-              <span class="pad-name">LASER DROP</span>
-            </button>
+          <!-- BACKING TRACK / FAIXA DO CELULAR DECK -->
+          <div class="ws-track-deck">
+            <input type="file" id="wsTrackInput" accept="audio/*" hidden />
+            <button type="button" class="btn btn-amber ws-mini-btn" id="wsTrackLoadBtn">🎵 Carregar Faixa do Celular</button>
+            <div class="ws-track-info">
+              <span class="ws-track-name" id="wsTrackName">Nenhuma faixa carregada (opcional)</span>
+              <input type="range" id="wsTrackSeek" min="0" max="1000" value="0" aria-label="Posição da faixa" />
+            </div>
+            <span class="ws-track-time" id="wsTrackTime">00:00 / 00:00</span>
+            <button type="button" class="btn btn-ghost ws-mini-btn" id="wsTrackPlayBtn">▶ Tocar Faixa</button>
+            <button type="button" class="btn btn-ghost ws-mini-btn" id="wsTrackStopBtn">■</button>
+            <label class="ws-inline-knob">Vol <input type="range" id="wsTrackVol" min="0" max="1.2" step="0.05" value="0.8" /></label>
+            <label class="ws-inline-knob">Vel <input type="range" id="wsTrackRate" min="0.7" max="1.3" step="0.01" value="1" /> <span id="wsTrackRateVal">1.00×</span></label>
+          </div>
+
+          <!-- MAIN WORKSPACE: 16 PADS + INSPECTOR -->
+          <div class="ws-main-grid">
+            <div class="ws-pads-panel">
+              <div class="ws-bank-bar">
+                <div class="ws-bank-tabs">
+                  <button type="button" class="ws-bank-btn active" id="wsBankABtn">BANCO A • FÁBRICA</button>
+                  <button type="button" class="ws-bank-btn" id="wsBankBBtn">BANCO B • MEUS SAMPLES</button>
+                </div>
+                <input type="file" id="wsLoadSamplesInput" accept="audio/*" multiple hidden />
+                <button type="button" class="btn btn-secondary ws-mini-btn" id="wsLoadSamplesBtn">📂 Carregar Samples</button>
+              </div>
+              <div class="ws-pad-grid" id="wsPadGrid"></div>
+            </div>
+
+            <div class="ws-inspector">
+              <div class="ws-inspector-head">
+                <div>
+                  <div class="ws-sel-title" id="wsSelPadName">A01 • BUMBO 808</div>
+                  <div class="ws-sel-sub" id="wsSelPadType">Kit de Fábrica (Sintetizado)</div>
+                </div>
+                <div class="ws-inspector-actions">
+                  <input type="file" id="wsReplacePadInput" accept="audio/*" hidden />
+                  <button type="button" class="btn btn-ghost ws-mini-btn" id="wsReplacePadBtn">Trocar Áudio</button>
+                  <button type="button" class="btn btn-ghost ws-mini-btn" id="wsClearPadBtn">Limpar</button>
+                </div>
+              </div>
+
+              <canvas id="wsWaveCanvas" class="ws-wave-canvas" width="520" height="120"></canvas>
+
+              <div class="ws-knobs-grid">
+                <label class="ws-slider-box">
+                  <span>Volume <strong id="wsPadVolVal">100%</strong></span>
+                  <input type="range" id="wsPadVol" min="0" max="1.5" step="0.02" value="1" />
+                </label>
+                <label class="ws-slider-box">
+                  <span>Pitch (Tom) <strong id="wsPadPitchVal">0 st</strong></span>
+                  <input type="range" id="wsPadPitch" min="-12" max="12" step="1" value="0" />
+                </label>
+                <label class="ws-slider-box">
+                  <span>Início (Corte)</span>
+                  <input type="range" id="wsPadStart" min="0" max="95" step="1" value="0" />
+                </label>
+                <label class="ws-slider-box">
+                  <span>Fim (Corte)</span>
+                  <input type="range" id="wsPadEnd" min="5" max="100" step="1" value="100" />
+                </label>
+              </div>
+
+              <div class="ws-toggles-row">
+                <label class="ws-check"><input type="checkbox" id="wsPadLoop" /> Loop contínuo</label>
+                <label class="ws-check"><input type="checkbox" id="wsPadCut" checked /> Cortar ao retocar (Cut)</label>
+              </div>
+
+              <div class="ws-master-row">
+                <label class="ws-slider-box">
+                  <span>Master Vol</span>
+                  <input type="range" id="wsMasterVol" min="0" max="1.3" step="0.02" value="0.9" />
+                </label>
+                <label class="ws-slider-box">
+                  <span>Filtro Master (LPF)</span>
+                  <input type="range" id="wsMasterFilter" min="250" max="18000" step="50" value="18000" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 16-STEP SEQUENCER -->
+          <div class="ws-seq-panel">
+            <div class="ws-seq-bar">
+              <div class="ws-seq-controls">
+                <button type="button" class="btn btn-primary ws-mini-btn" id="wsSeqPlayBtn">▶ Sequenciador</button>
+                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsSeqClearBtn">Limpar</button>
+                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsSeqTapBtn">TAP</button>
+              </div>
+              <label class="ws-inline-knob">
+                BPM <input type="range" id="wsSeqBpm" min="60" max="200" step="1" value="130" />
+                <strong id="wsSeqBpmVal">130 BPM</strong>
+              </label>
+            </div>
+            <div class="ws-seq-grid" id="wsSeqGrid"></div>
+          </div>
+
+          <!-- LOCK / COOLDOWN / READY OVERLAY -->
+          <div class="ws-lock-overlay open" id="wsLockOverlay">
+            <div class="ws-lock-card">
+              <div class="ws-lock-icon" id="wsLockIcon">🎛️</div>
+              <h3 id="wsLockTitle">Teste Real no Navegador — Tentativa 1/3</h3>
+              <p id="wsLockMsg">Você tem 15 minutos nesta tentativa para tocar os 16 pads, carregar seus samples e faixas reais do celular.</p>
+              <div class="ws-lock-timer" id="wsLockTimer">15:00</div>
+              <div class="ws-lock-id-row">
+                <span>Seu ID de Teste: <strong id="wsLockClientId">LPW-0000-0000</strong></span>
+                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsLockCopyIdBtn">📋 Copiar ID</button>
+              </div>
+              <div class="ws-lock-actions">
+                <button type="button" class="btn btn-primary" id="wsLockActionBtn">▶ Começar Agora (15 min)</button>
+                <a href="#download" class="btn btn-secondary" id="wsLockPlayBtn" target="_blank" rel="noopener">▶ Google Play</a>
+                <a href="#download" class="btn btn-amber" id="wsLockExtBtn" target="_blank" rel="noopener">⬇ Download Externo</a>
+                <a href="#suporte" class="btn btn-ghost" id="wsLockWaBtn" target="_blank" rel="noopener">💬 Enviar ID no WhatsApp</a>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -579,7 +669,7 @@
           <p>Escolha entre a instalação pela Google Play ou o download direto oficial — sempre atualizado no mesmo link fixo.</p>
         </div>
 
-        <div class="download-grid">
+        <div class="download-grid" id="downloadGrid">
           <div class="download-card featured">
             <span class="led-pill cyan" style="align-self:flex-start;">Recomendado • Atualização Automática</span>
             <h3>Google Play Store</h3>
@@ -655,9 +745,12 @@
           </div>
 
           <div class="support-card">
-            <h3>🔒 Privacidade &amp; Assistente IA</h3>
-            <p>Seus áudios e projetos ficam salvos no seu próprio aparelho. O aplicativo usa o seletor seguro do sistema e oferece Assistente IA 24h integrado para ajudar em tempo real.</p>
-            <a href="#download" class="btn btn-ghost" style="min-height:44px;font-size:0.86rem;">Baixar e Testar</a>
+            <h3>🔒 Privacidade &amp; Segurança</h3>
+            <p>Seus áudios e projetos ficam salvos no seu próprio aparelho. O aplicativo usa o seletor seguro do sistema e oferece Assistente IA 24h integrado.</p>
+            <div class="social-pills">
+              <button type="button" class="btn btn-ghost" id="openPrivacyBtn" style="min-height:44px;font-size:0.84rem;">🔒 Política de Privacidade</button>
+              <button type="button" class="btn btn-ghost" id="openSiteGuideBtn" style="min-height:44px;font-size:0.84rem;">📘 Guia do Site</button>
+            </div>
           </div>
         </div>
       </div>
@@ -711,20 +804,23 @@
 
   </main>
 
-  <!-- FOOTER -->
+  <!-- FOOTER (ZERO RAW XML/SOURCE CODE LINKS) -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div>© 2026 <strong>LP Beatstation Studio</strong> • Versão <span data-cfg="version">33.0</span> • Todos os direitos reservados.</div>
+      <div>
+        <div>© 2026 <strong>LP Beatstation Studio</strong> • Versão <span data-cfg="version">33.0</span> • Todos os direitos reservados.</div>
+        <div class="footer-socials" id="footerSocials"></div>
+      </div>
       <div class="footer-links">
-        <a href="#demo">Testar Pads</a>
+        <a href="#demo">Demo Web</a>
         <a href="#showcase">Apresentação</a>
         <a href="#planos">Planos</a>
         <a href="#manual">Manual</a>
         <a href="#download">Download</a>
         <a href="#suporte">Suporte</a>
         <a href="./agentes.html">Divulgação</a>
-        <a href="./promo-feed.xml">RSS</a>
-        <a href="./sitemap.xml">Sitemap</a>
+        <button type="button" class="footer-link-btn" id="footerPrivacyBtn">Privacidade &amp; Segurança</button>
+        <button type="button" class="footer-link-btn" id="footerGuideBtn">Guia do Site</button>
       </div>
     </div>
   </footer>
@@ -783,8 +879,47 @@
     <button type="button" class="update-notify-btn" id="updateNotifyBtn">🔔 Ativar alertas no navegador</button>
   </aside>
 
+  <!-- PRIVACY & SECURITY MODAL (CLEAN HTML, NO RAW CODE) -->
+  <div class="modal-backdrop" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="privacyModalClose" aria-label="Fechar janela">×</button>
+      <span class="led-pill cyan">PRIVACIDADE &amp; SEGURANÇA</span>
+      <h3 id="privacyModalTitle" style="margin:12px 0 8px;font-size:1.4rem;font-weight:900;">Seus áudios e dados sempre protegidos</h3>
+      <ol class="modal-steps">
+        <li><strong>Processamento 100% local:</strong> tanto no aplicativo Android quanto na Demo Web, os samples e faixas carregados do seu aparelho tocam direto no dispositivo — nenhum áudio é enviado para servidores externos.</li>
+        <li><strong>Zero permissões abusivas:</strong> o app usa o seletor seguro nativo do Android para escolher músicas, skins e backups.</li>
+        <li><strong>Pagamentos e licenças oficiais:</strong> ativações pela Google Play ou pelos canais oficiais exibidos na seção de Suporte deste site.</li>
+        <li><strong>Suporte direto:</strong> em caso de dúvidas sobre privacidade ou exclusão de dados, fale com nossa equipe pelos e-mails oficiais ou WhatsApp.</li>
+      </ol>
+      <div class="modal-actions">
+        <a href="#suporte" class="btn btn-primary" id="privacyModalContactBtn">Falar com o Suporte</a>
+        <button type="button" class="btn btn-ghost" id="privacyModalOkBtn">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SITE GUIDE MODAL (CLEAN HTML, NO RAW CODE) -->
+  <div class="modal-backdrop" id="siteGuideModal" role="dialog" aria-modal="true" aria-labelledby="siteGuideModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="siteGuideModalClose" aria-label="Fechar guia">×</button>
+      <span class="led-pill amber">GUIA DO SITE</span>
+      <h3 id="siteGuideModalTitle" style="margin:12px 0 8px;font-size:1.4rem;font-weight:900;">Como aproveitar o site oficial</h3>
+      <ol class="modal-steps">
+        <li><strong>Demo Web (#demo):</strong> teste os 16 pads com seus próprios áudios e faixas do celular em 3 tentativas (15 min, 10 min e 5 min, com intervalo de 15 min entre elas).</li>
+        <li><strong>Apresentação (#showcase):</strong> assista às 10 cenas narradas e baixe as artes oficiais em 16:9 e 9:16.</li>
+        <li><strong>Downloads (#download):</strong> escolha entre Google Play, APK Oficial (link fixo) ou espelho externo (ex.: MediaFire).</li>
+        <li><strong>Canais Oficiais (#suporte):</strong> botões diretos de WhatsApp, Instagram, Telegram e e-mails de suporte (separados da barra de compartilhamento).</li>
+      </ol>
+      <div class="modal-actions">
+        <a href="#demo" class="btn btn-primary" id="siteGuideDemoBtn">Abrir Demo Web</a>
+        <button type="button" class="btn btn-ghost" id="siteGuideOkBtn">Entendi</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./app.js"></script>
+  <script src="./web-demo.js"></script>
 </body>
 </html>

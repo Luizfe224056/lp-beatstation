@@ -134,7 +134,16 @@
       planModalPlayBtn.href = safeUrl(liveConfig.downloads?.playStoreUrl, "#download");
     }
     if (planModalApkBtn) {
-      planModalApkBtn.href = safeUrl(liveConfig.downloads?.directApkUrl, "#download");
+      const extFirst = Array.isArray(liveConfig.downloads?.extraLinks) && liveConfig.downloads.extraLinks[0]?.url
+        ? liveConfig.downloads.extraLinks[0]
+        : null;
+      if (extFirst) {
+        planModalApkBtn.href = safeUrl(extFirst.url, "#download");
+        planModalApkBtn.textContent = `⬇ Download Externo (${extFirst.label || "APK"})`;
+      } else {
+        planModalApkBtn.href = safeUrl(liveConfig.downloads?.directApkUrl, "#download");
+        planModalApkBtn.textContent = "⬇ Download Externo Direto (APK)";
+      }
     }
     if (planModalWhatsappBtn) {
       const waBase = liveConfig.contacts?.whatsappUrl || "";
@@ -155,6 +164,34 @@
   planModalClose?.addEventListener("click", closePlanModal);
   planModal?.addEventListener("click", (e) => {
     if (e.target === planModal) closePlanModal();
+  });
+
+  // ---- Privacy & Site Guide Modals (clean HTML, zero source code leaks) ----
+  const privacyModal = document.getElementById("privacyModal");
+  const siteGuideModal = document.getElementById("siteGuideModal");
+  const closePrivacyModal = () => privacyModal?.classList.remove("open");
+  const closeSiteGuideModal = () => siteGuideModal?.classList.remove("open");
+  document.getElementById("openPrivacyBtn")?.addEventListener("click", () => privacyModal?.classList.add("open"));
+  document.getElementById("footerPrivacyBtn")?.addEventListener("click", () => privacyModal?.classList.add("open"));
+  document.getElementById("privacyModalClose")?.addEventListener("click", closePrivacyModal);
+  document.getElementById("privacyModalOkBtn")?.addEventListener("click", closePrivacyModal);
+  document.getElementById("privacyModalContactBtn")?.addEventListener("click", closePrivacyModal);
+  privacyModal?.addEventListener("click", (e) => { if (e.target === privacyModal) closePrivacyModal(); });
+
+  document.getElementById("openSiteGuideBtn")?.addEventListener("click", () => siteGuideModal?.classList.add("open"));
+  document.getElementById("footerGuideBtn")?.addEventListener("click", () => siteGuideModal?.classList.add("open"));
+  document.getElementById("siteGuideModalClose")?.addEventListener("click", closeSiteGuideModal);
+  document.getElementById("siteGuideOkBtn")?.addEventListener("click", closeSiteGuideModal);
+  document.getElementById("siteGuideDemoBtn")?.addEventListener("click", closeSiteGuideModal);
+  siteGuideModal?.addEventListener("click", (e) => { if (e.target === siteGuideModal) closeSiteGuideModal(); });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.getElementById("lightbox")?.classList.remove("open");
+      closePlanModal();
+      closePrivacyModal();
+      closeSiteGuideModal();
+    }
   });
 
   // ---- Dynamic Config Applier ----
@@ -242,22 +279,41 @@
     document.querySelectorAll('[data-cfg-href="playStoreUrl"]').forEach((el) => el.setAttribute("href", playUrl));
     document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", apkUrl));
 
-    // Extra external downloads
+    // Extra external downloads (e.g., MediaFire) — rendered as prominent buttons AND cards!
     const extraBox = document.getElementById("extraDownloads");
+    const dlGrid = document.getElementById("downloadGrid");
+    if (dlGrid) {
+      dlGrid.querySelectorAll(".extra-dl-card").forEach((el) => el.remove());
+    }
     if (extraBox) {
       extraBox.innerHTML = "";
       const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
       extras.forEach((item) => {
         if (!item || !item.url || !item.label) return;
-        const a = document.createElement("a");
-        a.href = safeUrl(item.url, "#download");
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.className = "btn btn-ghost";
-        a.style.minHeight = "44px";
-        a.style.fontSize = "0.88rem";
-        a.textContent = `⬇ ${item.label}`;
-        extraBox.appendChild(a);
+        const safeHref = safeUrl(item.url, "#download");
+
+        if (dlGrid) {
+          const card = document.createElement("div");
+          card.className = "download-card extra-dl-card";
+          const pill = document.createElement("span");
+          pill.className = "led-pill emerald";
+          pill.style.alignSelf = "flex-start";
+          pill.textContent = "Download Externo Oficial";
+          const h3 = document.createElement("h3");
+          h3.textContent = String(item.label);
+          const p = document.createElement("p");
+          p.style.color = "var(--text-secondary)";
+          p.style.margin = "0 0 12px";
+          p.textContent = "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
+          const a = document.createElement("a");
+          a.href = safeHref;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.className = "btn btn-amber";
+          a.textContent = `⬇ Baixar (${item.label})`;
+          card.append(pill, h3, p, a);
+          dlGrid.appendChild(card);
+        }
       });
     }
 
@@ -305,6 +361,30 @@
       setOptionalLink("linkEmailSecondary", "");
     }
 
+    // Footer explicit contact/social pills (distinct from Share bar!)
+    const footerSocials = document.getElementById("footerSocials");
+    if (footerSocials) {
+      footerSocials.innerHTML = "";
+      const entries = [
+        { url: c.whatsappUrl, text: "📱 WhatsApp" },
+        { url: c.instagramUrl, text: "📸 Instagram" },
+        { url: c.telegramUrl, text: "✈️ Telegram" },
+        { url: c.youtubeUrl, text: "▶ YouTube" },
+        { url: c.tiktokUrl, text: "🎵 TikTok" },
+        { url: c.primaryEmail ? `mailto:${c.primaryEmail}` : "", text: `✉ ${c.primaryEmail || ""}` }
+      ];
+      entries.forEach((item) => {
+        const clean = safeUrl(item.url, "");
+        if (!clean || !item.text.trim()) return;
+        const a = document.createElement("a");
+        a.href = clean;
+        a.className = "footer-social-pill";
+        if (!clean.startsWith("mailto:")) { a.target = "_blank"; a.rel = "noopener"; }
+        a.textContent = item.text;
+        footerSocials.appendChild(a);
+      });
+    }
+
     // Changelog
     const clList = document.getElementById("changelogList");
     if (clList && Array.isArray(cfg.changelog) && cfg.changelog.length > 0) {
@@ -319,6 +399,11 @@
 
     // Plans
     renderPlans(cfg.plans);
+
+    // Sync Web Studio Demo rules (global lock / reset / per-client ID override)
+    if (window.LP_WEB_DEMO_CONTROLLER && typeof window.LP_WEB_DEMO_CONTROLLER.applyConfig === "function") {
+      window.LP_WEB_DEMO_CONTROLLER.applyConfig(cfg);
+    }
   }
 
   // ---- Automatic New-Version Alert (compares versionCode/publishedAt vs localStorage) ----
@@ -467,251 +552,20 @@
   applyConfig(liveConfig);
   fetchLatestSiteConfig(false);
 
-  // Re-check automatically every 5 minutes and whenever the visitor returns to the tab
+  // Re-check automatically every 60 seconds and whenever the visitor returns to the tab
   setInterval(() => {
     if (!document.hidden) fetchLatestSiteConfig(true);
-  }, 5 * 60 * 1000);
+  }, 60 * 1000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) fetchLatestSiteConfig(true);
   });
 
-  // ---- Web Audio API Drum Synth (Strict Stop, Zero Infinite Loop) ----
-  let audioCtx = null;
-  let masterGain = null;
-  let activeNodes = new Set();
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        audioCtx = new AC();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.9;
-        masterGain.connect(audioCtx.destination);
-      }
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function registerNode(node) {
-    activeNodes.add(node);
-    node.onended = () => activeNodes.delete(node);
-  }
-
-  function killAllSynthAudio() {
-    activeNodes.forEach((node) => {
-      try {
-        node.stop(0);
-        node.disconnect();
-      } catch (_) {}
-    });
-    activeNodes.clear();
-  }
-
-  function makeNoiseBuffer(ctx, durationSec) {
-    const len = Math.floor(ctx.sampleRate * durationSec);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
-  function playSynthSound(name) {
-    const ctx = ensureAudio();
-    if (!ctx || !masterGain) return;
-    const now = ctx.currentTime;
-
-    if (name === "kick") {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(155, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
-      g.gain.setValueAtTime(0.95, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      osc.connect(g).connect(masterGain);
-      registerNode(osc);
-      osc.start(now);
-      osc.stop(now + 0.29);
-    } else if (name === "bass808") {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(68, now);
-      osc.frequency.exponentialRampToValueAtTime(44, now + 0.45);
-      g.gain.setValueAtTime(0.75, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-      osc.connect(g).connect(masterGain);
-      registerNode(osc);
-      osc.start(now);
-      osc.stop(now + 0.66);
-    } else if (name === "snare") {
-      const noise = ctx.createBufferSource();
-      noise.buffer = makeNoiseBuffer(ctx, 0.18);
-      const hp = ctx.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.setValueAtTime(1100, now);
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.55, now);
-      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-      noise.connect(hp).connect(ng).connect(masterGain);
-      registerNode(noise);
-      noise.start(now);
-
-      const osc = ctx.createOscillator();
-      const og = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(195, now);
-      osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-      og.gain.setValueAtTime(0.45, now);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      osc.connect(og).connect(masterGain);
-      registerNode(osc);
-      osc.start(now);
-      osc.stop(now + 0.11);
-    } else if (name === "clap") {
-      [0, 0.012, 0.025].forEach((offset, idx) => {
-        const src = ctx.createBufferSource();
-        src.buffer = makeNoiseBuffer(ctx, 0.14);
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.setValueAtTime(1600, now + offset);
-        bp.Q.setValueAtTime(1.8, now + offset);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(idx === 2 ? 0.55 : 0.35, now + offset);
-        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.13);
-        src.connect(bp).connect(g).connect(masterGain);
-        registerNode(src);
-        src.start(now + offset);
-      });
-    } else if (name === "hihat" || name === "openhat") {
-      const dur = name === "openhat" ? 0.24 : 0.055;
-      const src = ctx.createBufferSource();
-      src.buffer = makeNoiseBuffer(ctx, dur);
-      const hp = ctx.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.setValueAtTime(6800, now);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(name === "openhat" ? 0.36 : 0.28, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(hp).connect(g).connect(masterGain);
-      registerNode(src);
-      src.start(now);
-    } else if (name === "perc") {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(340, now);
-      osc.frequency.exponentialRampToValueAtTime(165, now + 0.12);
-      g.gain.setValueAtTime(0.65, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      osc.connect(g).connect(masterGain);
-      registerNode(osc);
-      osc.start(now);
-      osc.stop(now + 0.19);
-    } else if (name === "vox") {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = "sawtooth";
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(3200, now);
-      lp.frequency.exponentialRampToValueAtTime(380, now + 0.26);
-      osc.frequency.setValueAtTime(1180, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.26);
-      g.gain.setValueAtTime(0.28, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      osc.connect(lp).connect(g).connect(masterGain);
-      registerNode(osc);
-      osc.start(now);
-      osc.stop(now + 0.29);
+  // Old mini 8-pad demo moved & upgraded to ./web-demo.js (16 pads + Bank A/B + real phone samples + 3-attempt timer)
+  function stopDemoBeat() {
+    if (window.LP_WEB_DEMO_CONTROLLER && typeof window.LP_WEB_DEMO_CONTROLLER.stopAll === "function") {
+      window.LP_WEB_DEMO_CONTROLLER.stopAll();
     }
   }
-
-  function flashPad(soundName) {
-    const pad = document.querySelector(`.drum-pad[data-sound="${soundName}"]`);
-    if (!pad) return;
-    pad.classList.add("hit");
-    setTimeout(() => pad.classList.remove("hit"), 110);
-  }
-
-  document.querySelectorAll(".drum-pad").forEach((pad) => {
-    const sound = pad.getAttribute("data-sound");
-    pad.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      playSynthSound(sound);
-      flashPad(sound);
-    });
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closeLightbox();
-      closePlanModal();
-      return;
-    }
-    if (e.repeat || ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
-    const key = e.key.toLowerCase();
-    const pad = document.querySelector(`.drum-pad[data-key="${key}"]`);
-    if (pad) {
-      const sound = pad.getAttribute("data-sound");
-      playSynthSound(sound);
-      flashPad(sound);
-    }
-  });
-
-  // 130 BPM 16-step demo — plays exactly 2 bars (32 steps) then STOPS cleanly (no infinite loop!)
-  const pattern = [
-    ["kick", "hihat"], [], ["hihat"], ["perc"],
-    ["snare", "clap", "hihat"], [], ["hihat", "kick"], [],
-    ["bass808", "hihat"], [], ["openhat"], ["perc"],
-    ["snare", "clap", "hihat"], ["kick"], ["hihat"], ["perc"]
-  ];
-  const MAX_DEMO_STEPS = 32;
-  let beatTimer = null;
-  let stepIdx = 0;
-
-  function stopDemoBeat(immediateSilence) {
-    if (beatTimer) {
-      clearInterval(beatTimer);
-      beatTimer = null;
-    }
-    stepIdx = 0;
-    if (immediateSilence) killAllSynthAudio();
-    const btn = document.getElementById("demoBeatBtn");
-    if (btn) btn.textContent = "▶ Tocar Groove Demo";
-  }
-
-  function startDemoBeat() {
-    if (beatTimer) return;
-    stopShowcase();
-    ensureAudio();
-    stepIdx = 0;
-    const btn = document.getElementById("demoBeatBtn");
-    if (btn) btn.textContent = "🔊 Groove Tocando (2 compassos)...";
-    const stepMs = (60 / 130 / 4) * 1000;
-
-    const tick = () => {
-      if (stepIdx >= MAX_DEMO_STEPS) {
-        stopDemoBeat(false);
-        return;
-      }
-      const hits = pattern[stepIdx % 16];
-      hits.forEach((s) => {
-        playSynthSound(s);
-        flashPad(s);
-      });
-      stepIdx++;
-    };
-    tick();
-    beatTimer = setInterval(tick, stepMs);
-  }
-
-  document.getElementById("demoBeatBtn")?.addEventListener("click", startDemoBeat);
-  document.getElementById("demoStopBtn")?.addEventListener("click", () => stopDemoBeat(true));
 
   // ---- Interactive 10-Scene Narrated Showcase (Stops cleanly at Scene 10, NO loop!) ----
   const showcaseScenes = [
