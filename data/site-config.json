@@ -36,7 +36,12 @@
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
     "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
-    "extraLinks": []
+    "extraLinks": [
+      {
+        "label": "LP BEATSTATION STUDIO",
+        "url": "https:\/\/www.mediafire.com\/file\/t0uc0fn4g147mgg\/LPBeatstationStudio_v33.0_EXTERNO.apk\/file"
+      }
+    ]
   },
   "shareMessage": "Testei o LP Beatstation Studio no Android: 128 pads 3D, Waveform Zoom 64x, 808 synth, Saída Dupla Bluetooth e WAV 24-bit! Baixe aqui:",
   "plans": [
