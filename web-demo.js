@@ -258,7 +258,17 @@
         state.seenOverrideVersion = ovVer;
         saveState();
         showToast("Acesso demo liberado para o seu ID!");
+      } else if (action === "LOCK" && ovVer > (state.seenOverrideVersion || 0)) {
+        state.seenOverrideVersion = ovVer;
+        stopAllAudio(true);
+        saveState();
+        showToast("Acesso demo bloqueado para o seu ID.");
       }
+    }
+    if (isGloballyLocked().locked && activeVoices.length > 0) {
+      stopAllAudio(true);
+    } else if (isGloballyLocked().locked && isPlayingSeq) {
+      stopAllAudio(true);
     }
   }
 
@@ -1120,7 +1130,11 @@
   function updatePadLoopIndicators() {
     document.querySelectorAll("#mpxPadGrid .mpx-pad").forEach((el) => {
       const pIdx = Number(el.dataset.idx);
-      el.classList.toggle("looping", isPadLooping(currentBank, pIdx));
+      const pad = banks[currentBank]?.[pIdx];
+      const armed = !!pad && pad.type !== "empty" && (pad.playMode === "loop" || !!pad.loop);
+      const playingLoop = isPadLooping(currentBank, pIdx);
+      el.classList.toggle("looping", playingLoop);
+      el.classList.toggle("loop-armed", armed && !playingLoop);
     });
   }
 
@@ -1139,6 +1153,9 @@
             const e = clamp(Math.max(pad.trimStart + 0.02, pad.trimEnd), 0.02, 1.0) * dur;
             v.src.loopStart = s;
             v.src.loopEnd = e > s + 0.005 ? e : dur;
+            v.startOffsetSec = s;
+            v.endOffsetSec = v.src.loopEnd;
+            v.bufDurSec = dur;
           }
         } catch (err) {
           console.warn("pushLiveLoopUpdate:", err);
@@ -1185,23 +1202,26 @@
     const buf = getOrBuildAudioBuffer(pad);
     if (!buf || buf.duration <= 0.001) return;
 
-    const isLoop = !!forceLoop || pad.playMode === "loop" || !!pad.loop;
-
-    // Enforce choke group & mono retrigger (loops always replace previous instance cleanly)
-    for (let i = activeVoices.length - 1; i >= 0; i--) {
-      const v = activeVoices[i];
-      if ((pad.choke > 0 && v.choke === pad.choke) || ((pad.monoRetrigger || isLoop) && v.bank === bankIdx && v.padIdx === padIdx)) {
-        stopVoice(v, true);
-        activeVoices.splice(i, 1);
-      }
-    }
-    // 32-voice cap
-    while (activeVoices.length >= MAX_VOICES) {
-      stopVoice(activeVoices.shift(), true);
-    }
+    const padOwnsLoop = pad.playMode === "loop" || !!pad.loop;
+    const isLoop = !!forceLoop || padOwnsLoop;
+    const isLatched = !!forceLoop && !padOwnsLoop;
 
     const startNow = () => {
       if (!canMakeSound()) return;
+      // Enforce explicit choke group & mono/loop self-retrigger INSIDE startNow()
+      // so rapid taps while AudioContext resumes never stack duplicate voices.
+      for (let i = activeVoices.length - 1; i >= 0; i--) {
+        const v = activeVoices[i];
+        if ((pad.choke > 0 && v.choke === pad.choke) || ((pad.monoRetrigger || isLoop) && v.bank === bankIdx && v.padIdx === padIdx)) {
+          stopVoice(v, true);
+          activeVoices.splice(i, 1);
+        }
+      }
+      // 32-voice cap
+      while (activeVoices.length >= MAX_VOICES) {
+        stopVoice(activeVoices.shift(), true);
+      }
+
       const src = ctx.createBufferSource();
       src.buffer = buf;
 
@@ -1334,7 +1354,12 @@
       }
 
       const vid = voiceIdSeq++;
-      const voice = { id: vid, bank: bankIdx, padIdx, choke: pad.choke, src, outGain, isLoop, extraNodes, extraOscs, startTime: now, _stopped: false };
+      const voice = {
+        id: vid, bank: bankIdx, padIdx, choke: pad.choke, src, outGain, isLoop, isLatched,
+        extraNodes, extraOscs, startTime: now, _stopped: false,
+        startOffsetSec: startOffset, endOffsetSec: endOffset, bufDurSec: buf.duration,
+        playbackRate: src.playbackRate.value
+      };
       activeVoices.push(voice);
 
       src.onended = () => {
@@ -1358,8 +1383,8 @@
           el.classList.add("hit");
           clearTimeout(el._hitTid);
           el._hitTid = setTimeout(() => el.classList.remove("hit"), 120);
-          el.classList.toggle("looping", isLoop);
         }
+        updatePadLoopIndicators();
       }
       if (isRecording && isOverdub && isPlayingSeq && seqStep >= 0) {
         patterns[currentPattern][padIdx][seqStep] = Math.round(clamp(vel * 127, 40, 127));
@@ -1759,6 +1784,9 @@
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
     applyAutoViewport();
+    if (typeof window.LP_FORCE_CONFIG_SYNC === "function") {
+      try { window.LP_FORCE_CONFIG_SYNC(); } catch (_) {}
+    }
     try {
       if (!pushedHistory) {
         history.pushState({ lpDemoOpen: true }, "", "#demo-studio");
@@ -2103,11 +2131,13 @@
       const code = `${BANKS[currentBank]}${String(padIdx + 1).padStart(2, "0")}`;
       const el = document.createElement("button");
       el.type = "button";
+      const padLoopArmed = pad.type !== "empty" && (pad.playMode === "loop" || !!pad.loop);
+      const padLoopPlaying = isPadLooping(currentBank, padIdx);
       el.className = "mpx-pad" +
         (padIdx === selectedPadIndex ? " selected" : "") +
         (pad.muted ? " muted" : "") +
         (pad.type === "empty" ? " empty" : "") +
-        (isPadLooping(currentBank, padIdx) ? " looping" : "");
+        (padLoopPlaying ? " looping" : (padLoopArmed ? " loop-armed" : ""));
       el.dataset.idx = String(padIdx);
       el.style.setProperty("--pad-color", pad.color);
 
@@ -2133,6 +2163,7 @@
 
       el.append(top, nm, cv);
 
+      let heldPointerId = null;
       el.addEventListener("pointerdown", (e) => {
         if (padEditMode) {
           if (swapSourceIdx !== null && swapSourceIdx !== padIdx) {
@@ -2157,6 +2188,8 @@
           renderPadGrid();
           return;
         }
+        heldPointerId = e.pointerId ?? null;
+        el.classList.add("pressed");
         selectedPadIndex = padIdx;
         updatePadSelectionIndicators();
         renderLeftDrawer();
@@ -2171,16 +2204,25 @@
         const extraSemis = pitch16Mode ? (padIdx - 7) : 0;
         const target = pitch16Mode ? 0 : padIdx;
         const targetPad = banks[currentBank][target];
-        const wantsLoop = latchMode || targetPad.loop || targetPad.playMode === "loop";
-        // Toggle behavior for LOOP / LATCH pads: 2nd tap stops continuous loop!
-        if (wantsLoop && isPadLooping(currentBank, target)) {
-          stopPadVoices(currentBank, target, false);
-          return;
+        const padOwnsLoop = targetPad.loop || targetPad.playMode === "loop";
+        // Only global LATCH mode toggles non-LOOP pads ON/OFF on repeated taps.
+        // Pads with LOOP enabled ALWAYS stay armed and retrigger cleanly when tapped/sampled (matching APK).
+        if (latchMode && !padOwnsLoop) {
+          const hasLatched = activeVoices.some((v) => !v._stopped && v.bank === currentBank && v.padIdx === target && v.isLatched);
+          if (hasLatched) {
+            stopPadVoices(currentBank, target, false);
+            return;
+          }
         }
-        triggerPad(currentBank, target, extraSemis, vel, true, latchMode);
+        triggerPad(currentBank, target, extraSemis, vel, true, latchMode && !padOwnsLoop);
       });
 
-      const releaseGate = () => {
+      const releaseGate = (e) => {
+        if (e && heldPointerId !== null && e.pointerId !== undefined && e.pointerId !== heldPointerId) return;
+        const wasHeld = heldPointerId !== null;
+        heldPointerId = null;
+        el.classList.remove("pressed");
+        if (!wasHeld) return;
         const target = pitch16Mode ? 0 : padIdx;
         const targetPad = banks[currentBank][target];
         if (targetPad && targetPad.playMode === "gate" && !latchMode && !targetPad.loop) {
@@ -2189,7 +2231,7 @@
       };
       el.addEventListener("pointerup", releaseGate);
       el.addEventListener("pointercancel", releaseGate);
-      el.addEventListener("pointerleave", (e) => { if (e.buttons === 1) releaseGate(); });
+      el.addEventListener("pointerleave", releaseGate);
 
       el.addEventListener("pointerenter", (e) => {
         if (!slideEnabled || e.buttons !== 1 || selOnlyMode || padEditMode) return;
@@ -2197,7 +2239,9 @@
         updatePadSelectionIndicators();
         const extraSemis = pitch16Mode ? (padIdx - 7) : 0;
         const target = pitch16Mode ? 0 : padIdx;
-        triggerPad(currentBank, target, extraSemis, 0.9, false, latchMode);
+        const targetPad = banks[currentBank][target];
+        const padOwnsLoop = targetPad && (targetPad.loop || targetPad.playMode === "loop");
+        triggerPad(currentBank, target, extraSemis, 0.9, false, latchMode && !padOwnsLoop);
       });
 
       grid.appendChild(el);
@@ -2796,6 +2840,47 @@
           }
         }
       }
+
+      // 60 FPS moving playhead needle inside SAMPLE editor (main zoomed canvas + minimap)
+      const wHead = $("mpxWavePlayhead");
+      const mHead = $("mpxMiniPlayhead");
+      if (activeTab === "SAMPLE" && (wHead || mHead)) {
+        let activeV = null;
+        for (let i = activeVoices.length - 1; i >= 0; i--) {
+          const v = activeVoices[i];
+          if (!v._stopped && v.bank === currentBank && v.padIdx === selectedPadIndex) {
+            activeV = v;
+            break;
+          }
+        }
+        if (activeV && audioCtx && activeV.bufDurSec > 0.001) {
+          const elapsed = Math.max(0, audioCtx.currentTime - activeV.startTime) * (activeV.playbackRate || 1);
+          const sOff = Number.isFinite(activeV.startOffsetSec) ? activeV.startOffsetSec : 0;
+          const eOff = Number.isFinite(activeV.endOffsetSec) && activeV.endOffsetSec > sOff ? activeV.endOffsetSec : activeV.bufDurSec;
+          const regDur = Math.max(0.005, eOff - sOff);
+          const posSec = activeV.isLoop
+            ? sOff + (elapsed % regDur)
+            : Math.min(eOff, sOff + elapsed);
+          const norm = clamp(posSec / activeV.bufDurSec, 0, 1);
+          if (mHead) {
+            mHead.classList.add("visible");
+            mHead.style.left = `${(norm * 100).toFixed(2)}%`;
+          }
+          if (wHead) {
+            const zw = getZoomWindow();
+            const local = (norm - zw.start) / Math.max(0.0001, zw.span);
+            if (local >= -0.002 && local <= 1.002) {
+              wHead.classList.add("visible");
+              wHead.style.left = `${clamp(local * 100, 0, 100).toFixed(2)}%`;
+            } else {
+              wHead.classList.remove("visible");
+            }
+          }
+        } else {
+          if (mHead) mHead.classList.remove("visible");
+          if (wHead) wHead.classList.remove("visible");
+        }
+      }
     }
     requestAnimationFrame(animateMeters);
   }
@@ -2887,18 +2972,17 @@
     p.playMode = nextLoop ? "loop" : "oneshot";
     if (nextLoop) {
       p.monoRetrigger = true;
-      if (p.choke === 0) p.choke = 5;
     }
     pushLiveLoopUpdate(currentBank, selectedPadIndex);
     if (nextLoop && autoPlay && !isPadLooping(currentBank, selectedPadIndex)) {
-      triggerPad(currentBank, selectedPadIndex, 0, 1, true, true);
+      triggerPad(currentBank, selectedPadIndex, 0, 1, true, false);
     } else if (!nextLoop) {
       stopPadVoices(currentBank, selectedPadIndex, false);
     }
     renderSampleEditor();
     renderLeftDrawer();
     renderPadGrid();
-    showToast(nextLoop ? `LOOP ATIVO: ${p.name}` : `LOOP DESATIVADO: ${p.name}`);
+    showToast(nextLoop ? `LOOP ATIVO: ${p.name} (toque p/ retrigger ou STOP p/ parar)` : `LOOP DESATIVADO: ${p.name}`);
   };
 
   $("mpxChipLeftDrawer")?.addEventListener("click", () => { leftDrawerOpen = !leftDrawerOpen; renderLeftDrawer(); });
@@ -3006,8 +3090,10 @@
   }
 
   // Unified Vertical Touch Strip (RPT / PITCH / XYFX)
+  let releaseUnifiedStrip = () => {};
   document.querySelectorAll("#mpxStripModes button").forEach((b) => {
     b.addEventListener("click", () => {
+      releaseUnifiedStrip();
       stripMode = b.dataset.strip;
       document.querySelectorAll("#mpxStripModes button").forEach((x) => x.classList.toggle("on", x === b));
       const strip = $("mpxUnifiedStrip");
@@ -3015,13 +3101,18 @@
       if ($("mpxStripBotLbl")) $("mpxStripBotLbl").textContent = stripMode === "RPT" ? "NOTE RPT" : stripMode === "PITCH" ? "PITCH" : "XYFX";
       if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = stripMode === "RPT" ? "1/16" : stripMode === "PITCH" ? "0 st" : "LPF";
       if ($("mpxStripThumb")) $("mpxStripThumb").style.top = "50%";
+      stripPitchSemis = 0;
     });
   });
 
   const uStrip = $("mpxUnifiedStrip"), uThumb = $("mpxStripThumb");
   if (uStrip && uThumb) {
     let down = false;
-    const apply = (clientY) => {
+    let activePointerId = null;
+    const stopRepeat = () => {
+      if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+    };
+    const apply = (clientY, isInitial = false) => {
       const r = uStrip.getBoundingClientRect();
       const norm = clamp((clientY - r.top) / Math.max(1, r.height), 0, 1);
       uThumb.style.top = `${Math.round(norm * 88 + 4)}%`;
@@ -3029,30 +3120,79 @@
       if (stripMode === "RPT") {
         const div = val > 0.72 ? 8 : val > 0.42 ? 4 : 2;
         if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = div === 8 ? "1/32" : div === 4 ? "1/16" : "1/8";
-        if (div !== repeatDiv && repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+        if (div !== repeatDiv) stopRepeat();
         repeatDiv = div;
-        if (!repeatTimer && canMakeSound()) {
-          repeatTimer = setInterval(() => triggerPad(currentBank, selectedPadIndex, 0, 1, false), (60 / Math.max(60, bpm) / repeatDiv) * 1000);
+        if (isInitial && canMakeSound()) {
+          triggerPad(currentBank, selectedPadIndex, 0, 1, true, false);
+        }
+        if (!repeatTimer && down && canMakeSound()) {
+          const intervalMs = Math.max(45, (60 / Math.max(60, bpm) / repeatDiv) * 1000);
+          repeatTimer = setInterval(() => {
+            if (!down || stripMode !== "RPT" || activeTab !== "MAIN" || !overlay.classList.contains("open")) {
+              stopRepeat();
+              down = false;
+              return;
+            }
+            triggerPad(currentBank, selectedPadIndex, 0, 1, false, false);
+          }, intervalMs);
         }
       } else if (stripMode === "PITCH") {
+        stopRepeat();
         stripPitchSemis = Math.round((val - 0.5) * 24);
         if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = `${stripPitchSemis > 0 ? "+" : ""}${stripPitchSemis} st`;
       } else {
+        stopRepeat();
         const hz = 160 + Math.pow(val, 2) * 17840;
         if (masterFilterA && audioCtx) masterFilterA.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.015);
         if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`;
       }
     };
-    uStrip.addEventListener("pointerdown", (e) => { ensureStartedByUserGesture(); down = true; uStrip.setPointerCapture(e.pointerId); apply(e.clientY); });
-    uStrip.addEventListener("pointermove", (e) => { if (down) apply(e.clientY); });
-    const release = () => {
+    const release = (e) => {
+      if (e && activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
       down = false;
-      if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
-      if (stripMode === "PITCH") { stripPitchSemis = 0; uThumb.style.top = "50%"; if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "0 st"; }
-      if (stripMode === "XYFX") { updateMasterFilterNodes(); uThumb.style.top = "50%"; if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "LPF"; }
+      const pid = activePointerId;
+      activePointerId = null;
+      uStrip.classList.remove("active");
+      stopRepeat();
+      if (pid !== null && uStrip.releasePointerCapture) {
+        try { uStrip.releasePointerCapture(pid); } catch (_) {}
+      }
+      if (stripMode === "PITCH") {
+        stripPitchSemis = 0;
+        uThumb.style.top = "50%";
+        if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "0 st";
+      }
+      if (stripMode === "XYFX") {
+        updateMasterFilterNodes();
+        uThumb.style.top = "50%";
+        if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "LPF";
+      }
     };
+    releaseUnifiedStrip = () => release();
+
+    uStrip.addEventListener("pointerdown", (e) => {
+      if (e.preventDefault) e.preventDefault();
+      ensureStartedByUserGesture();
+      stopRepeat();
+      down = true;
+      activePointerId = e.pointerId ?? null;
+      uStrip.classList.add("active");
+      try { if (activePointerId !== null && uStrip.setPointerCapture) uStrip.setPointerCapture(activePointerId); } catch (_) {}
+      apply(e.clientY, true);
+    });
+    uStrip.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      apply(e.clientY, false);
+    });
     uStrip.addEventListener("pointerup", release);
     uStrip.addEventListener("pointercancel", release);
+    uStrip.addEventListener("lostpointercapture", release);
+    uStrip.addEventListener("pointerleave", release);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", () => release());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
   }
 
   // GRID Controls
@@ -3178,6 +3318,7 @@
       const n = normFrom(e);
       if (dragHandle === "start") pad.trimStart = Math.min(pad.trimEnd - 0.02, n);
       else pad.trimEnd = Math.max(pad.trimStart + 0.02, n);
+      pushLiveLoopUpdate(currentBank, selectedPadIndex);
       renderSampleEditor();
     });
     waveCanvas.addEventListener("pointerup", () => { dragHandle = null; renderPadGrid(); renderLeftDrawer(); });
@@ -3189,12 +3330,14 @@
     const p = getPad(); let n = parseFloat(e.target.value) / 100;
     if (snapZeroCross) n = snapToZeroCross(p.pcm, n);
     p.trimStart = Math.min(p.trimEnd - 0.02, n);
+    pushLiveLoopUpdate(currentBank, selectedPadIndex);
     renderSampleEditor();
   });
   $("mpxSampleEnd")?.addEventListener("input", (e) => {
     const p = getPad(); let n = parseFloat(e.target.value) / 100;
     if (snapZeroCross) n = snapToZeroCross(p.pcm, n);
     p.trimEnd = Math.max(p.trimStart + 0.02, n);
+    pushLiveLoopUpdate(currentBank, selectedPadIndex);
     renderSampleEditor();
   });
   $("mpxSampleFadeIn")?.addEventListener("input", (e) => { getPad().fadeInMs = parseFloat(e.target.value) || 0; renderSampleEditor(); });
@@ -3205,9 +3348,8 @@
     p.loop = e.target.value === "loop";
     if (p.loop) {
       p.monoRetrigger = true;
-      if (p.choke === 0) p.choke = 5;
       pushLiveLoopUpdate(currentBank, selectedPadIndex);
-      triggerPad(currentBank, selectedPadIndex, 0, 1, true, true);
+      triggerPad(currentBank, selectedPadIndex, 0, 1, true, false);
     } else {
       stopPadVoices(currentBank, selectedPadIndex, false);
     }
@@ -3662,12 +3804,182 @@
       showToast("Erro ao carregar sessão.");
     }
   });
+  // =========================================================================
+  // 14. PERSISTENT PAD SAVE (IndexedDB + localStorage fallback)
+  // =========================================================================
+  const PAD_DB_NAME = "LP_BEATSTATION_PADS_DB";
+  const PAD_STORE = "pads";
+  const PAD_META_KEY = "LP_BEATSTATION_PADS_META_V1";
+
+  function openPadDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") return reject(new Error("IndexedDB unavailable"));
+      const req = indexedDB.open(PAD_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PAD_STORE)) db.createObjectStore(PAD_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB open error"));
+    });
+  }
+
+  function serializePad(pad, includePcm = true) {
+    return {
+      name: pad.name,
+      cat: pad.cat,
+      bus: pad.bus,
+      color: pad.color,
+      type: pad.type,
+      note: pad.note,
+      sampleRate: pad.sampleRate || TARGET_SR,
+      trimStart: pad.trimStart,
+      trimEnd: pad.trimEnd,
+      fadeInMs: pad.fadeInMs,
+      fadeOutMs: pad.fadeOutMs,
+      playMode: pad.playMode,
+      loop: !!pad.loop,
+      monoRetrigger: !!pad.monoRetrigger,
+      choke: pad.choke || 0,
+      pitch: pad.pitch || 0,
+      fine: pad.fine || 0,
+      origBpm: pad.origBpm || 130,
+      stretch: pad.stretch || 100,
+      keyLock: !!pad.keyLock,
+      volume: pad.volume,
+      gainDb: pad.gainDb || 0,
+      pan: pad.pan || 0,
+      decayMs: pad.decayMs || 1200,
+      muted: !!pad.muted,
+      fx: pad.fx ? { ...pad.fx } : undefined,
+      slices: Array.isArray(pad.slices) ? pad.slices.slice() : [],
+      pcm: includePcm && pad.pcm ? new Float32Array(pad.pcm) : null
+    };
+  }
+
+  function applySavedPad(bankIdx, padIdx, saved) {
+    const target = banks[bankIdx]?.[padIdx];
+    if (!target || !saved) return;
+    const fields = [
+      "name", "cat", "bus", "color", "type", "note", "sampleRate",
+      "trimStart", "trimEnd", "fadeInMs", "fadeOutMs", "playMode",
+      "loop", "monoRetrigger", "choke", "pitch", "fine", "origBpm",
+      "stretch", "keyLock", "volume", "gainDb", "pan", "decayMs", "muted"
+    ];
+    fields.forEach((f) => { if (saved[f] !== undefined) target[f] = saved[f]; });
+    if (saved.fx && target.fx) Object.assign(target.fx, saved.fx);
+    if (Array.isArray(saved.slices)) target.slices = saved.slices.slice();
+    if (saved.pcm && saved.pcm.length) {
+      target.pcm = saved.pcm instanceof Float32Array ? saved.pcm : new Float32Array(saved.pcm);
+    }
+    target.buffer = null;
+  }
+
+  async function savePadEdit(bankIdx, padIdx) {
+    const pad = banks[bankIdx]?.[padIdx];
+    if (!pad) return;
+    const key = `${bankIdx}_${padIdx}`;
+    const code = `${BANKS[bankIdx]}${String(padIdx + 1).padStart(2, "0")}`;
+    // Always save lightweight metadata to localStorage as fallback
+    try {
+      const metaMap = JSON.parse(localStorage.getItem(PAD_META_KEY) || "{}");
+      metaMap[key] = serializePad(pad, false);
+      localStorage.setItem(PAD_META_KEY, JSON.stringify(metaMap));
+    } catch (_) {}
+    let savedFull = false;
+    try {
+      const db = await openPadDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(PAD_STORE, "readwrite");
+        tx.objectStore(PAD_STORE).put(serializePad(pad, true), key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      savedFull = true;
+    } catch (err) {
+      console.warn("savePadEdit IndexedDB fallback:", err);
+    }
+    const btn = $("mpxSampleSaveBtn");
+    if (btn) {
+      btn.classList.add("on");
+      btn.textContent = "✓ SALVO";
+      clearTimeout(btn._saveTid);
+      btn._saveTid = setTimeout(() => {
+        btn.classList.remove("on");
+        btn.textContent = "💾 SALVAR";
+      }, 1500);
+    }
+    showToast(savedFull
+      ? `Pad ${code} salvo! Edições e áudio mantidos ao reabrir.`
+      : `Configurações do pad ${code} salvas neste navegador.`);
+  }
+
+  async function restoreSavedPads() {
+    let restored = 0;
+    try {
+      const metaMap = JSON.parse(localStorage.getItem(PAD_META_KEY) || "{}");
+      Object.keys(metaMap).forEach((key) => {
+        const [b, p] = key.split("_").map(Number);
+        if (Number.isInteger(b) && Number.isInteger(p) && banks[b]?.[p]) {
+          applySavedPad(b, p, metaMap[key]);
+          restored++;
+        }
+      });
+    } catch (_) {}
+    try {
+      const db = await openPadDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(PAD_STORE, "readonly");
+        const store = tx.objectStore(PAD_STORE);
+        const req = store.openCursor();
+        req.onsuccess = (ev) => {
+          const cur = ev.target.result;
+          if (!cur) return resolve();
+          const [b, p] = String(cur.key).split("_").map(Number);
+          if (Number.isInteger(b) && Number.isInteger(p) && banks[b]?.[p]) {
+            applySavedPad(b, p, cur.value);
+            restored++;
+          }
+          cur.continue();
+        };
+        req.onerror = () => reject(req.error);
+      });
+    } catch (_) {}
+    if (restored > 0) {
+      renderPadGrid();
+      renderLeftDrawer();
+      renderSampleEditor();
+    }
+  }
+
+  async function clearSavedPadsForBanks(bankIndices) {
+    try {
+      const metaMap = JSON.parse(localStorage.getItem(PAD_META_KEY) || "{}");
+      bankIndices.forEach((b) => { for (let i = 0; i < 16; i++) delete metaMap[`${b}_${i}`]; });
+      localStorage.setItem(PAD_META_KEY, JSON.stringify(metaMap));
+    } catch (_) {}
+    try {
+      const db = await openPadDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(PAD_STORE, "readwrite");
+        const store = tx.objectStore(PAD_STORE);
+        bankIndices.forEach((b) => { for (let i = 0; i < 16; i++) store.delete(`${b}_${i}`); });
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch (_) {}
+  }
+
+  $("mpxSampleSaveBtn")?.addEventListener("click", () => savePadEdit(currentBank, selectedPadIndex));
+  restoreSavedPads();
+
   $("mpxRestoreFactoryBtn")?.addEventListener("click", () => {
-    if (!confirm("Restaurar os pads de fábrica dos Bancos A e B?")) return;
+    if (!confirm("Restaurar os pads de fábrica dos Bancos A e B? (Edições salvas nesses bancos serão apagadas.)")) return;
     pushUndo();
     banks[0] = createFactoryBank(0);
     banks[1] = createFactoryBank(1);
     currentBank = 0;
+    clearSavedPadsForBanks([0, 1]);
     renderAll();
     showToast("Bancos A e B restaurados!");
   });
@@ -3703,7 +4015,13 @@
   window.LP_WEB_DEMO_CONTROLLER = {
     applyConfig(cfg) {
       if (!cfg) return;
-      if (cfg.webDemo && typeof cfg.webDemo === "object") remoteCfg = { ...remoteCfg, ...cfg.webDemo };
+      if (cfg.webDemo && typeof cfg.webDemo === "object") {
+        remoteCfg = {
+          ...remoteCfg,
+          ...cfg.webDemo,
+          clientOverrides: Array.isArray(cfg.webDemo.clientOverrides) ? cfg.webDemo.clientOverrides : []
+        };
+      }
       if (cfg.downloads) siteDownloads = cfg.downloads;
       if (cfg.contacts) siteContacts = cfg.contacts;
       applyRemoteRules();
@@ -3714,6 +4032,10 @@
     stopAll() { stopAllAudio(true); },
     getClientId() { return state.clientId; }
   };
+  // Consume any config fetched by app.js before web-demo.js finished initializing
+  if (window.LP_LATEST_SITE_CONFIG) {
+    window.LP_WEB_DEMO_CONTROLLER.applyConfig(window.LP_LATEST_SITE_CONFIG);
+  }
 
   renderAll();
   // Auto-open Demo Web when accessed directly via #demo-studio

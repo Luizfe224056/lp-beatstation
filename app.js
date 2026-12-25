@@ -545,39 +545,70 @@
   });
   refreshNotifyButtonState();
 
+  const RAW_CONFIG_URL = "https://raw.githubusercontent.com/Luizfe224056/lp-beatstation/main/data/site-config.json";
+  let configSyncInFlight = false;
+
+  function applyRemoteObject(remote, isLivePoll) {
+    if (!remote || typeof remote !== "object") return;
+    const merged = {
+      ...liveConfig,
+      ...remote,
+      banner: { ...liveConfig.banner, ...(remote.banner || {}) },
+      updateAlert: { ...liveConfig.updateAlert, ...(remote.updateAlert || {}) },
+      contacts: { ...liveConfig.contacts, ...(remote.contacts || {}) },
+      downloads: { ...liveConfig.downloads, ...(remote.downloads || {}) },
+      webDemo: remote.webDemo && typeof remote.webDemo === "object"
+        ? { ...(liveConfig.webDemo || {}), ...remote.webDemo }
+        : (liveConfig.webDemo || {}),
+      plans: Array.isArray(remote.plans) && remote.plans.length > 0 ? remote.plans : liveConfig.plans,
+      changelog: Array.isArray(remote.changelog) && remote.changelog.length > 0 ? remote.changelog : liveConfig.changelog
+    };
+    window.LP_LATEST_SITE_CONFIG = merged;
+    applyConfig(merged);
+    checkAndShowUpdateAlert(merged, isLivePoll);
+  }
+
   function fetchLatestSiteConfig(isLivePoll) {
-    return fetch(`./data/site-config.json?v=${Date.now()}`, { cache: "no-store" })
+    if (configSyncInFlight) return Promise.resolve();
+    configSyncInFlight = true;
+    const ts = Date.now();
+    // Try raw.githubusercontent.com first for instant reflection of Admin lock/allow/reset commits
+    return fetch(`${RAW_CONFIG_URL}?t=${ts}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((remote) => {
         if (remote && typeof remote === "object") {
-          const merged = {
-            ...liveConfig,
-            ...remote,
-            banner: { ...liveConfig.banner, ...(remote.banner || {}) },
-            updateAlert: { ...liveConfig.updateAlert, ...(remote.updateAlert || {}) },
-            contacts: { ...liveConfig.contacts, ...(remote.contacts || {}) },
-            downloads: { ...liveConfig.downloads, ...(remote.downloads || {}) },
-            plans: Array.isArray(remote.plans) && remote.plans.length > 0 ? remote.plans : liveConfig.plans,
-            changelog: Array.isArray(remote.changelog) && remote.changelog.length > 0 ? remote.changelog : liveConfig.changelog
-          };
-          applyConfig(merged);
-          checkAndShowUpdateAlert(merged, isLivePoll);
+          applyRemoteObject(remote, isLivePoll);
+          return true;
         }
+        return false;
       })
-      .catch(() => {});
+      .catch(() => false)
+      .then((ok) => {
+        if (ok) return;
+        return fetch(`./data/site-config.json?v=${ts}`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((remote) => applyRemoteObject(remote, isLivePoll))
+          .catch(() => {});
+      })
+      .finally(() => {
+        configSyncInFlight = false;
+      });
   }
 
-  // Render defaults immediately, then refresh live from data/site-config.json (always no-cache)
+  window.LP_FORCE_CONFIG_SYNC = () => fetchLatestSiteConfig(true);
+
+  // Render defaults immediately, then refresh live from GitHub/local (always no-cache)
   applyConfig(liveConfig);
   fetchLatestSiteConfig(false);
 
-  // Re-check automatically every 60 seconds and whenever the visitor returns to the tab
+  // Fast near-realtime sync: every 8 seconds while visible + immediately on focus/return
   setInterval(() => {
     if (!document.hidden) fetchLatestSiteConfig(true);
-  }, 60 * 1000);
+  }, 8 * 1000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) fetchLatestSiteConfig(true);
   });
+  window.addEventListener("focus", () => fetchLatestSiteConfig(true));
 
   // Old mini 8-pad demo moved & upgraded to ./web-demo.js (16 pads + Bank A/B + real phone samples + 3-attempt timer)
   function stopDemoBeat() {

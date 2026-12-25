@@ -78,8 +78,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=38" />
-  <script src="./config.js?v=38"></script>
+  <link rel="stylesheet" href="./styles.css?v=39" />
+  <script src="./config.js?v=39"></script>
 </head>
 <body>
 
@@ -231,6 +231,23 @@
             <span>🔄 Rotação Paisagem Automática</span>
           </div>
         </div>
+
+        <aside class="demo-limit-notice" role="note" aria-label="Aviso sobre limitações do Demo Web">
+          <div class="demo-limit-head">
+            <span class="demo-limit-badge">⚠ AVISO IMPORTANTE</span>
+            <h3>O Demo Web é apenas uma prévia de teste — baixe o APK original para a experiência completa</h3>
+          </div>
+          <p>
+            Esta versão <strong>Demo Web</strong> serve apenas para você conhecer a interface e testar funções básicas diretamente no navegador, mas possui <strong>limitações de código e restrições naturais do navegador</strong> (como maior latência de áudio, limites de memória/multitoque e ausência de recursos nativos do Android como Saída Dupla Bluetooth + P2, Janela Flutuante, USB-MIDI OTG e motor DSP completo).
+          </p>
+          <p>
+            O <strong>LP Beatstation Studio original (APK instalável no celular)</strong> vai muito além do Demo Web, oferecendo todas as funções, performance de palco e configurações realistas em 48 kHz. Para aproveitar o aplicativo de verdade, <strong>é necessário baixar e instalar o APK oficial</strong>.
+          </p>
+          <div class="demo-limit-actions">
+            <a href="#download" class="btn btn-secondary" data-cfg-href="directApkUrl" target="_blank" rel="noopener">⬇ Baixar APK Oficial no Celular</a>
+            <a href="#download" class="btn btn-primary" data-cfg-href="playStoreUrl" target="_blank" rel="noopener">▶ Google Play</a>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -1078,14 +1095,19 @@
               <input type="file" id="mpxReplaceOneInput" accept="audio/*" hidden />
               <button type="button" class="mpx-chip amber" id="mpxSampleRenameBtn">✎</button>
               <button type="button" class="mpx-chip cyan" id="mpxSampleReplaceBtn">📂 TROCAR</button>
+              <button type="button" class="mpx-chip lime" id="mpxSampleSaveBtn" title="Salvar edições deste pad">💾 SALVAR</button>
             </div>
           </div>
 
           <!-- MINIMAP + HIGH-RES PEAK/RMS WAVEFORM -->
           <div class="mpx-sample-wave-area">
-            <canvas id="mpxWaveMinimap" class="mpx-wave-minimap" width="960" height="22"></canvas>
+            <div class="mpx-mini-wrap">
+              <canvas id="mpxWaveMinimap" class="mpx-wave-minimap" width="960" height="22"></canvas>
+              <div class="mpx-playhead mini" id="mpxMiniPlayhead" aria-hidden="true"></div>
+            </div>
             <div class="mpx-wave-wrap">
               <canvas id="mpxWaveCanvas" class="mpx-wave-canvas" width="960" height="170"></canvas>
+              <div class="mpx-playhead" id="mpxWavePlayhead" aria-hidden="true"></div>
               <div class="mpx-wave-hint" id="mpxWaveTimeReadout">START: 0.000s • END: 0.420s • Arraste verde (START) / laranja (END)</div>
             </div>
             <div class="mpx-wave-pan-row">
@@ -1405,7 +1427,7 @@
         <div class="mpx-lock-card">
           <button type="button" class="mpx-lock-close-x" id="mpxLockCloseX" aria-label="Fechar e voltar ao site">✕</button>
           <h3 id="mpxLockTitle">Tentativa concluída!</h3>
-          <p id="mpxLockMsg">Aguarde o intervalo ou baixe o aplicativo oficial para continuar sem limites.</p>
+          <p id="mpxLockMsg">O Demo Web é apenas um teste com limitações do navegador. Para ter todas as funções e configurações realistas sem restrições, é necessário baixar e instalar o APK original no celular.</p>
           <div class="mpx-lock-timer" id="mpxLockTimer">15:00</div>
           <div class="mpx-lock-id">
             ID: <strong id="mpxLockId">LPW-0000-0000</strong>
@@ -1425,7 +1447,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=38"></script>
-  <script src="./web-demo.js?v=38"></script>
+  <script src="./app.js?v=39"></script>
+  <script src="./web-demo.js?v=39"></script>
 </body>
 </html>
