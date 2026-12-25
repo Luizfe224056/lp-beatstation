@@ -1,0 +1,100 @@
+{
+  "appName": "LP Beatstation Studio",
+  "tagline": "Estação de Produção Musical e Sampler Profissional para Android",
+  "version": "33.0",
+  "versionCode": 33,
+  "updatedAt": "2026-12-25",
+  "minAndroid": "Android 7.0+",
+  "architecture": "Modo Paisagem • Auto-DPI",
+  "engineSpec": "DSP 44.1 \/ 48 kHz • Saída Dupla Bluetooth",
+  "siteUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/",
+  "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
+  "banner": {
+    "enabled": true,
+    "badge": "NOVIDADE",
+    "text": "Versão 33.0 disponível com Saída Dupla Bluetooth aprimorada!",
+    "linkText": "Baixar agora",
+    "linkUrl": "#download"
+  },
+  "updateAlert": {
+    "enabled": true,
+    "title": "Nova atualização disponível!",
+    "message": "Confira as novidades mais recentes do LP Beatstation Studio.",
+    "publishedAt": "2026-12-25T06:59:49Z"
+  },
+  "contacts": {
+    "primaryEmail": "lpbeatstation@gmail.com",
+    "secondaryEmail": "luuiz.amorim@gmail.com",
+    "whatsappNumber": "+55 21 993038280",
+    "whatsappUrl": "https:\/\/wa.me\/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio.",
+    "instagramUrl": "https:\/\/www.instagram.com\/amorim.lipeh?cnvx=MTNxdWNkeGpsbXhi",
+    "telegramUrl": "https:\/\/t.me\/+VmmB8G7A1DBkMDdh",
+    "youtubeUrl": "",
+    "tiktokUrl": ""
+  },
+  "downloads": {
+    "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
+    "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
+    "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
+    "extraLinks": []
+  },
+  "shareMessage": "Testei o LP Beatstation Studio no Android: 128 pads 3D, Waveform Zoom 64x, 808 synth, Saída Dupla Bluetooth e WAV 24-bit! Baixe aqui:",
+  "plans": [
+    {
+      "id": "free",
+      "title": "Modo Grátis",
+      "duration": "Para Sempre",
+      "price": "R$ 0",
+      "billingType": "Kit de Fábrica",
+      "description": "Banco A (16 pads) + até 3 áudios próprios.",
+      "ctaLabel": "Baixar Grátis",
+      "highlight": false,
+      "badge": ""
+    },
+    {
+      "id": "pass_48h",
+      "title": "Passe Baile",
+      "duration": "48 Horas",
+      "price": "R$ 12,90",
+      "billingType": "Compra avulsa • Sem renovação",
+      "description": "Libera todos os recursos PRO por 48 horas.",
+      "ctaLabel": "Ativar no App",
+      "highlight": false,
+      "badge": ""
+    },
+    {
+      "id": "pass_7d",
+      "title": "Passe Semana",
+      "duration": "7 Dias",
+      "price": "R$ 24,90",
+      "billingType": "Compra avulsa • Sem renovação",
+      "description": "Produção completa e Saída Dupla Bluetooth por 7 dias.",
+      "ctaLabel": "Ativar no App",
+      "highlight": false,
+      "badge": ""
+    },
+    {
+      "id": "monthly",
+      "title": "Plano Mensal PRO",
+      "duration": "30 Dias",
+      "price": "R$ 44,90",
+      "billingType": "Assinatura mensal",
+      "description": "Todos os 8 bancos (128 pads), skins, Kits .ZIP e IA.",
+      "ctaLabel": "Ativar no App",
+      "highlight": false,
+      "badge": ""
+    },
+    {
+      "id": "annual",
+      "title": "Plano Anual VIP",
+      "duration": "365 Dias",
+      "price": "R$ 249,90",
+      "billingType": "Assinatura anual",
+      "description": "Melhor custo-benefício. Acesso VIP completo por 1 ano.",
+      "ctaLabel": "Quero VIP Anual",
+      "highlight": true,
+      "badge": "Mais Vendido"
+    }
+  ],
+  "changelog": []
+}
