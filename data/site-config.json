@@ -56,9 +56,9 @@
     "clientOverrides": [
       {
         "clientId": "LPW-9G5K-VTY3",
-        "action": "RESET",
+        "action": "ALLOW",
         "resetVersion": 1,
-        "note": "meu teste"
+        "note": ""
       }
     ]
   },
