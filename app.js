@@ -75,7 +75,7 @@
     },
     downloads: {
       playStoreUrl: defaults.playStoreUrl || "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt",
-      directApkUrl: defaults.directApkUrl || "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk",
+      directApkUrl: defaults.directApkUrl || "https://www.mediafire.com/file/t0uc0fn4g147mgg/LPBeatstationStudio_v33.0_EXTERNO.apk/file",
       extraLinks: []
     },
     plans: [
@@ -103,10 +103,18 @@
   const navToggle = document.getElementById("navToggle");
   const navLinks = document.getElementById("navLinks");
   if (navToggle && navLinks) {
-    navToggle.addEventListener("click", () => navLinks.classList.toggle("open"));
+    const setMenuOpen = (open) => {
+      navLinks.classList.toggle("open", open);
+      navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+    };
+    navToggle.addEventListener("click", () => setMenuOpen(!navLinks.classList.contains("open")));
     navLinks.querySelectorAll("a").forEach((a) =>
-      a.addEventListener("click", () => navLinks.classList.remove("open"))
+      a.addEventListener("click", () => setMenuOpen(false))
     );
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && navLinks.classList.contains("open")) setMenuOpen(false);
+    });
   }
 
   // ---- Plan Activation Modal ----
@@ -124,6 +132,19 @@
     planModal?.classList.remove("open");
   }
 
+  function resolveExternalApkUrl(cfg) {
+    const extras = Array.isArray(cfg?.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
+    const validExtra = extras.find((item) => item && item.url && /^https?:\/\//i.test(String(item.url).trim()));
+    if (validExtra) {
+      return { url: safeUrl(validExtra.url, "#download"), label: String(validExtra.label || "Download Externo") };
+    }
+    const direct = String(cfg?.downloads?.directApkUrl || "").trim();
+    if (direct && /^https?:\/\//i.test(direct)) {
+      return { url: safeUrl(direct, "#download"), label: "APK Oficial" };
+    }
+    return { url: "#download", label: "Download Externo" };
+  }
+
   function openPlanModal(plan) {
     if (!planModal) return;
     if (planModalDuration) planModalDuration.textContent = (plan.duration || "PRO").toUpperCase();
@@ -134,16 +155,9 @@
       planModalPlayBtn.href = safeUrl(liveConfig.downloads?.playStoreUrl, "#download");
     }
     if (planModalApkBtn) {
-      const extFirst = Array.isArray(liveConfig.downloads?.extraLinks) && liveConfig.downloads.extraLinks[0]?.url
-        ? liveConfig.downloads.extraLinks[0]
-        : null;
-      if (extFirst) {
-        planModalApkBtn.href = safeUrl(extFirst.url, "#download");
-        planModalApkBtn.textContent = `⬇ Download Externo (${extFirst.label || "APK"})`;
-      } else {
-        planModalApkBtn.href = safeUrl(liveConfig.downloads?.directApkUrl, "#download");
-        planModalApkBtn.textContent = "⬇ Download Externo Direto (APK)";
-      }
+      const ext = resolveExternalApkUrl(liveConfig);
+      planModalApkBtn.href = ext.url;
+      planModalApkBtn.textContent = `⬇ Download Externo (${ext.label})`;
     }
     if (planModalWhatsappBtn) {
       const waBase = liveConfig.contacts?.whatsappUrl || "";
@@ -273,11 +287,11 @@
     const navBrand = document.getElementById("navBrandName");
     if (navBrand && cfg.appName) navBrand.textContent = cfg.appName;
 
-    // Download links
+    // Download links — prioritize MediaFire / active external mirror so users never hit 404
     const playUrl = safeUrl(cfg.downloads?.playStoreUrl, "#download");
-    const apkUrl = safeUrl(cfg.downloads?.directApkUrl, "#download");
+    const extPrimary = resolveExternalApkUrl(cfg);
     document.querySelectorAll('[data-cfg-href="playStoreUrl"]').forEach((el) => el.setAttribute("href", playUrl));
-    document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", apkUrl));
+    document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", extPrimary.url));
 
     // Extra external downloads (e.g., MediaFire) — rendered as prominent buttons AND cards!
     const extraBox = document.getElementById("extraDownloads");
@@ -361,26 +375,31 @@
       setOptionalLink("linkEmailSecondary", "");
     }
 
-    // Footer explicit contact/social pills (distinct from Share bar!)
+    // Footer explicit contact/social grid (clean hardware buttons, distinct from Share bar)
     const footerSocials = document.getElementById("footerSocials");
     if (footerSocials) {
       footerSocials.innerHTML = "";
       const entries = [
-        { url: c.whatsappUrl, text: "📱 WhatsApp" },
-        { url: c.instagramUrl, text: "📸 Instagram" },
-        { url: c.telegramUrl, text: "✈️ Telegram" },
-        { url: c.youtubeUrl, text: "▶ YouTube" },
-        { url: c.tiktokUrl, text: "🎵 TikTok" },
-        { url: c.primaryEmail ? `mailto:${c.primaryEmail}` : "", text: `✉ ${c.primaryEmail || ""}` }
+        { url: c.whatsappUrl, icon: "WA", label: "WhatsApp", cls: "wa" },
+        { url: c.instagramUrl, icon: "IG", label: "Instagram", cls: "ig" },
+        { url: c.telegramUrl, icon: "TG", label: "Telegram", cls: "tg" },
+        { url: c.youtubeUrl, icon: "YT", label: "YouTube", cls: "yt" },
+        { url: c.tiktokUrl, icon: "TT", label: "TikTok", cls: "tt" },
+        { url: c.primaryEmail ? `mailto:${c.primaryEmail}` : "", icon: "@", label: c.primaryEmail || "E-mail", cls: "mail" }
       ];
       entries.forEach((item) => {
         const clean = safeUrl(item.url, "");
-        if (!clean || !item.text.trim()) return;
+        if (!clean || !item.label.trim()) return;
         const a = document.createElement("a");
         a.href = clean;
-        a.className = "footer-social-pill";
+        a.className = `footer-contact-btn ${item.cls}`;
         if (!clean.startsWith("mailto:")) { a.target = "_blank"; a.rel = "noopener"; }
-        a.textContent = item.text;
+        const badge = document.createElement("span");
+        badge.className = "footer-contact-badge";
+        badge.textContent = item.icon;
+        const txt = document.createElement("span");
+        txt.textContent = item.label;
+        a.append(badge, txt);
         footerSocials.appendChild(a);
       });
     }
@@ -464,7 +483,7 @@
       });
       n.onclick = () => {
         window.focus();
-        const url = safeUrl(cfg.downloads?.directApkUrl, "#download");
+        const url = resolveExternalApkUrl(cfg).url;
         if (url.startsWith("http")) window.open(url, "_blank", "noopener");
         n.close();
       };
@@ -498,7 +517,7 @@
     if (updateAlertMsg) updateAlertMsg.textContent = msg;
     if (updateAlertMeta) updateAlertMeta.textContent = `Versão ${cfg.version || ""}${buildPart}${datePart}`.trim();
     if (updateAlertDownloadBtn) {
-      updateAlertDownloadBtn.href = safeUrl(cfg.downloads?.directApkUrl, "#download");
+      updateAlertDownloadBtn.href = resolveExternalApkUrl(cfg).url;
     }
 
     refreshNotifyButtonState();

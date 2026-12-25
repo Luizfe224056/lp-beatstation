@@ -3,12 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Central de Divulgação — LP Beatstation Studio</title>
-  <meta name="description" content="Central oficial de materiais, roteiros diários e divulgação do LP Beatstation Studio para Android." />
-  <meta name="robots" content="index, follow" />
+  <title>Acesso Restrito — LP Beatstation Studio</title>
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" href="./assets/icon-512.png" />
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./config.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=35" />
 </head>
 <body>
   <header class="navbar">
@@ -17,151 +15,30 @@
         <img src="./assets/icon-512.png" alt="LP Beatstation Studio" class="brand-icon" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-name">LP Beatstation Studio</span>
-          <span class="brand-sub">CENTRAL DE DIVULGAÇÃO</span>
+          <span class="brand-sub">ÁREA RESTRITA</span>
         </div>
       </a>
       <nav class="nav-links" style="display:flex;">
-        <a href="./index.html" class="nav-link">← Voltar ao Site</a>
-        <a href="./index.html#demo" class="nav-link">Testar Demo</a>
-        <a href="./index.html#download" class="nav-link">Baixar App</a>
-        <button type="button" class="nav-link nav-link-btn" id="openGuideBtn">Guia de Uso</button>
+        <a href="./index.html" class="nav-cta">← Voltar ao Site Oficial</a>
       </nav>
     </div>
   </header>
 
-  <main class="section">
-    <div class="container">
-      <div class="section-head">
-        <span class="section-kicker">Materiais Oficiais • Atualização Diária</span>
-        <h2>Central de Divulgação do Estúdio</h2>
-        <p id="campaignMeta">Carregando sugestões e roteiros prontos do dia...</p>
-      </div>
-
-      <div class="honesty-banner">
-        <strong>Divulgação Segura e Oficial:</strong> Aqui você encontra textos prontos, roteiros para Reels/TikTok/Shorts, legendas e mensagens de convite para compartilhar o LP Beatstation Studio em suas redes sociais com 1 clique. Tudo revisado e livre de spam.
-      </div>
-
-      <div class="agents-grid" id="agentsGrid"></div>
-
-      <div class="changelog-box" style="margin-top:28px;">
-        <h4>⚡ Como usar os roteiros todos os dias</h4>
-        <ol class="download-list">
-          <li>Escolha qualquer cartão acima e toque em <strong>Copiar Texto</strong>.</li>
-          <li>Baixe o banner ou capa vertical na seção de apresentação do site oficial.</li>
-          <li>Publique no Instagram Reels, TikTok, YouTube Shorts, WhatsApp ou Telegram.</li>
-          <li>Volte diariamente para conferir novas ideias de posts e chamadas atualizadas automaticamente.</li>
-        </ol>
+  <main class="section" style="min-height:68vh;display:flex;align-items:center;">
+    <div class="container" style="max-width:560px;text-align:center;">
+      <div class="support-card" style="padding:36px 28px;border-color:rgba(0,229,255,0.4);">
+        <span class="led-pill amber" style="margin-bottom:14px;">ACESSO EXCLUSIVO</span>
+        <h1 style="font-size:1.65rem;margin:0 0 12px;">Área restrita ao administrador</h1>
+        <p style="color:var(--text-secondary);margin:0 0 24px;line-height:1.6;">
+          Os materiais internos e rotinas administrativas ficam disponíveis exclusivamente no aplicativo
+          <strong>Painel Admin</strong> oficial do LP Beatstation Studio.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+          <a href="./index.html" class="btn btn-primary">Voltar para a Página Inicial</a>
+          <a href="./index.html#demo" class="btn btn-ghost">Testar Estúdio Demo</a>
+        </div>
       </div>
     </div>
   </main>
-
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div>© 2026 <strong>LP Beatstation Studio</strong> • Central Oficial de Divulgação</div>
-      <div class="footer-links">
-        <a href="./index.html">Site Oficial</a>
-        <a href="./index.html#demo">Testar Demo</a>
-        <a href="./index.html#download">Downloads</a>
-        <a href="./index.html#suporte">Suporte</a>
-        <button type="button" class="footer-link-btn" id="openGuideFooterBtn">Guia do Site</button>
-      </div>
-    </div>
-  </footer>
-
-  <!-- FRIENDLY GUIDE MODAL (NO RAW SOURCE CODE) -->
-  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
-    <div class="modal-card">
-      <button type="button" class="modal-close" id="guideModalClose" aria-label="Fechar guia">×</button>
-      <span class="led-pill cyan">GUIA OFICIAL</span>
-      <h3 id="guideModalTitle" style="margin:12px 0 8px;font-size:1.4rem;font-weight:900;">Como usar a Central de Divulgação</h3>
-      <ol class="modal-steps">
-        <li>Todos os textos são atualizados diariamente e organizados por rede social.</li>
-        <li>Clique em <strong>Copiar Texto</strong> para enviar a legenda direto para sua área de transferência.</li>
-        <li>No site principal, você também pode baixar a arte em 16:9 e a capa vertical 9:16 em alta qualidade.</li>
-        <li>Para suporte ou parcerias, utilize os botões oficiais de WhatsApp, Instagram, Telegram ou e-mail no rodapé do site principal.</li>
-      </ol>
-      <div class="modal-actions">
-        <a href="./index.html#suporte" class="btn btn-primary">Ver Canais Oficiais</a>
-        <button type="button" class="btn btn-ghost" id="guideModalOkBtn">Entendi</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script>
-    (async function () {
-      const grid = document.getElementById("agentsGrid");
-      const meta = document.getElementById("campaignMeta");
-      const toastEl = document.getElementById("toast");
-      const guideModal = document.getElementById("guideModal");
-      let t = null;
-
-      function toast(m) {
-        if (!toastEl) return;
-        toastEl.textContent = m;
-        toastEl.classList.add("show");
-        clearTimeout(t);
-        t = setTimeout(() => toastEl.classList.remove("show"), 2400);
-      }
-
-      const openGuide = () => guideModal?.classList.add("open");
-      const closeGuide = () => guideModal?.classList.remove("open");
-      document.getElementById("openGuideBtn")?.addEventListener("click", openGuide);
-      document.getElementById("openGuideFooterBtn")?.addEventListener("click", openGuide);
-      document.getElementById("guideModalClose")?.addEventListener("click", closeGuide);
-      document.getElementById("guideModalOkBtn")?.addEventListener("click", closeGuide);
-      guideModal?.addEventListener("click", (e) => { if (e.target === guideModal) closeGuide(); });
-      window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeGuide(); });
-
-      try {
-        const res = await fetch("./data/latest-campaign.json?_=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        meta.textContent = `Campanha de ${data.date || "hoje"} • Tema do dia: ${data.themeOfDay || "LP Beatstation Studio"} • Versão ${data.version || "33.0"}`;
-
-        grid.innerHTML = "";
-        (data.agents || []).forEach((a) => {
-          const card = document.createElement("article");
-          card.className = "agent-card";
-          const statusClass = a.mode === "auto" ? "auto" : a.mode === "api" ? "api" : "copy";
-
-          const head = document.createElement("div");
-          head.className = "agent-head";
-          const h3 = document.createElement("h3");
-          h3.className = "agent-name";
-          h3.textContent = a.name;
-          const badge = document.createElement("span");
-          badge.className = "agent-status " + statusClass;
-          badge.textContent = a.modeLabel;
-          head.append(h3, badge);
-
-          const pre = document.createElement("div");
-          pre.className = "agent-output";
-          pre.textContent = a.output;
-
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "btn btn-ghost";
-          btn.style.minHeight = "44px";
-          btn.style.fontSize = "0.84rem";
-          btn.textContent = "📋 Copiar Texto";
-          btn.addEventListener("click", async () => {
-            try {
-              await navigator.clipboard.writeText(a.output);
-              toast(`${a.name} copiado!`);
-            } catch (_) {
-              toast("Selecione e copie o texto acima.");
-            }
-          });
-
-          card.append(head, pre, btn);
-          grid.appendChild(card);
-        });
-      } catch (e) {
-        meta.textContent = "Não foi possível carregar os materiais do dia agora. Tente novamente em instantes.";
-      }
-    })();
-  </script>
 </body>
 </html>

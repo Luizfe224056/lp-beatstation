@@ -1,58 +1,89 @@
 /**
- * LP Beatstation Web Studio — Real Browser Sampler Demo
- * - Loads real audio samples & full backing tracks directly from the user's device (Web Audio API, 100% local)
- * - 16 MPC-style pads (Bank A: Factory Synth Kit, Bank B: User Samples) + 16-Step Sequencer + Waveform Canvas
- * - Per-pad Volume, Pitch (-12..+12 semitones), Trim Start/End, Loop, Cut/Choke, Master Filter & Volume
- * - Strict 3-Attempt Trial & Cooldown Engine:
- *     Attempt 1: 15 min -> 15 min cooldown
- *     Attempt 2: 10 min -> 15 min cooldown
- *     Attempt 3:  5 min -> Permanent lock (EXHAUSTED)
- * - Remotely controlled via data/site-config.json (webDemo):
- *     enabled (global on/off), lockedMessage, globalResetVersion, clientOverrides (ALLOW / LOCK / RESET by ID)
+ * LP Beatstation Studio — Clone Hardware 1:1 no Navegador (Web Audio API)
+ * - Mesma estética, ordem dos 16 pads (A13..A16 / A01..A04), 6 abas e 3 touch strips do APK real.
+ * - Rotação automática para Paisagem (Fullscreen + orientation.lock + fallback CSS rotate(90deg)).
+ * - Carrega samples reais e faixa de fundo direto do celular (100% local, sem upload).
+ * - Ciclo estrito de 3 tentativas: 15m -> espera 15m -> 10m -> espera 15m -> 5m -> trava total.
+ * - Controle remoto via data/site-config.json (global e por ID LPW-XXXX-XXXX no Painel Admin v1.37).
  */
 (function () {
-  const root = document.getElementById("webStudio");
-  if (!root) return;
+  "use strict";
 
+  const overlay = document.getElementById("mpxOverlay");
+  const chassis = document.getElementById("mpxChassis");
+  if (!overlay || !chassis) return;
+
+  // ---------- Constants & Storage ----------
   const STORAGE_KEY = "lp_web_demo_state_v2";
   const DEFAULT_DURATIONS = [900, 600, 300]; // 15m, 10m, 5m
-  const DEFAULT_COOLDOWN = 900; // 15m
+  const DEFAULT_COOLDOWN = 900; // 15m wait
+  const BANKS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  // MPC order exact match to real APK screenshot: bottom row A01..A04, top row A13..A16
+  const MPC_RENDER_ORDER = [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];
 
-  // ---------- Remote Config State ----------
+  const FACTORY_PADS = [
+    { name: "BATTLE KICK",   note: "C5", color: "#FF1744", type: "kick",    loop: false, bars: [0.35,0.52,0.78,0.96,0.88,0.64,0.48,0.42,0.34,0.28,0.24,0.20], choke: 0 },
+    { name: "GRAVE BOMMMM",  note: "C5", color: "#FF9800", type: "bass808", loop: false, bars: [0.24,0.42,0.75,0.95,0.92,0.85,0.74,0.65,0.55,0.42,0.32,0.24], choke: 1 },
+    { name: "GRAVE BOMMMM",  note: "C5", color: "#FF6D00", type: "sub",     loop: false, bars: [0.32,0.58,0.88,0.96,0.80,0.68,0.56,0.45,0.38,0.30,0.25,0.20], choke: 1 },
+    { name: "BEAU LATA -",   note: "C5", color: "#FFD600", type: "perc",    loop: false, bars: [0.58,0.82,0.76,0.68,0.72,0.86,0.64,0.55,0.70,0.62,0.52,0.44], choke: 0 },
+    { name: "BEAT - CATRA",  note: "C5", color: "#00E5FF", type: "beat1",   loop: false, bars: [0.76,0.62,0.88,0.54,0.84,0.66,0.90,0.58,0.78,0.60,0.72,0.48], choke: 2 },
+    { name: "BEAT - CONFL",  note: "C5", color: "#00B8D4", type: "beat2",   loop: false, bars: [0.46,0.52,0.44,0.60,0.48,0.54,0.42,0.58,0.46,0.50,0.92,0.88], choke: 2 },
+    { name: "BEAT - FAVEL",  note: "C5", color: "#E040FB", type: "snare",   loop: false, bars: [0.55,0.72,0.64,0.78,0.68,0.75,0.60,0.70,0.62,0.58,0.48,0.40], choke: 0 },
+    { name: "WICKA SCRATCH", note: "C4", color: "#FF2DA6", type: "scratch", loop: false, bars: [0.48,0.86,0.62,0.92,0.54,0.88,0.46,0.82,0.52,0.76,0.40,0.58], choke: 0 },
+    { name: "BASE OLODUN",   note: "C5", color: "#76FF03", type: "olodun",  loop: false, bars: [0.42,0.48,0.44,0.52,0.46,0.50,0.42,0.48,0.92,0.88,0.95,0.82], choke: 2 },
+    { name: "ATABAK MASCO",  note: "C5", color: "#00E676", type: "atabaque",loop: false, bars: [0.64,0.78,0.58,0.72,0.66,0.82,0.60,0.74,0.62,0.70,0.54,0.48], choke: 0 },
+    { name: "BATIDINHA DE",  note: "C5", color: "#00E5FF", type: "hat",     loop: false, bars: [0.72,0.84,0.68,0.88,0.74,0.86,0.70,0.82,0.68,0.76,0.64,0.58], choke: 3 },
+    { name: "BEAT - POUC",   note: "C5", color: "#2979FF", type: "rim",     loop: false, bars: [0.44,0.62,0.52,0.78,0.46,0.64,0.94,0.72,0.48,0.58,0.44,0.38], choke: 0 },
+    { name: "2 BEAT BIRIM",  note: "C5", color: "#00E5FF", type: "clap",    loop: true,  bars: [0.62,0.74,0.68,0.78,0.64,0.72,0.66,0.76,0.60,0.70,0.58,0.52], choke: 0 },
+    { name: "BASE - KITD",   note: "C5", color: "#FFD600", type: "chord",   loop: true,  bars: [0.80,0.66,0.84,0.72,0.88,0.70,0.82,0.68,0.78,0.64,0.74,0.60], choke: 0 },
+    { name: "BATTLE BRASS",  note: "C3", color: "#E53935", type: "brass",   loop: false, bars: [0.40,0.56,0.68,0.74,0.70,0.64,0.58,0.52,0.46,0.42,0.36,0.30], choke: 0 },
+    { name: "BEAT - AFIAD",  note: "C5", color: "#FF3D57", type: "riser",   loop: false, bars: [0.22,0.28,0.36,0.44,0.54,0.64,0.74,0.84,0.92,0.96,0.88,0.76], choke: 0 }
+  ];
+
+  const EXTRA_COLORS = ["#00E5FF","#FFD600","#E53935","#FF2DA6","#76FF03","#00E676","#2979FF","#FF9800","#E040FB","#FF1744","#00B8D4","#FF6D00","#00E5FF","#FFD600","#E53935","#9E7BFF"];
+
+  const SEQ_ROWS = [
+    { label: "KICK",   padIdx: 0,  color: "#FF1744", pattern: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0] },
+    { label: "808",    padIdx: 1,  color: "#FF9800", pattern: [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0] },
+    { label: "SNARE",  padIdx: 6,  color: "#FFD600", pattern: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0] },
+    { label: "CLAP",   padIdx: 12, color: "#E040FB", pattern: [0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0] },
+    { label: "HI-HAT", padIdx: 10, color: "#00E5FF", pattern: [1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0] },
+    { label: "SYNTH",  padIdx: 13, color: "#00E676", pattern: [1,0,0,1,0,0,0,0,1,0,0,1,0,0,0,0] }
+  ];
+
+  // ---------- Remote Config & Trial State Machine ----------
   let remoteCfg = {
     enabled: true,
-    lockedMessage: "A demonstração interativa está temporariamente desativada. Baixe o aplicativo oficial para continuar!",
+    lockedMessage: "A demonstração interativa está temporariamente indisponível para manutenção. Baixe o aplicativo oficial para continuar produzindo!",
     globalResetVersion: 1,
     attemptDurationsSec: DEFAULT_DURATIONS.slice(),
     cooldownSec: DEFAULT_COOLDOWN,
     clientOverrides: []
   };
-  let siteDownloads = { playStoreUrl: "#download", directApkUrl: "#download", extraLinks: [] };
-  let siteContacts = { whatsappNumber: "", whatsappUrl: "" };
+  let siteDownloads = {
+    playStoreUrl: "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt",
+    directApkUrl: "https://www.mediafire.com/file/t0uc0fn4g147mgg/LPBeatstationStudio_v33.0_EXTERNO.apk/file",
+    extraLinks: []
+  };
+  let siteContacts = {
+    whatsappUrl: "https://wa.me/5521993038280?text=Ol%C3%A1!%20Vim%20pela%20Demo%20Web%20do%20LP%20Beatstation%20Studio."
+  };
 
-  // ---------- Local Trial State Machine ----------
-  function makeClientId() {
+  function generateClientId() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let p1 = "", p2 = "";
-    const bytes = new Uint8Array(8);
-    if (window.crypto && window.crypto.getRandomValues) {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    for (let i = 0; i < 4; i++) p1 += chars[bytes[i] % chars.length];
-    for (let i = 4; i < 8; i++) p2 += chars[bytes[i] % chars.length];
-    return `LPW-${p1}-${p2}`;
+    const pick = () => chars[Math.floor(Math.random() * chars.length)];
+    let a = "", b = "";
+    for (let i = 0; i < 4; i++) { a += pick(); b += pick(); }
+    return `LPW-${a}-${b}`;
   }
 
-  function defaultState(clientId) {
+  function defaultState(existingId) {
     return {
-      clientId: clientId || makeClientId(),
-      attemptIndex: 0, // 0 = 1st (15m), 1 = 2nd (10m), 2 = 3rd (5m)
+      clientId: existingId || generateClientId(),
       phase: "READY", // READY | ACTIVE | COOLDOWN | EXHAUSTED
+      attemptIndex: 0, // 0, 1, 2
       remainingSec: DEFAULT_DURATIONS[0],
       cooldownEndsAtMs: 0,
-      lastTickAtMs: 0,
       seenGlobalResetVersion: 0,
       seenOverrideVersion: 0
     };
@@ -63,7 +94,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object" && parsed.clientId) {
+        if (parsed && typeof parsed.clientId === "string" && parsed.clientId.startsWith("LPW-")) {
           return { ...defaultState(parsed.clientId), ...parsed };
         }
       }
@@ -73,9 +104,7 @@
 
   let state = loadState();
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
   saveState();
 
@@ -115,7 +144,7 @@
       };
       stopAllAudio(true);
       saveState();
-      showDemoToast("Suas 3 tentativas foram resetadas pelo administrador!");
+      showToast("Suas 3 tentativas foram resetadas pelo administrador!");
     }
 
     const ov = findClientOverride();
@@ -131,7 +160,7 @@
         };
         stopAllAudio(true);
         saveState();
-        showDemoToast("Acesso demo resetado para o seu ID!");
+        showToast("Acesso demo resetado para o seu ID!");
       } else if (action === "ALLOW" && ovVer > (state.seenOverrideVersion || 0)) {
         if (state.phase === "COOLDOWN" || state.phase === "EXHAUSTED") {
           state.phase = "READY";
@@ -141,7 +170,7 @@
         }
         state.seenOverrideVersion = ovVer;
         saveState();
-        showDemoToast("Acesso demo liberado para o seu ID!");
+        showToast("Acesso demo liberado para o seu ID!");
       }
     }
   }
@@ -168,91 +197,26 @@
     return state.phase === "ACTIVE";
   }
 
-  // ---------- UI References ----------
-  const elPhaseBadge = document.getElementById("wsPhaseBadge");
-  const elTimer = document.getElementById("wsTimer");
-  const elAttemptDots = document.getElementById("wsAttemptLabel");
-  const elClientId = document.getElementById("wsClientId");
-  const elCopyIdBtn = document.getElementById("wsCopyIdBtn");
-  const elStartBtn = document.getElementById("wsStartBtn");
-  const elStopAllBtn = document.getElementById("wsStopAllBtn");
-  const elFullscreenBtn = document.getElementById("wsFullscreenBtn");
-  const elLockOverlay = document.getElementById("wsLockOverlay");
-  const elLockIcon = document.getElementById("wsLockIcon");
-  const elLockTitle = document.getElementById("wsLockTitle");
-  const elLockMsg = document.getElementById("wsLockMsg");
-  const elLockTimer = document.getElementById("wsLockTimer");
-  const elLockClientId = document.getElementById("wsLockClientId");
-  const elLockCopyIdBtn = document.getElementById("wsLockCopyIdBtn");
-  const elLockActionBtn = document.getElementById("wsLockActionBtn");
-  const elLockPlayBtn = document.getElementById("wsLockPlayBtn");
-  const elLockExtBtn = document.getElementById("wsLockExtBtn");
-  const elLockWaBtn = document.getElementById("wsLockWaBtn");
-
-  const elBankABtn = document.getElementById("wsBankABtn");
-  const elBankBBtn = document.getElementById("wsBankBBtn");
-  const elLoadSamplesInput = document.getElementById("wsLoadSamplesInput");
-  const elLoadSamplesBtn = document.getElementById("wsLoadSamplesBtn");
-  const elPadGrid = document.getElementById("wsPadGrid");
-
-  const elSelPadName = document.getElementById("wsSelPadName");
-  const elSelPadType = document.getElementById("wsSelPadType");
-  const elPadVol = document.getElementById("wsPadVol");
-  const elPadVolVal = document.getElementById("wsPadVolVal");
-  const elPadPitch = document.getElementById("wsPadPitch");
-  const elPadPitchVal = document.getElementById("wsPadPitchVal");
-  const elPadStart = document.getElementById("wsPadStart");
-  const elPadEnd = document.getElementById("wsPadEnd");
-  const elPadLoop = document.getElementById("wsPadLoop");
-  const elPadCut = document.getElementById("wsPadCut");
-  const elReplacePadInput = document.getElementById("wsReplacePadInput");
-  const elReplacePadBtn = document.getElementById("wsReplacePadBtn");
-  const elClearPadBtn = document.getElementById("wsClearPadBtn");
-  const elWaveCanvas = document.getElementById("wsWaveCanvas");
-
-  const elTrackInput = document.getElementById("wsTrackInput");
-  const elTrackLoadBtn = document.getElementById("wsTrackLoadBtn");
-  const elTrackName = document.getElementById("wsTrackName");
-  const elTrackPlayBtn = document.getElementById("wsTrackPlayBtn");
-  const elTrackStopBtn = document.getElementById("wsTrackStopBtn");
-  const elTrackSeek = document.getElementById("wsTrackSeek");
-  const elTrackTime = document.getElementById("wsTrackTime");
-  const elTrackVol = document.getElementById("wsTrackVol");
-  const elTrackRate = document.getElementById("wsTrackRate");
-  const elTrackRateVal = document.getElementById("wsTrackRateVal");
-
-  const elSeqPlayBtn = document.getElementById("wsSeqPlayBtn");
-  const elSeqClearBtn = document.getElementById("wsSeqClearBtn");
-  const elSeqBpm = document.getElementById("wsSeqBpm");
-  const elSeqBpmVal = document.getElementById("wsSeqBpmVal");
-  const elSeqTapBtn = document.getElementById("wsSeqTapBtn");
-  const elSeqGrid = document.getElementById("wsSeqGrid");
-  const elMasterVol = document.getElementById("wsMasterVol");
-  const elMasterFilter = document.getElementById("wsMasterFilter");
-
-  function showDemoToast(msg) {
-    const t = document.getElementById("toast");
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(window.__lpDemoToastTimer);
-    window.__lpDemoToastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  function getExternalApkUrl() {
+    const extras = Array.isArray(siteDownloads?.extraLinks) ? siteDownloads.extraLinks : [];
+    const first = extras.find((e) => e && e.url && /^https?:\/\//i.test(String(e.url).trim()));
+    if (first) return String(first.url).trim();
+    const d = String(siteDownloads?.directApkUrl || "").trim();
+    return /^https?:\/\//i.test(d) ? d : "#download";
   }
 
-  function formatMMSS(sec) {
-    const s = Math.max(0, Math.ceil(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-  }
-
-  // ---------- Web Audio API Engine ----------
+  // ---------- Audio Engine (Web Audio API) ----------
   let audioCtx = null;
   let masterGain = null;
   let masterFilter = null;
   let analyser = null;
-  const activeVoices = new Map(); // padId -> Set<source>
-  const activeAllNodes = new Set();
+  let analyserData = null;
+  const activeVoices = new Map();
+  const trackAudio = new Audio();
+  trackAudio.crossOrigin = "anonymous";
+  let trackObjectUrl = null;
+  let trackGainNode = null;
+  let trackSourceNode = null;
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -262,1010 +226,1246 @@
       masterFilter = audioCtx.createBiquadFilter();
       masterFilter.type = "lowpass";
       masterFilter.frequency.value = 18000;
-      masterFilter.Q.value = 0.7;
+      masterFilter.Q.value = 0.8;
 
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = parseFloat(elMasterVol?.value || "0.9");
+      masterGain.gain.value = masterVol;
 
       analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
+      analyser.fftSize = 64;
+      analyserData = new Uint8Array(analyser.frequencyBinCount);
 
       masterFilter.connect(masterGain);
       masterGain.connect(analyser);
       analyser.connect(audioCtx.destination);
     }
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
     return audioCtx;
   }
 
-  function makeNoiseBuffer(ctx, durationSec) {
-    const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+  function createNoiseBuffer(ctx, duration = 0.8) {
+    const len = Math.floor(ctx.sampleRate * duration);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     return buf;
   }
 
-  // ---------- Pads Definition (2 Banks × 16 Pads = 32 Pads in Browser) ----------
-  const PAD_KEYS = ["1", "2", "3", "4", "q", "w", "e", "r", "a", "s", "d", "f", "z", "x", "c", "v"];
-  const FACTORY_BANK_A = [
-    { name: "BUMBO 808", sub: "KICK", synth: "kick", color: "#ff3b5c" },
-    { name: "SUB GLIDE", sub: "BASS 808", synth: "bass808", color: "#e040fb" },
-    { name: "CAIXA PRO", sub: "SNARE", synth: "snare", color: "#ffb300" },
-    { name: "STAGE CLAP", sub: "CLAP", synth: "clap", color: "#00e5ff" },
-    { name: "TRAP HAT", sub: "CHIMBAL", synth: "hihat", color: "#00e676" },
-    { name: "OPEN HAT", sub: "ABERTO", synth: "openhat", color: "#00e5ff" },
-    { name: "ATABAQUE", sub: "PERC", synth: "perc", color: "#ffb300" },
-    { name: "TAMBORA", sub: "FUNK", synth: "tambora", color: "#ff3b5c" },
-    { name: "LASER DROP", sub: "FX", synth: "laser", color: "#e040fb" },
-    { name: "SIRENE DJ", sub: "FX", synth: "siren", color: "#ff3b5c" },
-    { name: "CHORD STAB", sub: "SYNTH", synth: "stab", color: "#00e5ff" },
-    { name: "PLUCK LEAD", sub: "MELODIA", synth: "pluck", color: "#00e676" },
-    { name: "SUB HIT", sub: "IMPACTO", synth: "subhit", color: "#e040fb" },
-    { name: "TOM BAILE", sub: "TOM", synth: "tom", color: "#ffb300" },
-    { name: "RIM SHOT", sub: "CLICK", synth: "rim", color: "#00e676" },
-    { name: "NOISE RISER", sub: "SUBIDA", synth: "riser", color: "#00e5ff" }
+  function computeBarsFromBuffer(buffer) {
+    if (!buffer) return [0.2,0.4,0.6,0.8,0.5,0.7,0.4,0.6,0.3,0.5,0.3,0.2];
+    const ch = buffer.getChannelData(0);
+    const seg = Math.max(1, Math.floor(ch.length / 12));
+    const bars = [];
+    for (let i = 0; i < 12; i++) {
+      let peak = 0.08;
+      const start = i * seg;
+      const end = Math.min(ch.length, start + seg);
+      const step = Math.max(1, Math.floor((end - start) / 60));
+      for (let j = start; j < end; j += step) {
+        const v = Math.abs(ch[j]);
+        if (v > peak) peak = v;
+      }
+      bars.push(Math.min(0.98, Math.max(0.14, peak)));
+    }
+    return bars;
+  }
+
+  // ---------- Studio State ----------
+  let activeTab = "MAIN"; // MAIN | GRID | SAMPLE | MIXER | FILES | PERFORM
+  let currentBank = 0; // 0=A .. 7=H
+  let selectedPadIndex = 0;
+  let bpm = 130;
+  let masterVol = 1.0;
+  let lightTheme = false;
+  let padEditMode = false;
+  let swapSourceIdx = null;
+  let slideEnabled = false;
+  let selOnlyMode = false;
+  let padMuteMode = false;
+  let latchMode = false;
+  let pitch16Mode = false;
+  let rightDrawerOpen = false;
+  let rightDrawerTab = "PASTAS"; // PASTAS | MIX
+  let ledsEnabled = true;
+  let noticeHidden = false;
+  let metroEnabled = false;
+  let isPlayingSeq = false;
+  let seqStep = -1;
+  let seqTimer = null;
+  let repeatTimer = null;
+  let repeatDiv = 4; // 1/16 default
+  let stripPitchSemis = 0;
+  let loadedLibrary = []; // { name, buffer, bars }
+  let undoStack = [];
+  let redoStack = [];
+  let mutedPads = new Set();
+
+  // Channel mixer gains
+  const mixerChannels = [
+    { name: "DRUMS", gain: 0.95, filter: 1.0, mute: false },
+    { name: "BASS",  gain: 0.90, filter: 0.92, mute: false },
+    { name: "PERC",  gain: 0.85, filter: 1.0, mute: false },
+    { name: "SYNTH", gain: 0.80, filter: 0.95, mute: false }
   ];
 
-  function createPad(bank, index, def) {
-    return {
-      id: `${bank}${index}`,
-      bank,
-      index,
-      code: `${bank}${String(index + 1).padStart(2, "0")}`,
-      key: PAD_KEYS[index] || "",
-      name: def?.name || `USER PAD ${index + 1}`,
-      sub: def?.sub || "CARREGAR",
-      color: def?.color || (bank === "A" ? "#00e5ff" : "#e040fb"),
-      synth: def?.synth || null,
-      buffer: null,
-      fileName: "",
-      volume: 1.0,
-      pitch: 0, // semitones
-      trimStart: 0.0,
-      trimEnd: 1.0,
-      loop: false,
-      cut: true
-    };
-  }
-
-  const banks = {
-    A: FACTORY_BANK_A.map((d, i) => createPad("A", i, d)),
-    B: Array.from({ length: 16 }, (_, i) => createPad("B", i, {
-      name: `SAMPLE ${String(i + 1).padStart(2, "0")}`,
-      sub: "VAZIO",
-      synth: null,
-      color: ["#00e5ff", "#e040fb", "#ffb300", "#00e676"][i % 4]
-    }))
-  };
-
-  let currentBank = "A";
-  let selectedPadIdx = 0;
-
-  function getSelectedPad() {
-    return banks[currentBank][selectedPadIdx];
-  }
-
-  function stopPadVoices(padId) {
-    const set = activeVoices.get(padId);
-    if (!set) return;
-    set.forEach((n) => {
-      try { n.stop(0); n.disconnect(); } catch (_) {}
-      activeAllNodes.delete(n);
+  // Build 8 banks × 16 pads (128 pads)
+  const banks = BANKS.map((letter, bIdx) => {
+    return Array.from({ length: 16 }, (_, pIdx) => {
+      if (bIdx === 0) {
+        const fp = FACTORY_PADS[pIdx];
+        return {
+          name: fp.name,
+          note: fp.note,
+          color: fp.color,
+          type: fp.type,
+          buffer: null,
+          bars: fp.bars.slice(),
+          volume: 0.92,
+          pitch: 0,
+          trimStart: 0,
+          trimEnd: 1,
+          loop: fp.loop,
+          choke: fp.choke
+        };
+      }
+      return {
+        name: `VAZIO`,
+        note: "C5",
+        color: EXTRA_COLORS[pIdx],
+        type: "empty",
+        buffer: null,
+        bars: [0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],
+        volume: 0.92,
+        pitch: 0,
+        trimStart: 0,
+        trimEnd: 1,
+        loop: false,
+        choke: 0
+      };
     });
-    set.clear();
+  });
+
+  function getPad(bIdx = currentBank, pIdx = selectedPadIndex) {
+    return banks[bIdx][pIdx];
   }
 
-  function registerVoice(padId, node) {
-    if (!activeVoices.has(padId)) activeVoices.set(padId, new Set());
-    activeVoices.get(padId).add(node);
-    activeAllNodes.add(node);
-    node.onended = () => {
-      activeVoices.get(padId)?.delete(node);
-      activeAllNodes.delete(node);
-    };
+  function channelForPad(pIdx) {
+    if (pIdx === 0 || pIdx === 6 || pIdx === 12) return 0; // DRUMS
+    if (pIdx === 1 || pIdx === 2 || pIdx === 14) return 1; // BASS
+    if (pIdx === 3 || pIdx === 8 || pIdx === 9 || pIdx === 10 || pIdx === 11) return 2; // PERC
+    return 3; // SYNTH
   }
 
-  function triggerSynth(ctx, pad, pitchMul, gainVal) {
+  function stopPadVoice(key) {
+    const v = activeVoices.get(key);
+    if (v) {
+      try { v.stop(); } catch (_) {}
+      activeVoices.delete(key);
+    }
+  }
+
+  function stopAllAudio(alsoStopTrack = true) {
+    activeVoices.forEach((v) => { try { v.stop(); } catch (_) {} });
+    activeVoices.clear();
+    if (seqTimer) { clearInterval(seqTimer); seqTimer = null; }
+    if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+    isPlayingSeq = false;
+    seqStep = -1;
+    if (alsoStopTrack) {
+      try { trackAudio.pause(); } catch (_) {}
+    }
+    updateTransportUI();
+    highlightSeqPlayhead(-1);
+  }
+
+  // Synth engine for Bank A factory pads
+  function playFactorySynth(ctx, pad, dest, pitchOffsetSemis = 0) {
     const now = ctx.currentTime;
-    const dest = masterFilter || ctx.destination;
+    const rate = Math.pow(2, (pad.pitch + pitchOffsetSemis) / 12);
+    const vol = Math.max(0.01, Math.min(1.4, pad.volume));
     const g = ctx.createGain();
     g.connect(dest);
+    let stopFn = () => { try { g.disconnect(); } catch (_) {} };
 
-    const reg = (src) => registerVoice(pad.id, src);
-
-    switch (pad.synth) {
-      case "kick": {
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(160 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(40 * pitchMul, now + 0.14);
-        g.gain.setValueAtTime(gainVal, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.31);
-        break;
+    if (pad.type === "kick" || pad.type === "bass808" || pad.type === "sub") {
+      const osc = ctx.createOscillator();
+      osc.type = pad.type === "sub" ? "triangle" : "sine";
+      const baseF = pad.type === "kick" ? 155 : pad.type === "bass808" ? 115 : 78;
+      osc.frequency.setValueAtTime(baseF * rate, now);
+      osc.frequency.exponentialRampToValueAtTime((pad.type === "kick" ? 42 : 34) * rate, now + (pad.type === "kick" ? 0.16 : 0.36));
+      const dur = pad.type === "kick" ? 0.32 : 0.65;
+      g.gain.setValueAtTime(vol * 0.95, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+      stopFn = () => { try { osc.stop(); osc.disconnect(); } catch (_) {} };
+    } else if (pad.type === "snare" || pad.type === "clap" || pad.type === "hat" || pad.type === "scratch") {
+      const src = ctx.createBufferSource();
+      src.buffer = createNoiseBuffer(ctx, pad.type === "hat" ? 0.12 : 0.28);
+      src.playbackRate.value = Math.max(0.4, Math.min(2.2, rate));
+      const f = ctx.createBiquadFilter();
+      f.type = pad.type === "hat" ? "highpass" : "bandpass";
+      f.frequency.value = (pad.type === "hat" ? 7200 : pad.type === "clap" ? 1600 : pad.type === "scratch" ? 2100 : 1200) * rate;
+      f.Q.value = pad.type === "scratch" ? 4.5 : 1.2;
+      const dur = pad.type === "hat" ? 0.09 : 0.22;
+      g.gain.setValueAtTime(vol * 0.65, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(f);
+      f.connect(g);
+      src.start(now);
+      src.stop(now + dur + 0.03);
+      stopFn = () => { try { src.stop(); src.disconnect(); } catch (_) {} };
+    } else if (pad.type === "atabaque" || pad.type === "perc" || pad.type === "olodun" || pad.type === "rim") {
+      const osc = ctx.createOscillator();
+      osc.type = pad.type === "rim" ? "square" : "triangle";
+      const baseF = pad.type === "atabaque" ? 220 : pad.type === "olodun" ? 165 : pad.type === "rim" ? 520 : 310;
+      osc.frequency.setValueAtTime(baseF * rate, now);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.45 * rate, now + 0.18);
+      g.gain.setValueAtTime(vol * 0.72, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + 0.25);
+      stopFn = () => { try { osc.stop(); osc.disconnect(); } catch (_) {} };
+    } else {
+      // brass, chord, beat1, beat2, riser
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = pad.type === "brass" || pad.type === "riser" ? "sawtooth" : "triangle";
+      osc2.type = "sawtooth";
+      const baseF = pad.type === "brass" ? 196 : pad.type === "riser" ? 260 : 220;
+      osc1.frequency.setValueAtTime(baseF * rate, now);
+      osc2.frequency.setValueAtTime(baseF * 1.25 * rate, now);
+      if (pad.type === "riser") {
+        osc1.frequency.exponentialRampToValueAtTime(baseF * 2.4 * rate, now + 0.45);
+        osc2.frequency.exponentialRampToValueAtTime(baseF * 3.0 * rate, now + 0.45);
       }
-      case "bass808": {
-        const osc = ctx.createOscillator();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(72 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(42 * pitchMul, now + 0.48);
-        g.gain.setValueAtTime(gainVal * 0.85, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.72);
-        break;
-      }
-      case "snare": {
-        const noise = ctx.createBufferSource();
-        noise.buffer = makeNoiseBuffer(ctx, 0.2);
-        const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(1100 * pitchMul, now);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(gainVal * 0.6, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        noise.connect(hp).connect(ng).connect(dest); reg(noise); noise.start(now);
-
-        const osc = ctx.createOscillator(); osc.type = "triangle";
-        osc.frequency.setValueAtTime(200 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(105 * pitchMul, now + 0.08);
-        g.gain.setValueAtTime(gainVal * 0.5, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.12);
-        break;
-      }
-      case "clap": {
-        [0, 0.012, 0.024].forEach((off, i) => {
-          const src = ctx.createBufferSource();
-          src.buffer = makeNoiseBuffer(ctx, 0.14);
-          const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
-          bp.frequency.setValueAtTime(1600 * pitchMul, now + off); bp.Q.value = 1.8;
-          const cg = ctx.createGain();
-          cg.gain.setValueAtTime(gainVal * (i === 2 ? 0.58 : 0.36), now + off);
-          cg.gain.exponentialRampToValueAtTime(0.001, now + off + 0.13);
-          src.connect(bp).connect(cg).connect(dest); reg(src); src.start(now + off);
-        });
-        break;
-      }
-      case "hihat":
-      case "openhat": {
-        const dur = pad.synth === "openhat" ? 0.28 : 0.055;
-        const src = ctx.createBufferSource(); src.buffer = makeNoiseBuffer(ctx, dur);
-        const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(6800 * pitchMul, now);
-        g.gain.setValueAtTime(gainVal * (pad.synth === "openhat" ? 0.38 : 0.28), now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        src.connect(hp).connect(g); reg(src); src.start(now);
-        break;
-      }
-      case "perc":
-      case "tambora": {
-        const startF = pad.synth === "tambora" ? 260 : 350;
-        const endF = pad.synth === "tambora" ? 115 : 160;
-        const osc = ctx.createOscillator(); osc.type = "sine";
-        osc.frequency.setValueAtTime(startF * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(endF * pitchMul, now + 0.13);
-        g.gain.setValueAtTime(gainVal * 0.72, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.21);
-        break;
-      }
-      case "laser": {
-        const osc = ctx.createOscillator(); osc.type = "sawtooth";
-        const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
-        lp.frequency.setValueAtTime(3600, now); lp.frequency.exponentialRampToValueAtTime(350, now + 0.26);
-        osc.frequency.setValueAtTime(1250 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(190 * pitchMul, now + 0.26);
-        g.gain.setValueAtTime(gainVal * 0.32, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.connect(lp).connect(g); reg(osc); osc.start(now); osc.stop(now + 0.29);
-        break;
-      }
-      case "siren": {
-        const osc = ctx.createOscillator(); osc.type = "square";
-        const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800;
-        osc.frequency.setValueAtTime(620 * pitchMul, now);
-        osc.frequency.linearRampToValueAtTime(980 * pitchMul, now + 0.16);
-        osc.frequency.linearRampToValueAtTime(580 * pitchMul, now + 0.36);
-        g.gain.setValueAtTime(gainVal * 0.2, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-        osc.connect(lp).connect(g); reg(osc); osc.start(now); osc.stop(now + 0.4);
-        break;
-      }
-      case "stab": {
-        [1, 1.189, 1.498].forEach((ratio) => {
-          const osc = ctx.createOscillator(); osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(220 * pitchMul * ratio, now);
-          const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
-          lp.frequency.setValueAtTime(2400, now); lp.frequency.exponentialRampToValueAtTime(420, now + 0.25);
-          const sg = ctx.createGain();
-          sg.gain.setValueAtTime(gainVal * 0.16, now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.connect(lp).connect(sg).connect(dest); reg(osc); osc.start(now); osc.stop(now + 0.3);
-        });
-        break;
-      }
-      case "pluck": {
-        const osc = ctx.createOscillator(); osc.type = "triangle";
-        osc.frequency.setValueAtTime(440 * pitchMul, now);
-        g.gain.setValueAtTime(gainVal * 0.42, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.28);
-        break;
-      }
-      case "subhit": {
-        const osc = ctx.createOscillator(); osc.type = "sine";
-        osc.frequency.setValueAtTime(95 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(28 * pitchMul, now + 0.8);
-        g.gain.setValueAtTime(gainVal * 0.9, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.92);
-        break;
-      }
-      case "tom": {
-        const osc = ctx.createOscillator(); osc.type = "sine";
-        osc.frequency.setValueAtTime(195 * pitchMul, now);
-        osc.frequency.exponentialRampToValueAtTime(88 * pitchMul, now + 0.16);
-        g.gain.setValueAtTime(gainVal * 0.72, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.23);
-        break;
-      }
-      case "rim": {
-        const osc = ctx.createOscillator(); osc.type = "square";
-        osc.frequency.setValueAtTime(980 * pitchMul, now);
-        g.gain.setValueAtTime(gainVal * 0.35, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-        osc.connect(g); reg(osc); osc.start(now); osc.stop(now + 0.05);
-        break;
-      }
-      case "riser": {
-        const src = ctx.createBufferSource(); src.buffer = makeNoiseBuffer(ctx, 0.7);
-        const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
-        bp.frequency.setValueAtTime(300, now); bp.frequency.exponentialRampToValueAtTime(5200, now + 0.65); bp.Q.value = 3;
-        g.gain.setValueAtTime(0.02, now); g.gain.linearRampToValueAtTime(gainVal * 0.45, now + 0.55);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-        src.connect(bp).connect(g); reg(src); src.start(now);
-        break;
-      }
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(pad.type === "brass" ? 1400 : 2400, now);
+      const dur = pad.type === "riser" ? 0.52 : 0.36;
+      g.gain.setValueAtTime(vol * 0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc1.connect(f); osc2.connect(f); f.connect(g);
+      osc1.start(now); osc2.start(now);
+      osc1.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
+      stopFn = () => { try { osc1.stop(); osc2.stop(); } catch (_) {} };
     }
+    return { stop: stopFn };
   }
 
-  function triggerPad(bank, idx, fromUser) {
+  function triggerPad(bIdx, pIdx, pitchOverrideSemis = 0) {
     if (!canMakeSound()) {
-      if (fromUser && state.phase === "READY" && !isGloballyLocked().locked) {
-        startSession();
-      } else {
-        return;
-      }
+      openStudio();
+      return;
     }
-    const pad = banks[bank]?.[idx];
-    if (!pad) return;
+    const padKey = `${bIdx}-${pIdx}`;
+    if (mutedPads.has(padKey)) return;
+    const ch = mixerChannels[channelForPad(pIdx)];
+    if (ch.mute) return;
+
     const ctx = ensureAudio();
-    if (!ctx) return;
-    if (pad.cut) stopPadVoices(pad.id);
+    if (!ctx || !masterFilter) return;
+    const pad = banks[bIdx][pIdx];
+    if (pad.type === "empty" && !pad.buffer) return;
 
-    const pitchMul = Math.pow(2, (pad.pitch || 0) / 12);
-    const gainVal = Math.max(0.01, Math.min(1.5, pad.volume));
+    // Choke group stops siblings
+    if (pad.choke > 0) {
+      banks[bIdx].forEach((other, oi) => {
+        if (other.choke === pad.choke) stopPadVoice(`${bIdx}-${oi}`);
+      });
+    }
 
+    const chGain = ctx.createGain();
+    chGain.gain.value = ch.gain;
+    chGain.connect(masterFilter);
+
+    const flashEl = document.querySelector(`.mpx-pad[data-idx="${pIdx}"]`);
+    if (flashEl && bIdx === currentBank) {
+      flashEl.classList.add("hit");
+      setTimeout(() => flashEl.classList.remove("hit"), 120);
+    }
+
+    const totalPitch = pitchOverrideSemis + stripPitchSemis;
     if (pad.buffer) {
       const src = ctx.createBufferSource();
       src.buffer = pad.buffer;
-      src.playbackRate.value = pitchMul;
-      const g = ctx.createGain();
-      g.gain.value = gainVal;
-      const startSec = Math.max(0, Math.min(pad.buffer.duration - 0.01, pad.trimStart * pad.buffer.duration));
-      const endSec = Math.max(startSec + 0.02, Math.min(pad.buffer.duration, pad.trimEnd * pad.buffer.duration));
-      src.connect(g).connect(masterFilter || ctx.destination);
-      registerVoice(pad.id, src);
-      if (pad.loop) {
-        src.loop = true;
+      src.playbackRate.value = Math.pow(2, (pad.pitch + totalPitch) / 12);
+      src.loop = !!pad.loop;
+      const startSec = pad.buffer.duration * Math.max(0, Math.min(0.95, pad.trimStart));
+      const endSec = pad.buffer.duration * Math.max(pad.trimStart + 0.02, Math.min(1, pad.trimEnd));
+      const dur = Math.max(0.04, endSec - startSec);
+      if (src.loop) {
         src.loopStart = startSec;
         src.loopEnd = endSec;
-        src.start(0, startSec);
-      } else {
-        src.start(0, startSec, endSec - startSec);
       }
-    } else if (pad.synth) {
-      triggerSynth(ctx, pad, pitchMul, gainVal);
-    } else if (fromUser) {
-      selectPad(idx);
-      showDemoToast(`Pad ${pad.code} vazio — toque em "Carregar Samples" para escolher um áudio do celular.`);
-      return;
-    }
-
-    if (bank === currentBank) {
-      const btn = elPadGrid?.querySelector(`[data-pad-idx="${idx}"]`);
-      if (btn) {
-        btn.classList.add("hit");
-        setTimeout(() => btn.classList.remove("hit"), 110);
-      }
+      const g = ctx.createGain();
+      g.gain.value = pad.volume;
+      src.connect(g); g.connect(chGain);
+      if (src.loop) src.start(0, startSec);
+      else src.start(0, startSec, dur);
+      const voice = { stop: () => { try { src.stop(); src.disconnect(); } catch (_) {} } };
+      activeVoices.set(padKey, voice);
+      src.onended = () => { if (activeVoices.get(padKey) === voice) activeVoices.delete(padKey); };
+    } else {
+      const voice = playFactorySynth(ctx, pad, chGain, totalPitch);
+      activeVoices.set(padKey, voice);
     }
   }
 
-  // ---------- Backing Track / Full Phone Song Deck ----------
-  let trackBuffer = null;
-  let trackSource = null;
-  let trackGainNode = null;
-  let trackPlaying = false;
-  let trackStartedAtCtx = 0;
-  let trackOffsetSec = 0;
-
-  function stopTrack(resetPos) {
-    if (trackSource) {
-      try { trackSource.stop(0); trackSource.disconnect(); } catch (_) {}
-      trackSource = null;
-    }
-    if (trackPlaying && audioCtx) {
-      const rate = parseFloat(elTrackRate?.value || "1");
-      trackOffsetSec = Math.min(trackBuffer?.duration || 0, trackOffsetSec + (audioCtx.currentTime - trackStartedAtCtx) * rate);
-    }
-    trackPlaying = false;
-    if (resetPos) trackOffsetSec = 0;
-    if (elTrackPlayBtn) elTrackPlayBtn.textContent = "▶ Tocar Faixa";
-    updateTrackTimeUI();
-  }
-
-  function startTrack() {
-    if (!canMakeSound()) {
-      if (state.phase === "READY" && !isGloballyLocked().locked) startSession();
-      else return;
-    }
-    if (!trackBuffer) {
-      elTrackInput?.click();
-      return;
-    }
+  function playMetronomeClick(accent) {
+    if (!metroEnabled || !canMakeSound()) return;
     const ctx = ensureAudio();
-    if (!ctx) return;
-    if (trackSource) {
-      try { trackSource.stop(0); trackSource.disconnect(); } catch (_) {}
-    }
-    const rate = parseFloat(elTrackRate?.value || "1");
-    const src = ctx.createBufferSource();
-    src.buffer = trackBuffer;
-    src.playbackRate.value = rate;
-    trackGainNode = ctx.createGain();
-    trackGainNode.gain.value = parseFloat(elTrackVol?.value || "0.8");
-    src.connect(trackGainNode).connect(masterFilter || ctx.destination);
-    src.onended = () => {
-      if (trackSource === src) {
-        trackSource = null;
-        trackPlaying = false;
-        trackOffsetSec = 0;
-        if (elTrackPlayBtn) elTrackPlayBtn.textContent = "▶ Tocar Faixa";
-        updateTrackTimeUI();
-      }
-    };
-    const startAt = Math.max(0, Math.min(trackBuffer.duration - 0.05, trackOffsetSec));
-    trackOffsetSec = startAt;
-    trackStartedAtCtx = ctx.currentTime;
-    src.start(0, startAt);
-    trackSource = src;
-    trackPlaying = true;
-    if (elTrackPlayBtn) elTrackPlayBtn.textContent = "⏸ Pausar Faixa";
-  }
-
-  function updateTrackTimeUI() {
-    if (!elTrackTime || !elTrackSeek) return;
-    const dur = trackBuffer?.duration || 0;
-    let cur = trackOffsetSec;
-    if (trackPlaying && audioCtx) {
-      const rate = parseFloat(elTrackRate?.value || "1");
-      cur = Math.min(dur, trackOffsetSec + (audioCtx.currentTime - trackStartedAtCtx) * rate);
-    }
-    elTrackTime.textContent = `${formatMMSS(cur)} / ${formatMMSS(dur)}`;
-    if (dur > 0) elTrackSeek.value = String(Math.round((cur / dur) * 1000));
-  }
-
-  // ---------- 16-Step Sequencer ----------
-  const SEQ_ROWS = [
-    { label: "KICK", padIdx: 0 },
-    { label: "808", padIdx: 1 },
-    { label: "SNARE", padIdx: 2 },
-    { label: "CLAP", padIdx: 3 },
-    { label: "HAT", padIdx: 4 }
-  ];
-  const seqSteps = [
-    [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
-    [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
-    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1]
-  ];
-  let seqTimer = null;
-  let seqStep = 0;
-  let tapTimes = [];
-
-  function stopSeq() {
-    if (seqTimer) {
-      clearInterval(seqTimer);
-      seqTimer = null;
-    }
-    seqStep = 0;
-    elSeqGrid?.querySelectorAll(".ws-step.playhead").forEach((b) => b.classList.remove("playhead"));
-    if (elSeqPlayBtn) elSeqPlayBtn.textContent = "▶ Sequenciador";
+    if (!ctx || !masterFilter) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = accent ? 1480 : 980;
+    g.gain.setValueAtTime(accent ? 0.22 : 0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+    osc.connect(g); g.connect(masterFilter);
+    osc.start(); osc.stop(ctx.currentTime + 0.05);
   }
 
   function startSeq() {
     if (!canMakeSound()) {
-      if (state.phase === "READY" && !isGloballyLocked().locked) startSession();
-      else return;
+      if (state.phase === "READY") startAttempt();
+      if (!canMakeSound()) return;
     }
-    if (seqTimer) {
-      stopSeq();
-      return;
-    }
-    ensureAudio();
-    const bpm = Math.max(60, Math.min(200, parseInt(elSeqBpm?.value || "130", 10)));
-    const stepMs = (60 / bpm / 4) * 1000;
-    seqStep = 0;
-    if (elSeqPlayBtn) elSeqPlayBtn.textContent = "■ Parar Seq";
+    if (seqTimer) clearInterval(seqTimer);
+    isPlayingSeq = true;
     const tick = () => {
-      if (!canMakeSound()) {
-        stopSeq();
-        return;
-      }
-      elSeqGrid?.querySelectorAll(".ws-step.playhead").forEach((b) => b.classList.remove("playhead"));
-      elSeqGrid?.querySelectorAll(`.ws-step[data-step="${seqStep}"]`).forEach((b) => b.classList.add("playhead"));
-      SEQ_ROWS.forEach((row, rIdx) => {
-        if (seqSteps[rIdx][seqStep]) triggerPad("A", row.padIdx, false);
-      });
+      if (!canMakeSound()) { stopAllAudio(true); return; }
       seqStep = (seqStep + 1) % 16;
+      if (seqStep % 4 === 0) playMetronomeClick(seqStep === 0);
+      SEQ_ROWS.forEach((row) => {
+        if (row.pattern[seqStep]) triggerPad(0, row.padIdx, 0);
+      });
+      highlightSeqPlayhead(seqStep);
     };
     tick();
-    seqTimer = setInterval(tick, stepMs);
+    const msPerStep = (60 / Math.max(60, Math.min(200, bpm)) / 4) * 1000;
+    seqTimer = setInterval(tick, msPerStep);
+    updateTransportUI();
   }
 
-  function renderSeqGrid() {
-    if (!elSeqGrid) return;
-    elSeqGrid.innerHTML = "";
-    SEQ_ROWS.forEach((row, rIdx) => {
-      const line = document.createElement("div");
-      line.className = "ws-seq-row";
-      const lbl = document.createElement("span");
-      lbl.className = "ws-seq-label";
-      lbl.textContent = row.label;
-      line.appendChild(lbl);
-      const stepsWrap = document.createElement("div");
-      stepsWrap.className = "ws-seq-steps";
-      for (let s = 0; s < 16; s++) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "ws-step" + (seqSteps[rIdx][s] ? " on" : "") + (s % 4 === 0 ? " beat" : "");
-        b.setAttribute("data-step", String(s));
-        b.setAttribute("aria-label", `${row.label} passo ${s + 1}`);
-        b.addEventListener("click", () => {
-          seqSteps[rIdx][s] = seqSteps[rIdx][s] ? 0 : 1;
-          b.classList.toggle("on", !!seqSteps[rIdx][s]);
-        });
-        stepsWrap.appendChild(b);
-      }
-      line.appendChild(stepsWrap);
-      elSeqGrid.appendChild(line);
-    });
-  }
-
-  // ---------- Stop All Audio ----------
-  function stopAllAudio(silenceTrack) {
-    stopSeq();
-    if (silenceTrack) stopTrack(false);
-    activeAllNodes.forEach((n) => {
-      try { n.stop(0); n.disconnect(); } catch (_) {}
-    });
-    activeAllNodes.clear();
-    activeVoices.forEach((set) => set.clear());
-  }
-
-  // ---------- Pad Grid & Inspector Rendering ----------
-  function renderPadGrid() {
-    if (!elPadGrid) return;
-    elPadGrid.innerHTML = "";
-    banks[currentBank].forEach((pad, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "drum-pad ws-pad" + (idx === selectedPadIdx ? " selected" : "") + (!pad.buffer && !pad.synth ? " empty" : "");
-      btn.setAttribute("data-pad-idx", String(idx));
-      btn.style.setProperty("--pad-color", pad.color);
-
-      const code = document.createElement("span");
-      code.className = "pad-code";
-      code.textContent = `${pad.code} • ${pad.buffer ? "AUDIO" : pad.sub}`;
-
-      const key = document.createElement("span");
-      key.className = "pad-key";
-      key.textContent = pad.key.toUpperCase();
-
-      const name = document.createElement("span");
-      name.className = "pad-name";
-      name.textContent = pad.name;
-
-      btn.append(code, key, name);
-      btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        selectPad(idx);
-        triggerPad(currentBank, idx, true);
-      });
-      elPadGrid.appendChild(btn);
-    });
-  }
-
-  function selectPad(idx) {
-    selectedPadIdx = Math.max(0, Math.min(15, idx));
-    elPadGrid?.querySelectorAll(".ws-pad").forEach((b, i) => b.classList.toggle("selected", i === selectedPadIdx));
-    const pad = getSelectedPad();
-    if (elSelPadName) elSelPadName.textContent = `${pad.code} • ${pad.name}`;
-    if (elSelPadType) elSelPadType.textContent = pad.buffer ? `Arquivo: ${pad.fileName} (${pad.buffer.duration.toFixed(2)}s)` : (pad.synth ? "Kit de Fábrica (Sintetizado)" : "Pad vazio — carregue um áudio");
-    if (elPadVol) elPadVol.value = String(pad.volume);
-    if (elPadVolVal) elPadVolVal.textContent = `${Math.round(pad.volume * 100)}%`;
-    if (elPadPitch) elPadPitch.value = String(pad.pitch);
-    if (elPadPitchVal) elPadPitchVal.textContent = `${pad.pitch > 0 ? "+" : ""}${pad.pitch} st`;
-    if (elPadStart) elPadStart.value = String(Math.round(pad.trimStart * 100));
-    if (elPadEnd) elPadEnd.value = String(Math.round(pad.trimEnd * 100));
-    if (elPadLoop) elPadLoop.checked = !!pad.loop;
-    if (elPadCut) elPadCut.checked = !!pad.cut;
-    drawWaveform();
-  }
-
-  function drawWaveform() {
-    if (!elWaveCanvas) return;
-    const ctx = elWaveCanvas.getContext("2d");
-    const w = elWaveCanvas.width;
-    const h = elWaveCanvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#060b14";
-    ctx.fillRect(0, 0, w, h);
-
-    const pad = getSelectedPad();
-    if (pad.buffer) {
-      const data = pad.buffer.getChannelData(0);
-      const step = Math.max(1, Math.floor(data.length / w));
-      const startX = Math.floor(pad.trimStart * w);
-      const endX = Math.floor(pad.trimEnd * w);
-
-      ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
-      ctx.fillRect(startX, 0, Math.max(2, endX - startX), h);
-
-      ctx.strokeStyle = pad.color || "#00e5ff";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let x = 0; x < w; x++) {
-        let min = 1, max = -1;
-        for (let i = 0; i < step; i++) {
-          const val = data[x * step + i] || 0;
-          if (val < min) min = val;
-          if (val > max) max = val;
-        }
-        ctx.moveTo(x, (1 + min) * (h / 2));
-        ctx.lineTo(x, (1 + max) * (h / 2));
-      }
-      ctx.stroke();
-
-      ctx.strokeStyle = "#ffb300";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(startX, 0); ctx.lineTo(startX, h);
-      ctx.moveTo(endX, 0); ctx.lineTo(endX, h);
-      ctx.stroke();
-    } else if (analyser && state.phase === "ACTIVE") {
-      const arr = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteTimeDomainData(arr);
-      ctx.strokeStyle = "#00e5ff";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i < arr.length; i++) {
-        const x = (i / (arr.length - 1)) * w;
-        const y = (arr[i] / 255) * h;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
+  function toggleSeq() {
+    if (isPlayingSeq) {
+      if (seqTimer) { clearInterval(seqTimer); seqTimer = null; }
+      isPlayingSeq = false;
+      seqStep = -1;
+      highlightSeqPlayhead(-1);
+      updateTransportUI();
     } else {
-      ctx.strokeStyle = "rgba(148,179,219,0.28)";
-      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-      ctx.fillStyle = "rgba(162,177,201,0.75)";
-      ctx.font = "12px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(pad.synth ? "Som de fábrica — carregue um áudio do celular para ver a onda" : "Carregue um sample do celular (MP3 / WAV / OGG / M4A)", w / 2, h / 2 - 8);
+      startSeq();
     }
   }
 
-  let rafId = null;
-  function visualLoop() {
-    if (state.phase === "ACTIVE") {
-      if (!getSelectedPad().buffer) drawWaveform();
-      if (trackPlaying) updateTrackTimeUI();
-    }
-    rafId = requestAnimationFrame(visualLoop);
-  }
-  rafId = requestAnimationFrame(visualLoop);
-
-  // ---------- File Loading (100% local via Web Audio decodeAudioData) ----------
-  async function loadAudioFilesIntoPads(fileList, startAtSelected) {
-    const ctx = ensureAudio();
-    if (!ctx) {
-      showDemoToast("Seu navegador não suporta reprodução de áudio.");
-      return;
-    }
-    const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
-    if (!files.length) return;
-    let loaded = 0;
-    let idx = startAtSelected ? selectedPadIdx : 0;
-    if (!startAtSelected && currentBank === "B") {
-      const firstEmpty = banks.B.findIndex((p) => !p.buffer);
-      if (firstEmpty >= 0) idx = firstEmpty;
-    }
-    for (const file of files) {
-      if (idx >= 16) break;
-      try {
-        const ab = await file.arrayBuffer();
-        const decoded = await ctx.decodeAudioData(ab.slice(0));
-        const pad = banks[currentBank][idx];
-        pad.buffer = decoded;
-        pad.synth = null;
-        pad.fileName = file.name;
-        pad.name = file.name.replace(/\.[^.]+$/, "").slice(0, 14).toUpperCase();
-        pad.sub = `${decoded.duration.toFixed(1)}s`;
-        pad.trimStart = 0;
-        pad.trimEnd = 1;
-        loaded++;
-        idx++;
-      } catch (_) {
-        showDemoToast(`Formato não suportado: ${file.name}`);
-      }
-    }
-    renderPadGrid();
-    selectPad(Math.max(0, Math.min(15, idx - 1)));
-    if (loaded > 0) showDemoToast(`${loaded} áudio(s) carregado(s) no Banco ${currentBank}!`);
+  // ---------- Toast ----------
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
-  async function loadBackingTrack(file) {
-    if (!file) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    try {
-      stopTrack(true);
-      const ab = await file.arrayBuffer();
-      trackBuffer = await ctx.decodeAudioData(ab.slice(0));
-      trackOffsetSec = 0;
-      if (elTrackName) elTrackName.textContent = `${file.name} (${formatMMSS(trackBuffer.duration)})`;
-      updateTrackTimeUI();
-      showDemoToast("Faixa carregada! Toque em 'Tocar Faixa'.");
-    } catch (_) {
-      showDemoToast("Não foi possível ler essa faixa de áudio.");
-    }
+  // ---------- Formatters ----------
+  function fmtMMSS(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
-  // ---------- Trial Timer Loop ----------
-  function renderTimerUI() {
-    const durations = getDurations();
-    const lockCheck = isGloballyLocked();
-    if (elClientId) elClientId.textContent = state.clientId;
-    if (elLockClientId) elLockClientId.textContent = state.clientId;
-
-    if (elLockPlayBtn) elLockPlayBtn.href = siteDownloads.playStoreUrl || "#download";
-    const extFirst = Array.isArray(siteDownloads.extraLinks) && siteDownloads.extraLinks[0]?.url
-      ? siteDownloads.extraLinks[0]
-      : null;
-    if (elLockExtBtn) {
-      if (extFirst) {
-        elLockExtBtn.href = extFirst.url;
-        elLockExtBtn.textContent = `⬇ ${extFirst.label || "Download Externo"}`;
-      } else {
-        elLockExtBtn.href = siteDownloads.directApkUrl || "#download";
-        elLockExtBtn.textContent = "⬇ Baixar APK Oficial";
-      }
-    }
-    if (elLockWaBtn) {
-      const digits = String(siteContacts.whatsappNumber || "").replace(/\D/g, "");
-      const msg = `Olá! Meu ID da Demo Web do LP Beatstation Studio é ${state.clientId}.`;
-      if (digits) {
-        elLockWaBtn.href = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
-        elLockWaBtn.style.display = "inline-flex";
-      } else if (siteContacts.whatsappUrl) {
-        elLockWaBtn.href = siteContacts.whatsappUrl;
-        elLockWaBtn.style.display = "inline-flex";
-      } else {
-        elLockWaBtn.style.display = "none";
-      }
-    }
-
-    // Global Admin Lock / Client Lock
-    if (lockCheck.locked) {
-      if (elPhaseBadge) { elPhaseBadge.textContent = "DEMO BLOQUEADA"; elPhaseBadge.className = "ws-phase-badge locked"; }
-      if (elTimer) elTimer.textContent = "00:00";
-      if (elAttemptDots) elAttemptDots.textContent = lockCheck.reason === "CLIENT_LOCKED" ? "Bloqueado pelo ID" : "Desativada pelo Admin";
-      if (elStartBtn) { elStartBtn.textContent = "🔒 Indisponível"; elStartBtn.disabled = true; }
-      showOverlay("🔒", lockCheck.reason === "CLIENT_LOCKED" ? "Acesso Bloqueado para seu ID" : "Demo Web Temporariamente Travada", lockCheck.msg, "", false);
-      return;
-    }
-
-    const attemptNum = Math.min(3, state.attemptIndex + 1);
-    const attemptMin = Math.round((durations[state.attemptIndex] || 300) / 60);
-
-    if (state.phase === "READY") {
-      if (elPhaseBadge) { elPhaseBadge.textContent = `PRONTO • TENTATIVA ${attemptNum}/3`; elPhaseBadge.className = "ws-phase-badge ready"; }
-      if (elTimer) elTimer.textContent = formatMMSS(state.remainingSec);
-      if (elAttemptDots) elAttemptDots.textContent = `1ª: 15m • 2ª: 10m • 3ª: 5m (Atual: ${attemptMin}m)`;
-      if (elStartBtn) { elStartBtn.textContent = `▶ Iniciar Tentativa ${attemptNum} (${attemptMin} min)`; elStartBtn.disabled = false; }
-      showOverlay("🎛️", `Teste Real no Navegador — Tentativa ${attemptNum}/3`, `Você tem ${attemptMin} minutos nesta tentativa para tocar os 16 pads, carregar seus samples e faixas reais do celular. Ao terminar, aguarde 15 min para a próxima.`, formatMMSS(state.remainingSec), true);
-    } else if (state.phase === "ACTIVE") {
-      if (elPhaseBadge) { elPhaseBadge.textContent = `AO VIVO • TENTATIVA ${attemptNum}/3`; elPhaseBadge.className = "ws-phase-badge active"; }
-      if (elTimer) elTimer.textContent = formatMMSS(state.remainingSec);
-      if (elAttemptDots) elAttemptDots.textContent = `Tempo restante (${attemptNum}/3)`;
-      if (elStartBtn) { elStartBtn.textContent = "⏸ Pausar Sessão"; elStartBtn.disabled = false; }
-      hideOverlay();
-    } else if (state.phase === "COOLDOWN") {
-      const waitLeft = Math.max(0, Math.ceil((state.cooldownEndsAtMs - Date.now()) / 1000));
-      const nextMin = Math.round((durations[state.attemptIndex] || 300) / 60);
-      if (elPhaseBadge) { elPhaseBadge.textContent = "AGUARDANDO LIBERAÇÃO"; elPhaseBadge.className = "ws-phase-badge cooldown"; }
-      if (elTimer) elTimer.textContent = formatMMSS(waitLeft);
-      if (elAttemptDots) elAttemptDots.textContent = `Próxima: ${nextMin} min (Tentativa ${attemptNum}/3)`;
-      if (elStartBtn) { elStartBtn.textContent = `⏳ Aguarde ${formatMMSS(waitLeft)}`; elStartBtn.disabled = true; }
-      showOverlay("⏳", "Intervalo de 15 Minutos", `Sua tentativa anterior terminou! A próxima tentativa (${attemptNum}/3 — ${nextMin} minutos) será liberada automaticamente quando o contador zerar.`, formatMMSS(waitLeft), false);
-    } else {
-      if (elPhaseBadge) { elPhaseBadge.textContent = "3 TENTATIVAS ENCERRADAS"; elPhaseBadge.className = "ws-phase-badge locked"; }
-      if (elTimer) elTimer.textContent = "00:00";
-      if (elAttemptDots) elAttemptDots.textContent = "Tentativas 15m, 10m e 5m esgotadas";
-      if (elStartBtn) { elStartBtn.textContent = "🔒 Teste Encerrado"; elStartBtn.disabled = true; }
-      showOverlay("⛔", "Suas 3 Tentativas Gratuitas Terminaram", "Você usou as 3 sessões de teste no navegador (15m + 10m + 5m). Baixe o LP Beatstation Studio completo ou envie seu ID para o suporte.", "00:00", false);
-    }
-  }
-
-  function showOverlay(icon, title, msg, timerText, showStartBtn) {
-    if (!elLockOverlay) return;
-    elLockOverlay.classList.add("open");
-    if (elLockIcon) elLockIcon.textContent = icon;
-    if (elLockTitle) elLockTitle.textContent = title;
-    if (elLockMsg) elLockMsg.textContent = msg;
-    if (elLockTimer) {
-      elLockTimer.textContent = timerText;
-      elLockTimer.style.display = timerText ? "block" : "none";
-    }
-    if (elLockActionBtn) {
-      elLockActionBtn.style.display = showStartBtn ? "inline-flex" : "none";
-      const num = Math.min(3, state.attemptIndex + 1);
-      const mins = Math.round((getDurations()[state.attemptIndex] || 300) / 60);
-      elLockActionBtn.textContent = `▶ Começar Agora (${mins} min — Tentativa ${num}/3)`;
-    }
-  }
-
-  function hideOverlay() {
-    elLockOverlay?.classList.remove("open");
-  }
-
-  function startSession() {
-    if (isGloballyLocked().locked) { renderTimerUI(); return; }
-    if (state.phase === "ACTIVE") {
-      // Pause keeps remainingSec accurately
-      stopAllAudio(true);
-      state.phase = "READY";
-      state.lastTickAtMs = 0;
-      saveState();
-      renderTimerUI();
-      return;
-    }
-    if (state.phase !== "READY") { renderTimerUI(); return; }
+  // ---------- Trial Timer Tick ----------
+  function startAttempt() {
+    if (isGloballyLocked().locked) return;
+    if (state.phase === "COOLDOWN" || state.phase === "EXHAUSTED") return;
     ensureAudio();
-    state.phase = "ACTIVE";
-    state.lastTickAtMs = Date.now();
-    saveState();
+    const durations = getDurations();
+    if (state.phase === "READY") {
+      state.phase = "ACTIVE";
+      state.remainingSec = durations[state.attemptIndex] || durations[0];
+      saveState();
+      showToast(`Tentativa ${state.attemptIndex + 1}/3 iniciada! Bom som!`);
+    }
     renderTimerUI();
   }
 
-  function tickTrialTimer() {
-    const now = Date.now();
-    if (isGloballyLocked().locked) {
-      if (state.phase === "ACTIVE") {
+  setInterval(() => {
+    const locked = isGloballyLocked().locked;
+    if (state.phase === "ACTIVE" && !locked) {
+      state.remainingSec = Math.max(0, state.remainingSec - 1);
+      if (state.remainingSec <= 0) {
         stopAllAudio(true);
-        state.phase = "READY";
+        if (state.attemptIndex >= 2) {
+          state.phase = "EXHAUSTED";
+          state.cooldownEndsAtMs = 0;
+        } else {
+          state.phase = "COOLDOWN";
+          state.cooldownEndsAtMs = Date.now() + getCooldownSec() * 1000;
+        }
+        saveState();
+      } else if (state.remainingSec % 5 === 0) {
         saveState();
       }
       renderTimerUI();
-      return;
-    }
-
-    if (state.phase === "ACTIVE") {
-      const elapsedSec = state.lastTickAtMs > 0 ? Math.min(5, (now - state.lastTickAtMs) / 1000) : 1;
-      state.lastTickAtMs = now;
-      state.remainingSec = Math.max(0, state.remainingSec - elapsedSec);
-      if (state.remainingSec <= 0) {
-        stopAllAudio(true);
-        const durations = getDurations();
-        if (state.attemptIndex >= 2) {
-          state.phase = "EXHAUSTED";
-          state.remainingSec = 0;
-          state.cooldownEndsAtMs = 0;
-          showDemoToast("Suas 3 tentativas gratuitas chegaram ao fim!");
-        } else {
-          state.attemptIndex += 1;
-          state.phase = "COOLDOWN";
-          state.remainingSec = durations[state.attemptIndex];
-          state.cooldownEndsAtMs = now + getCooldownSec() * 1000;
-          showDemoToast(`Tempo esgotado! Aguarde ${Math.round(getCooldownSec() / 60)} min para a tentativa ${state.attemptIndex + 1}/3.`);
-        }
-      }
-      saveState();
-      renderTimerUI();
     } else if (state.phase === "COOLDOWN") {
-      if (now >= state.cooldownEndsAtMs) {
+      const left = Math.ceil((state.cooldownEndsAtMs - Date.now()) / 1000);
+      if (left <= 0) {
         const durations = getDurations();
+        state.attemptIndex = Math.min(2, state.attemptIndex + 1);
         state.phase = "READY";
         state.remainingSec = durations[state.attemptIndex] || 300;
         state.cooldownEndsAtMs = 0;
         saveState();
-        showDemoToast(`Tentativa ${state.attemptIndex + 1}/3 liberada!`);
+        showToast(`Tentativa ${state.attemptIndex + 1}/3 liberada!`);
       }
       renderTimerUI();
     }
-  }
+  }, 1000);
 
-  setInterval(tickTrialTimer, 1000);
-
-  // ---------- Event Wiring ----------
-  elStartBtn?.addEventListener("click", startSession);
-  elLockActionBtn?.addEventListener("click", startSession);
-  elStopAllBtn?.addEventListener("click", () => { stopAllAudio(true); showDemoToast("Todo o áudio foi parado."); });
-
-  async function copyClientId() {
-    try {
-      await navigator.clipboard.writeText(state.clientId);
-      showDemoToast(`ID copiado: ${state.clientId}`);
-    } catch (_) {
-      showDemoToast(`Seu ID: ${state.clientId}`);
-    }
-  }
-  elCopyIdBtn?.addEventListener("click", copyClientId);
-  elLockCopyIdBtn?.addEventListener("click", copyClientId);
-
-  elFullscreenBtn?.addEventListener("click", () => {
-    root.classList.toggle("fullscreen");
-    if (elFullscreenBtn) {
-      elFullscreenBtn.textContent = root.classList.contains("fullscreen") ? "✕ Sair Tela Cheia" : "⛶ Tela Cheia";
-    }
-  });
-
-  elBankABtn?.addEventListener("click", () => {
-    currentBank = "A";
-    elBankABtn.classList.add("active");
-    elBankBBtn?.classList.remove("active");
-    renderPadGrid();
-    selectPad(0);
-  });
-  elBankBBtn?.addEventListener("click", () => {
-    currentBank = "B";
-    elBankBBtn.classList.add("active");
-    elBankABtn?.classList.remove("active");
-    renderPadGrid();
-    selectPad(0);
-  });
-
-  elLoadSamplesBtn?.addEventListener("click", () => elLoadSamplesInput?.click());
-  elLoadSamplesInput?.addEventListener("change", (e) => {
-    loadAudioFilesIntoPads(e.target.files, false);
-    e.target.value = "";
-  });
-  elReplacePadBtn?.addEventListener("click", () => elReplacePadInput?.click());
-  elReplacePadInput?.addEventListener("change", (e) => {
-    loadAudioFilesIntoPads(e.target.files, true);
-    e.target.value = "";
-  });
-  elClearPadBtn?.addEventListener("click", () => {
-    const pad = getSelectedPad();
-    stopPadVoices(pad.id);
-    if (currentBank === "A") {
-      banks.A[selectedPadIdx] = createPad("A", selectedPadIdx, FACTORY_BANK_A[selectedPadIdx]);
-    } else {
-      banks.B[selectedPadIdx] = createPad("B", selectedPadIdx, {
-        name: `SAMPLE ${String(selectedPadIdx + 1).padStart(2, "0")}`,
-        sub: "VAZIO",
-        color: ["#00e5ff", "#e040fb", "#ffb300", "#00e676"][selectedPadIdx % 4]
-      });
-    }
-    renderPadGrid();
-    selectPad(selectedPadIdx);
-  });
-
-  elPadVol?.addEventListener("input", () => {
-    const pad = getSelectedPad();
-    pad.volume = parseFloat(elPadVol.value);
-    if (elPadVolVal) elPadVolVal.textContent = `${Math.round(pad.volume * 100)}%`;
-  });
-  elPadPitch?.addEventListener("input", () => {
-    const pad = getSelectedPad();
-    pad.pitch = parseInt(elPadPitch.value, 10);
-    if (elPadPitchVal) elPadPitchVal.textContent = `${pad.pitch > 0 ? "+" : ""}${pad.pitch} st`;
-  });
-  elPadStart?.addEventListener("input", () => {
-    const pad = getSelectedPad();
-    const s = Math.min(parseInt(elPadStart.value, 10), parseInt(elPadEnd.value, 10) - 2);
-    pad.trimStart = Math.max(0, s / 100);
-    elPadStart.value = String(Math.round(pad.trimStart * 100));
-    drawWaveform();
-  });
-  elPadEnd?.addEventListener("input", () => {
-    const pad = getSelectedPad();
-    const e = Math.max(parseInt(elPadEnd.value, 10), parseInt(elPadStart.value, 10) + 2);
-    pad.trimEnd = Math.min(1, e / 100);
-    elPadEnd.value = String(Math.round(pad.trimEnd * 100));
-    drawWaveform();
-  });
-  elPadLoop?.addEventListener("change", () => { getSelectedPad().loop = elPadLoop.checked; });
-  elPadCut?.addEventListener("change", () => { getSelectedPad().cut = elPadCut.checked; });
-
-  elTrackLoadBtn?.addEventListener("click", () => elTrackInput?.click());
-  elTrackInput?.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (f) loadBackingTrack(f);
-    e.target.value = "";
-  });
-  elTrackPlayBtn?.addEventListener("click", () => {
-    if (trackPlaying) stopTrack(false); else startTrack();
-  });
-  elTrackStopBtn?.addEventListener("click", () => stopTrack(true));
-  elTrackSeek?.addEventListener("input", () => {
-    if (!trackBuffer) return;
-    trackOffsetSec = (parseInt(elTrackSeek.value, 10) / 1000) * trackBuffer.duration;
-    if (trackPlaying) startTrack(); else updateTrackTimeUI();
-  });
-  elTrackVol?.addEventListener("input", () => {
-    if (trackGainNode) trackGainNode.gain.value = parseFloat(elTrackVol.value);
-  });
-  elTrackRate?.addEventListener("input", () => {
-    const r = parseFloat(elTrackRate.value);
-    if (elTrackRateVal) elTrackRateVal.textContent = `${r.toFixed(2)}×`;
-    if (trackSource) trackSource.playbackRate.value = r;
-  });
-
-  elSeqPlayBtn?.addEventListener("click", startSeq);
-  elSeqClearBtn?.addEventListener("click", () => {
-    seqSteps.forEach((r) => r.fill(0));
-    renderSeqGrid();
-  });
-  elSeqBpm?.addEventListener("input", () => {
-    const v = parseInt(elSeqBpm.value, 10);
-    if (elSeqBpmVal) elSeqBpmVal.textContent = `${v} BPM`;
-    if (seqTimer) { stopSeq(); startSeq(); }
-  });
-  elSeqTapBtn?.addEventListener("click", () => {
-    const now = performance.now();
-    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
-    tapTimes.push(now);
-    if (tapTimes.length >= 2) {
-      const diffs = [];
-      for (let i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i - 1]);
-      const avg = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-      const bpm = Math.max(60, Math.min(200, Math.round(60000 / avg)));
-      if (elSeqBpm) elSeqBpm.value = String(bpm);
-      if (elSeqBpmVal) elSeqBpmVal.textContent = `${bpm} BPM`;
-    }
-    if (tapTimes.length > 5) tapTimes.shift();
-  });
-
-  elMasterVol?.addEventListener("input", () => {
-    if (masterGain) masterGain.gain.value = parseFloat(elMasterVol.value);
-  });
-  elMasterFilter?.addEventListener("input", () => {
-    if (masterFilter) masterFilter.frequency.value = parseFloat(elMasterFilter.value);
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && root.classList.contains("fullscreen")) {
-      root.classList.remove("fullscreen");
-      if (elFullscreenBtn) elFullscreenBtn.textContent = "⛶ Tela Cheia";
+  // ---------- Auto Landscape Rotation + Fullscreen ----------
+  function syncOrientationClass() {
+    const isOpen = overlay.classList.contains("open");
+    if (!isOpen) {
+      overlay.classList.remove("force-rotate");
       return;
     }
-    if (e.repeat || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    if (state.phase !== "ACTIVE") return;
-    const idx = PAD_KEYS.indexOf(e.key.toLowerCase());
-    if (idx >= 0) triggerPad(currentBank, idx, true);
-  });
+    const isPortrait = window.innerHeight > window.innerWidth;
+    overlay.classList.toggle("force-rotate", isPortrait);
+  }
 
-  // Stop audio cleanly when leaving/hiding tab
-  window.addEventListener("beforeunload", () => {
-    if (state.phase === "ACTIVE") {
-      state.phase = "READY";
-      saveState();
+  window.addEventListener("resize", syncOrientationClass);
+  window.addEventListener("orientationchange", () => setTimeout(syncOrientationClass, 120));
+
+  function openStudio() {
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    syncOrientationClass();
+    try {
+      if (overlay.requestFullscreen) {
+        overlay.requestFullscreen().then(() => {
+          try {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock("landscape").catch(() => {});
+            }
+          } catch (_) {}
+          setTimeout(syncOrientationClass, 180);
+        }).catch(() => {});
+      }
+    } catch (_) {}
+    renderAll();
+    ensureAudio();
+  }
+
+  function closeStudio() {
+    stopAllAudio(false);
+    overlay.classList.remove("open", "force-rotate");
+    document.body.style.overflow = "";
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  // ---------- DOM Refs ----------
+  const $ = (id) => document.getElementById(id);
+
+  function copyId() {
+    const id = state.clientId;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).then(() => showToast(`ID copiado: ${id}`)).catch(() => showToast(`Seu ID: ${id}`));
+    } else {
+      showToast(`Seu ID: ${id}`);
     }
-    stopAllAudio(true);
+  }
+
+  // ---------- Rendering ----------
+  function renderTimerUI() {
+    const lockInfo = isGloballyLocked();
+    const tLabel = `T${Math.min(3, state.attemptIndex + 1)}/3`;
+    let timeText = fmtMMSS(state.remainingSec);
+    let badgeText = `${tLabel} • ${timeText}`;
+    let badgeCls = "ready";
+
+    if (lockInfo.locked) {
+      badgeText = "TRAVADA";
+      badgeCls = "locked";
+    } else if (state.phase === "ACTIVE") {
+      badgeText = `${tLabel} • ${timeText}`;
+      badgeCls = "active";
+    } else if (state.phase === "COOLDOWN") {
+      const left = Math.max(0, Math.ceil((state.cooldownEndsAtMs - Date.now()) / 1000));
+      timeText = fmtMMSS(left);
+      badgeText = `ESPERA ${timeText}`;
+      badgeCls = "cooldown";
+    } else if (state.phase === "EXHAUSTED") {
+      timeText = "00:00";
+      badgeText = "ESGOTADO";
+      badgeCls = "locked";
+    }
+
+    // Inline preview card on main page
+    const prevTimer = $("demoPreviewTimer");
+    const prevId = $("demoPreviewId");
+    const prevBadge = $("demoPreviewBadge");
+    if (prevTimer) prevTimer.textContent = timeText;
+    if (prevId) prevId.textContent = state.clientId;
+    if (prevBadge) { prevBadge.textContent = badgeText; prevBadge.className = `mpx-trial-pill ${badgeCls}`; }
+
+    // Inside console top bar + notice bar
+    const trialBtn = $("mpxTrialBtn");
+    if (trialBtn) {
+      trialBtn.textContent = badgeText;
+      trialBtn.className = `mpx-top-chip trial ${badgeCls}`;
+    }
+    const noticeText = $("mpxNoticeText");
+    const noticeStart = $("mpxNoticeStartBtn");
+    if (noticeText) {
+      if (state.phase === "ACTIVE") {
+        noticeText.textContent = `DEMO ATIVA — TENTATIVA ${state.attemptIndex + 1}/3 • TEMPO RESTANTE: ${timeText} • ID: ${state.clientId}`;
+        if (noticeStart) noticeStart.style.display = "none";
+      } else if (state.phase === "READY") {
+        const mins = Math.round((getDurations()[state.attemptIndex] || 900) / 60);
+        noticeText.textContent = `TENTATIVA ${state.attemptIndex + 1}/3 (${mins} MIN) PRONTA • ID: ${state.clientId} — TOQUE EM INICIAR OU NOS PADS!`;
+        if (noticeStart) { noticeStart.style.display = "inline-flex"; noticeStart.textContent = `▶ INICIAR (${mins}m)`; }
+      } else if (state.phase === "COOLDOWN") {
+        noticeText.textContent = `INTERVALO ENTRE TENTATIVAS • LIBERA EM ${timeText} • ID: ${state.clientId}`;
+        if (noticeStart) noticeStart.style.display = "none";
+      } else {
+        noticeText.textContent = `3 TENTATIVAS CONCLUÍDAS • ID: ${state.clientId} — BAIXE O APP OFICIAL!`;
+        if (noticeStart) noticeStart.style.display = "none";
+      }
+    }
+
+    // Lock / Cooldown overlay
+    const lockOv = $("mpxLockOverlay");
+    if (lockOv) {
+      const showLock = lockInfo.locked || state.phase === "COOLDOWN" || state.phase === "EXHAUSTED";
+      lockOv.classList.toggle("open", showLock);
+      if (showLock) {
+        const lTitle = $("mpxLockTitle");
+        const lMsg = $("mpxLockMsg");
+        const lTime = $("mpxLockTimer");
+        const lId = $("mpxLockId");
+        const lPlay = $("mpxLockPlay");
+        const lExt = $("mpxLockExt");
+        const lWa = $("mpxLockWa");
+        if (lId) lId.textContent = state.clientId;
+        if (lPlay) lPlay.href = siteDownloads?.playStoreUrl || "#download";
+        if (lExt) lExt.href = getExternalApkUrl();
+        if (lWa) lWa.href = siteContacts?.whatsappUrl || "#suporte";
+
+        if (lockInfo.locked) {
+          if (lTitle) lTitle.textContent = lockInfo.reason === "CLIENT_LOCKED" ? "Acesso bloqueado para este ID" : "Demo Web temporariamente travada";
+          if (lMsg) lMsg.textContent = lockInfo.msg;
+          if (lTime) lTime.textContent = "TRAVADO";
+        } else if (state.phase === "COOLDOWN") {
+          const nextMins = Math.round((getDurations()[Math.min(2, state.attemptIndex + 1)] || 300) / 60);
+          if (lTitle) lTitle.textContent = `Tentativa ${state.attemptIndex + 1}/3 finalizada!`;
+          if (lMsg) lMsg.textContent = `Aguarde o contador zerar para liberar a Tentativa ${state.attemptIndex + 2}/3 (${nextMins} min).`;
+          if (lTime) lTime.textContent = timeText;
+        } else {
+          if (lTitle) lTitle.textContent = "Suas 3 tentativas acabaram!";
+          if (lMsg) lMsg.textContent = "Baixe o LP Beatstation Studio oficial para liberar os 128 pads, Saída Dupla Bluetooth e uso ilimitado offline.";
+          if (lTime) lTime.textContent = "00:00";
+        }
+      }
+    }
+  }
+
+  function renderBanks() {
+    const bar = $("mpxBankRow");
+    if (!bar) return;
+    bar.innerHTML = "";
+    BANKS.forEach((letter, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `mpx-bank-btn${idx === currentBank ? " active" : ""}`;
+      b.textContent = letter;
+      b.addEventListener("click", () => {
+        currentBank = idx;
+        renderPadGrid();
+        renderBanks();
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  function renderPadGrid() {
+    const grid = $("mpxPadGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    const bankLetter = BANKS[currentBank];
+    MPC_RENDER_ORDER.forEach((idx) => {
+      const pad = banks[currentBank][idx];
+      const padKey = `${currentBank}-${idx}`;
+      const el = document.createElement("div");
+      el.className = "mpx-pad";
+      if (idx === selectedPadIndex) el.classList.add("selected");
+      if (pad.type === "empty" && !pad.buffer) el.classList.add("empty");
+      if (mutedPads.has(padKey)) el.classList.add("muted");
+      if (padEditMode && swapSourceIdx === idx) el.classList.add("swap-src");
+      el.dataset.idx = String(idx);
+      el.style.setProperty("--pc", pad.color);
+
+      const top = document.createElement("div");
+      top.className = "mpx-pad-top";
+      const code = document.createElement("span");
+      code.className = "mpx-pad-code";
+      code.textContent = `${bankLetter}${String(idx + 1).padStart(2, "0")}`;
+      const right = document.createElement("span");
+      right.className = "mpx-pad-meta";
+      if (pad.loop) {
+        const lp = document.createElement("span");
+        lp.className = "mpx-pad-lp";
+        lp.textContent = "LP ";
+        right.appendChild(lp);
+      }
+      right.appendChild(document.createTextNode(pad.note || "C5"));
+      top.append(code, right);
+
+      const wave = document.createElement("div");
+      wave.className = "mpx-pad-wave";
+      (pad.bars || []).forEach((h) => {
+        const bar = document.createElement("i");
+        bar.style.height = `${Math.round(Math.max(12, Math.min(96, h * 100)))}%`;
+        wave.appendChild(bar);
+      });
+
+      const name = document.createElement("div");
+      name.className = "mpx-pad-name";
+      name.textContent = pad.name;
+
+      el.append(top, wave, name);
+
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (state.phase === "READY" && !isGloballyLocked().locked) {
+          startAttempt();
+        }
+        if (padEditMode) {
+          if (swapSourceIdx === null) {
+            swapSourceIdx = idx;
+            showToast(`Toque em outro pad para trocar com ${bankLetter}${String(idx + 1).padStart(2, "0")}`);
+          } else if (swapSourceIdx === idx) {
+            swapSourceIdx = null;
+          } else {
+            const tmp = banks[currentBank][swapSourceIdx];
+            banks[currentBank][swapSourceIdx] = banks[currentBank][idx];
+            banks[currentBank][idx] = tmp;
+            swapSourceIdx = null;
+            showToast("Pads trocados!");
+          }
+          renderPadGrid();
+          return;
+        }
+        selectedPadIndex = idx;
+        if (padMuteMode) {
+          if (mutedPads.has(padKey)) mutedPads.delete(padKey);
+          else mutedPads.add(padKey);
+          renderPadGrid();
+          return;
+        }
+        if (!selOnlyMode) {
+          const pitchSemi = pitch16Mode ? idx - 7 : 0;
+          triggerPad(currentBank, idx, pitchSemi);
+        }
+        updatePadSelectionIndicators();
+        renderSampleEditor();
+      });
+
+      el.addEventListener("pointerenter", (e) => {
+        if (slideEnabled && e.buttons > 0 && !padEditMode && !selOnlyMode && !padMuteMode) {
+          selectedPadIndex = idx;
+          triggerPad(currentBank, idx, pitch16Mode ? idx - 7 : 0);
+          updatePadSelectionIndicators();
+        }
+      });
+
+      grid.appendChild(el);
+    });
+    updatePadSelectionIndicators();
+  }
+
+  function updatePadSelectionIndicators() {
+    document.querySelectorAll(".mpx-pad").forEach((el) => {
+      el.classList.toggle("selected", Number(el.dataset.idx) === selectedPadIndex);
+    });
+    const label = `[${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}]`;
+    const stripLbl = $("mpxStripPadLabel");
+    if (stripLbl) stripLbl.textContent = label;
+    const mixLbl = $("mpxDrawerPadTitle");
+    if (mixLbl) mixLbl.textContent = `${label} ${getPad().name}`;
+  }
+
+  function renderSeqGrid() {
+    const grid = $("mpxSeqGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    SEQ_ROWS.forEach((row, rIdx) => {
+      const rEl = document.createElement("div");
+      rEl.className = "mpx-seq-row";
+      const lbl = document.createElement("span");
+      lbl.className = "mpx-seq-label";
+      lbl.style.color = row.color;
+      lbl.textContent = row.label;
+      const steps = document.createElement("div");
+      steps.className = "mpx-seq-steps";
+      for (let s = 0; s < 16; s++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `mpx-step${row.pattern[s] ? " on" : ""}${s % 4 === 0 ? " beat" : ""}`;
+        btn.dataset.step = String(s);
+        btn.style.setProperty("--sc", row.color);
+        btn.addEventListener("click", () => {
+          row.pattern[s] = row.pattern[s] ? 0 : 1;
+          btn.classList.toggle("on", !!row.pattern[s]);
+        });
+        steps.appendChild(btn);
+      }
+      rEl.append(lbl, steps);
+      grid.appendChild(rEl);
+    });
+  }
+
+  function highlightSeqPlayhead(step) {
+    document.querySelectorAll(".mpx-step").forEach((el) => {
+      el.classList.toggle("playhead", Number(el.dataset.step) === step);
+    });
+  }
+
+  function renderSampleEditor() {
+    const pad = getPad();
+    const t = $("mpxSampleTitle");
+    if (t) t.textContent = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")} • ${pad.name}`;
+    const vEl = $("mpxSampleVol"); const vLbl = $("mpxSampleVolVal");
+    if (vEl) vEl.value = String(pad.volume);
+    if (vLbl) vLbl.textContent = `${Math.round(pad.volume * 100)}%`;
+    const pEl = $("mpxSamplePitch"); const pLbl = $("mpxSamplePitchVal");
+    if (pEl) pEl.value = String(pad.pitch);
+    if (pLbl) pLbl.textContent = `${pad.pitch > 0 ? "+" : ""}${pad.pitch} st`;
+    const sEl = $("mpxSampleStart"); if (sEl) sEl.value = String(Math.round(pad.trimStart * 100));
+    const eEl = $("mpxSampleEnd"); if (eEl) eEl.value = String(Math.round(pad.trimEnd * 100));
+    const lEl = $("mpxSampleLoop"); if (lEl) lEl.checked = !!pad.loop;
+
+    const c = $("mpxWaveCanvas");
+    if (!c) return;
+    const g = c.getContext("2d");
+    if (!g) return;
+    const w = c.width, h = c.height;
+    g.fillStyle = "#0A0D12";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#161D28";
+    g.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+
+    const color = pad.color || "#00E5FF";
+    g.fillStyle = color;
+    if (pad.buffer) {
+      const data = pad.buffer.getChannelData(0);
+      const step = Math.max(1, Math.floor(data.length / w));
+      for (let x = 0; x < w; x += 2) {
+        let peak = 0;
+        const base = x * step;
+        for (let i = 0; i < step; i += Math.max(1, Math.floor(step / 10))) {
+          const v = Math.abs(data[base + i] || 0);
+          if (v > peak) peak = v;
+        }
+        const bh = Math.max(4, peak * (h - 14));
+        g.globalAlpha = 0.85;
+        g.fillRect(x, (h - bh) / 2, 1.5, bh);
+      }
+      g.globalAlpha = 1;
+    } else {
+      const bars = pad.bars || [];
+      const bw = Math.max(8, (w - 48) / Math.max(1, bars.length) - 6);
+      bars.forEach((v, i) => {
+        const bh = Math.max(8, v * (h - 24));
+        g.globalAlpha = 0.8;
+        g.fillRect(24 + i * (bw + 6), (h - bh) / 2, bw, bh);
+      });
+      g.globalAlpha = 1;
+    }
+    // Trim markers
+    const sx = Math.round(pad.trimStart * w);
+    const ex = Math.round(pad.trimEnd * w);
+    g.fillStyle = "rgba(0,0,0,0.52)";
+    g.fillRect(0, 0, sx, h);
+    g.fillRect(ex, 0, w - ex, h);
+    g.strokeStyle = "#00E676"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, h); g.stroke();
+    g.strokeStyle = "#FF9800"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(ex, 0); g.lineTo(ex, h); g.stroke();
+  }
+
+  function renderMixer() {
+    const row = $("mpxMixerGrid");
+    if (!row) return;
+    row.innerHTML = "";
+    mixerChannels.forEach((ch, idx) => {
+      const card = document.createElement("div");
+      card.className = "mpx-mix-ch";
+      card.innerHTML = `
+        <div class="mpx-mix-title">${ch.name}</div>
+        <button type="button" class="mpx-mix-mute${ch.mute ? " on" : ""}" data-ch="${idx}">${ch.mute ? "MUTED" : "ON"}</button>
+        <input type="range" class="mpx-mix-fader" min="0" max="1.2" step="0.02" value="${ch.gain}" data-ch="${idx}" aria-label="Volume ${ch.name}" />
+        <div class="mpx-mix-val">${Math.round(ch.gain * 100)}%</div>
+      `;
+      card.querySelector(".mpx-mix-mute").addEventListener("click", () => {
+        ch.mute = !ch.mute;
+        renderMixer();
+      });
+      card.querySelector(".mpx-mix-fader").addEventListener("input", (e) => {
+        ch.gain = parseFloat(e.target.value);
+        card.querySelector(".mpx-mix-val").textContent = `${Math.round(ch.gain * 100)}%`;
+      });
+      row.appendChild(card);
+    });
+    const mCard = document.createElement("div");
+    mCard.className = "mpx-mix-ch master";
+    mCard.innerHTML = `
+      <div class="mpx-mix-title">MASTER</div>
+      <span class="mpx-mix-mute master-tag">OUT</span>
+      <input type="range" class="mpx-mix-fader" min="0" max="1.3" step="0.02" value="${masterVol}" aria-label="Volume Master" />
+      <div class="mpx-mix-val">${Math.round(masterVol * 100)}%</div>
+    `;
+    mCard.querySelector(".mpx-mix-fader").addEventListener("input", (e) => {
+      masterVol = parseFloat(e.target.value);
+      if (masterGain) masterGain.gain.value = masterVol;
+      mCard.querySelector(".mpx-mix-val").textContent = `${Math.round(masterVol * 100)}%`;
+      const topVol = $("mpxMasterPct");
+      if (topVol) topVol.textContent = `${Math.round(masterVol * 100)}%`;
+    });
+    row.appendChild(mCard);
+  }
+
+  function renderDrawer() {
+    const drawer = $("mpxRightDrawer");
+    if (!drawer) return;
+    drawer.classList.toggle("open", rightDrawerOpen);
+    const list = $("mpxLibraryList");
+    if (!list) return;
+    list.innerHTML = "";
+    if (loadedLibrary.length === 0) {
+      const emp = document.createElement("div");
+      emp.className = "mpx-lib-empty";
+      emp.textContent = "Nenhum sample carregado ainda. Toque em '+ Carregar Áudios' para importar MP3/WAV/OGG direto do celular.";
+      list.appendChild(emp);
+      return;
+    }
+    loadedLibrary.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "mpx-lib-item";
+      const nm = document.createElement("span");
+      nm.textContent = item.name;
+      const send = document.createElement("button");
+      send.type = "button";
+      send.textContent = `→ ${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`;
+      send.addEventListener("click", () => {
+        const pad = getPad();
+        pad.name = item.name.slice(0, 13).toUpperCase();
+        pad.type = "sample";
+        pad.buffer = item.buffer;
+        pad.bars = item.bars;
+        pad.trimStart = 0;
+        pad.trimEnd = 1;
+        renderPadGrid();
+        renderSampleEditor();
+        showToast(`Enviado para ${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`);
+      });
+      row.append(nm, send);
+      list.appendChild(row);
+    });
+  }
+
+  function updateTransportUI() {
+    const bpmVal = $("mpxBpmVal"); if (bpmVal) bpmVal.textContent = String(Math.round(bpm));
+    const playBtn = $("mpxPlayBtn"); if (playBtn) playBtn.classList.toggle("active", isPlayingSeq);
+    const clkBtn = $("mpxClkBtn"); if (clkBtn) clkBtn.classList.toggle("active", metroEnabled);
+    const topVol = $("mpxMasterPct"); if (topVol) topVol.textContent = `${Math.round(masterVol * 100)}%`;
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll(".mpx-tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tab);
+    });
+    document.querySelectorAll(".mpx-view").forEach((v) => {
+      v.classList.toggle("active", v.dataset.view === tab);
+    });
+    if (tab === "SAMPLE") renderSampleEditor();
+    if (tab === "MIXER") renderMixer();
+    if (tab === "GRID") renderSeqGrid();
+  }
+
+  function renderAll() {
+    chassis.classList.toggle("light-theme", lightTheme);
+    chassis.classList.toggle("leds-off", !ledsEnabled);
+    renderBanks();
+    renderPadGrid();
+    renderSeqGrid();
+    renderSampleEditor();
+    renderMixer();
+    renderDrawer();
+    updateTransportUI();
+    renderTimerUI();
+    switchTab(activeTab);
+  }
+
+  // ---------- Audio Import ----------
+  async function importFilesToBank(files, sendSequential) {
+    const ctx = ensureAudio();
+    if (!ctx || !files || files.length === 0) return;
+    let targetPad = selectedPadIndex;
+    for (const file of Array.from(files)) {
+      try {
+        const arr = await file.arrayBuffer();
+        const buf = await ctx.decodeAudioData(arr.slice(0));
+        const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 18);
+        const bars = computeBarsFromBuffer(buf);
+        loadedLibrary.unshift({ name: cleanName, buffer: buf, bars });
+        if (sendSequential) {
+          const pad = banks[currentBank][targetPad];
+          pad.name = cleanName.slice(0, 13).toUpperCase();
+          pad.type = "sample";
+          pad.buffer = buf;
+          pad.bars = bars;
+          pad.trimStart = 0;
+          pad.trimEnd = 1;
+          targetPad = (targetPad + 1) % 16;
+        }
+      } catch (_) {
+        showToast(`Não foi possível ler: ${file.name}`);
+      }
+    }
+    renderPadGrid();
+    renderDrawer();
+    renderSampleEditor();
+    showToast(`${files.length} áudio(s) carregado(s) localmente!`);
+  }
+
+  // ---------- Live Meter Animation ----------
+  function animateMeter() {
+    const meter = $("mpxAudioLeds");
+    if (meter && overlay.classList.contains("open")) {
+      let level = 0;
+      if (analyser && analyserData && (activeVoices.size > 0 || !trackAudio.paused)) {
+        analyser.getByteFrequencyData(analyserData);
+        let sum = 0;
+        for (let i = 0; i < analyserData.length; i++) sum += analyserData[i];
+        level = Math.min(1, (sum / analyserData.length) / 140);
+      }
+      const dots = meter.children;
+      const lit = Math.round(level * dots.length);
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle("lit", i < lit);
+      }
+    }
+    requestAnimationFrame(animateMeter);
+  }
+  requestAnimationFrame(animateMeter);
+
+  // ---------- Wire Events ----------
+  document.getElementById("demoOpenStudioBtn")?.addEventListener("click", openStudio);
+  document.getElementById("demoPreviewCopyId")?.addEventListener("click", copyId);
+  document.querySelectorAll('a[href="#demo"]').forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      openStudio();
+    });
   });
 
-  // ---------- Remote Hook called by app.js on config load/poll ----------
+  $("mpxExitBtn")?.addEventListener("click", closeStudio);
+  $("mpxRotateBtn")?.addEventListener("click", () => {
+    overlay.classList.toggle("force-rotate");
+  });
+  $("mpxNoticeCloseBtn")?.addEventListener("click", () => {
+    noticeHidden = true;
+    const n = $("mpxNoticeBar"); if (n) n.style.display = "none";
+  });
+  $("mpxTrialBtn")?.addEventListener("click", () => {
+    const n = $("mpxNoticeBar");
+    if (n) n.style.display = n.style.display === "none" ? "flex" : "none";
+    copyId();
+  });
+  $("mpxNoticeCopyBtn")?.addEventListener("click", copyId);
+  $("mpxNoticeStartBtn")?.addEventListener("click", startAttempt);
+  $("mpxLockCopyId")?.addEventListener("click", copyId);
+
+  $("mpxBpmMinus")?.addEventListener("click", () => {
+    bpm = Math.max(60, bpm - 1);
+    updateTransportUI();
+    if (isPlayingSeq) startSeq();
+  });
+  $("mpxBpmPlus")?.addEventListener("click", () => {
+    bpm = Math.min(200, bpm + 1);
+    updateTransportUI();
+    if (isPlayingSeq) startSeq();
+  });
+  $("mpxPlayBtn")?.addEventListener("click", toggleSeq);
+  $("mpxStopBtn")?.addEventListener("click", () => {
+    if (seqTimer) { clearInterval(seqTimer); seqTimer = null; }
+    isPlayingSeq = false; seqStep = -1;
+    highlightSeqPlayhead(-1);
+    updateTransportUI();
+  });
+  $("mpxStopAllBtn")?.addEventListener("click", () => stopAllAudio(true));
+  $("mpxClkBtn")?.addEventListener("click", () => {
+    metroEnabled = !metroEnabled;
+    updateTransportUI();
+  });
+  $("mpxThemeBtn")?.addEventListener("click", () => {
+    lightTheme = !lightTheme;
+    chassis.classList.toggle("light-theme", lightTheme);
+    const label = lightTheme ? "☀ DIA" : "🌙 NOITE";
+    const t1 = $("mpxThemeBtn"); if (t1) t1.textContent = label;
+    const t2 = $("mpxChipTheme"); if (t2) t2.textContent = label;
+  });
+
+  // 6 Main Tabs
+  document.querySelectorAll(".mpx-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Bank Control Chips
+  $("mpxChipEdit")?.addEventListener("click", (e) => {
+    padEditMode = !padEditMode; swapSourceIdx = null;
+    e.currentTarget.classList.toggle("on", padEditMode);
+    renderPadGrid();
+  });
+  $("mpxChipFolders")?.addEventListener("click", () => {
+    rightDrawerOpen = !rightDrawerOpen;
+    renderDrawer();
+  });
+  $("mpxDrawerHandle")?.addEventListener("click", () => {
+    rightDrawerOpen = !rightDrawerOpen;
+    renderDrawer();
+  });
+  $("mpxDrawerClose")?.addEventListener("click", () => {
+    rightDrawerOpen = false;
+    renderDrawer();
+  });
+  $("mpxChipStop")?.addEventListener("click", () => stopAllAudio(true));
+  $("mpxChipClear")?.addEventListener("click", () => {
+    if (!confirm(`Limpar todos os pads do Banco ${BANKS[currentBank]}?`)) return;
+    banks[currentBank].forEach((p) => {
+      p.name = "VAZIO"; p.type = "empty"; p.buffer = null;
+      p.bars = [0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12];
+    });
+    renderPadGrid();
+    showToast(`Banco ${BANKS[currentBank]} limpo.`);
+  });
+  $("mpxChipColors")?.addEventListener("click", () => {
+    const pad = getPad();
+    const idx = EXTRA_COLORS.indexOf(pad.color);
+    pad.color = EXTRA_COLORS[(idx + 1) % EXTRA_COLORS.length];
+    renderPadGrid();
+  });
+  $("mpxChipLeds")?.addEventListener("click", (e) => {
+    ledsEnabled = !ledsEnabled;
+    chassis.classList.toggle("leds-off", !ledsEnabled);
+    e.currentTarget.classList.toggle("on", ledsEnabled);
+  });
+  $("mpxChipTheme")?.addEventListener("click", () => $("mpxThemeBtn")?.click());
+  $("mpxChipSel")?.addEventListener("click", (e) => {
+    selOnlyMode = !selOnlyMode;
+    e.currentTarget.classList.toggle("on", selOnlyMode);
+  });
+  $("mpxChipSlide")?.addEventListener("click", (e) => {
+    slideEnabled = !slideEnabled;
+    e.currentTarget.classList.toggle("on", slideEnabled);
+  });
+  $("mpxChipPitch16")?.addEventListener("click", (e) => {
+    pitch16Mode = !pitch16Mode;
+    e.currentTarget.classList.toggle("on", pitch16Mode);
+  });
+  $("mpxChipPerform")?.addEventListener("click", () => switchTab("PERFORM"));
+  $("mpxChipPadMute")?.addEventListener("click", (e) => {
+    padMuteMode = !padMuteMode;
+    e.currentTarget.classList.toggle("on", padMuteMode);
+  });
+  $("mpxChipLatch")?.addEventListener("click", (e) => {
+    latchMode = !latchMode;
+    e.currentTarget.classList.toggle("on", latchMode);
+  });
+
+  // 3 Vertical Touch Strips (RPT / PAD PITCH / XYFX)
+  function wireTouchStrip(id, thumbId, onMove, onRelease) {
+    const el = $(id);
+    const thumb = $(thumbId);
+    if (!el || !thumb) return;
+    let down = false;
+    const handle = (clientY) => {
+      const r = el.getBoundingClientRect();
+      const norm = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+      thumb.style.top = `${Math.round(norm * 88 + 4)}%`;
+      onMove(1 - norm);
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (!canMakeSound() && state.phase === "READY") startAttempt();
+      down = true; el.setPointerCapture(e.pointerId); handle(e.clientY);
+    });
+    el.addEventListener("pointermove", (e) => { if (down) handle(e.clientY); });
+    el.addEventListener("pointerup", () => { down = false; if (onRelease) onRelease(); });
+    el.addEventListener("pointercancel", () => { down = false; if (onRelease) onRelease(); });
+  }
+
+  wireTouchStrip("mpxStripRpt", "mpxThumbRpt",
+    (val) => {
+      repeatDiv = val > 0.72 ? 8 : val > 0.42 ? 4 : 2;
+      const lbl = $("mpxStripRptLbl");
+      if (lbl) lbl.textContent = repeatDiv === 8 ? "1/32" : repeatDiv === 4 ? "1/16" : "1/8";
+      if (!repeatTimer && canMakeSound()) {
+        const ms = (60 / Math.max(60, bpm) / repeatDiv) * 1000;
+        repeatTimer = setInterval(() => triggerPad(currentBank, selectedPadIndex, 0), ms);
+      }
+    },
+    () => { if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; } }
+  );
+  wireTouchStrip("mpxStripPitch", "mpxThumbPitch",
+    (val) => { stripPitchSemis = Math.round((val - 0.5) * 12); },
+    () => { stripPitchSemis = 0; const t = $("mpxThumbPitch"); if (t) t.style.top = "50%"; }
+  );
+  wireTouchStrip("mpxStripXy", "mpxThumbXy",
+    (val) => {
+      if (masterFilter) {
+        masterFilter.frequency.value = 180 + Math.pow(val, 2) * 17800;
+      }
+    },
+    () => { if (masterFilter) masterFilter.frequency.value = 18000; const t = $("mpxThumbXy"); if (t) t.style.top = "50%"; }
+  );
+
+  // Sample Import inputs
+  const sampleInput = $("mpxSampleImportInput");
+  $("mpxImportSamplesBtn")?.addEventListener("click", () => sampleInput?.click());
+  $("mpxDrawerImportBtn")?.addEventListener("click", () => sampleInput?.click());
+  sampleInput?.addEventListener("change", (e) => {
+    if (e.target.files?.length) importFilesToBank(e.target.files, true);
+    e.target.value = "";
+  });
+
+  // Sample Editor Controls
+  $("mpxSamplePreviewBtn")?.addEventListener("click", () => triggerPad(currentBank, selectedPadIndex, 0));
+  $("mpxSampleReplaceBtn")?.addEventListener("click", () => $("mpxReplaceOneInput")?.click());
+  $("mpxReplaceOneInput")?.addEventListener("change", (e) => {
+    if (e.target.files?.length) importFilesToBank([e.target.files[0]], true);
+    e.target.value = "";
+  });
+  $("mpxSampleVol")?.addEventListener("input", (e) => {
+    getPad().volume = parseFloat(e.target.value);
+    const l = $("mpxSampleVolVal"); if (l) l.textContent = `${Math.round(getPad().volume * 100)}%`;
+  });
+  $("mpxSamplePitch")?.addEventListener("input", (e) => {
+    getPad().pitch = parseInt(e.target.value, 10) || 0;
+    const l = $("mpxSamplePitchVal"); if (l) l.textContent = `${getPad().pitch > 0 ? "+" : ""}${getPad().pitch} st`;
+  });
+  $("mpxSampleStart")?.addEventListener("input", (e) => {
+    const pad = getPad();
+    pad.trimStart = Math.min(pad.trimEnd - 0.05, parseInt(e.target.value, 10) / 100);
+    renderSampleEditor();
+  });
+  $("mpxSampleEnd")?.addEventListener("input", (e) => {
+    const pad = getPad();
+    pad.trimEnd = Math.max(pad.trimStart + 0.05, parseInt(e.target.value, 10) / 100);
+    renderSampleEditor();
+  });
+  $("mpxSampleLoop")?.addEventListener("change", (e) => {
+    getPad().loop = !!e.target.checked;
+    renderPadGrid();
+  });
+
+  // GRID buttons
+  $("mpxSeqPlayBtn")?.addEventListener("click", toggleSeq);
+  $("mpxSeqClearBtn")?.addEventListener("click", () => {
+    SEQ_ROWS.forEach((r) => r.pattern.fill(0));
+    renderSeqGrid();
+  });
+
+  // Backing Track (FILES tab)
+  const trackInput = $("mpxTrackInput");
+  $("mpxTrackLoadBtn")?.addEventListener("click", () => trackInput?.click());
+  trackInput?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl);
+    trackObjectUrl = URL.createObjectURL(f);
+    trackAudio.src = trackObjectUrl;
+    const n = $("mpxTrackName"); if (n) n.textContent = f.name;
+    showToast("Faixa carregada do celular!");
+  });
+  $("mpxTrackPlayBtn")?.addEventListener("click", () => {
+    if (!canMakeSound() && state.phase === "READY") startAttempt();
+    if (!canMakeSound()) return;
+    if (!trackAudio.src) { showToast("Carregue uma faixa do celular primeiro."); return; }
+    const ctx = ensureAudio();
+    if (ctx && !trackSourceNode) {
+      try {
+        trackSourceNode = ctx.createMediaElementSource(trackAudio);
+        trackGainNode = ctx.createGain();
+        trackGainNode.gain.value = 0.85;
+        trackSourceNode.connect(trackGainNode);
+        trackGainNode.connect(masterFilter);
+      } catch (_) {}
+    }
+    if (trackAudio.paused) trackAudio.play().catch(() => {});
+    else trackAudio.pause();
+  });
+  $("mpxTrackStopBtn")?.addEventListener("click", () => {
+    trackAudio.pause(); trackAudio.currentTime = 0;
+  });
+  $("mpxTrackVol")?.addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    if (trackGainNode) trackGainNode.gain.value = v;
+    else trackAudio.volume = Math.min(1, v);
+  });
+  $("mpxTrackRate")?.addEventListener("input", (e) => {
+    const r = parseFloat(e.target.value);
+    trackAudio.playbackRate = r;
+    const l = $("mpxTrackRateVal"); if (l) l.textContent = `${r.toFixed(2)}×`;
+  });
+  trackAudio.addEventListener("timeupdate", () => {
+    const t = $("mpxTrackTime");
+    if (t) t.textContent = `${fmtMMSS(trackAudio.currentTime)} / ${fmtMMSS(trackAudio.duration || 0)}`;
+    const s = $("mpxTrackSeek");
+    if (s && trackAudio.duration) s.value = String(Math.round((trackAudio.currentTime / trackAudio.duration) * 1000));
+  });
+  $("mpxTrackSeek")?.addEventListener("input", (e) => {
+    if (trackAudio.duration) trackAudio.currentTime = (parseInt(e.target.value, 10) / 1000) * trackAudio.duration;
+  });
+
+  // XY FX Pad (PERFORM tab)
+  const xyPad = $("mpxXyPad");
+  const xyDot = $("mpxXyDot");
+  if (xyPad && xyDot) {
+    let down = false;
+    const upd = (cx, cy) => {
+      const r = xyPad.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+      const ny = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+      xyDot.style.left = `${Math.round(nx * 100)}%`;
+      xyDot.style.top = `${Math.round(ny * 100)}%`;
+      if (masterFilter) {
+        masterFilter.frequency.value = 180 + Math.pow(nx, 2) * 17800;
+        masterFilter.Q.value = 0.6 + (1 - ny) * 12;
+      }
+      const ro = $("mpxXyReadout");
+      if (ro) ro.textContent = `FILTRO: ${Math.round(180 + Math.pow(nx, 2) * 17800)} Hz • RES: ${Math.round((1 - ny) * 100)}%`;
+    };
+    xyPad.addEventListener("pointerdown", (e) => { down = true; xyPad.setPointerCapture(e.pointerId); upd(e.clientX, e.clientY); });
+    xyPad.addEventListener("pointermove", (e) => { if (down) upd(e.clientX, e.clientY); });
+    xyPad.addEventListener("pointerup", () => { down = false; });
+  }
+
+  // ---------- Remote Controller Hook (called by app.js every 60s) ----------
   window.LP_WEB_DEMO_CONTROLLER = {
     applyConfig(cfg) {
       if (!cfg) return;
@@ -1277,17 +1477,11 @@
       applyRemoteRules();
       renderTimerUI();
     },
-    stopAll() {
-      stopAllAudio(true);
-    },
-    getClientId() {
-      return state.clientId;
-    }
+    openStudio,
+    closeStudio,
+    stopAll() { stopAllAudio(true); },
+    getClientId() { return state.clientId; }
   };
 
-  // ---------- Initial Render ----------
-  renderPadGrid();
-  renderSeqGrid();
-  selectPad(0);
-  renderTimerUI();
+  renderAll();
 })();

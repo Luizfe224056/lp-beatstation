@@ -75,8 +75,8 @@
   }
   </script>
 
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./config.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=35" />
+  <script src="./config.js?v=35"></script>
 </head>
 <body>
 
@@ -101,18 +101,22 @@
       </a>
 
       <nav class="nav-links" id="navLinks" aria-label="Navegação Principal">
-        <a href="#demo" class="nav-link">Testar Pads</a>
+        <a href="#demo" class="nav-demo-cta"><span class="demo-live-dot" aria-hidden="true"></span>▶ Demo Web <span class="nav-demo-tag">GRÁTIS</span></a>
         <a href="#showcase" class="nav-link">Apresentação</a>
         <a href="#recursos" class="nav-link">Recursos</a>
         <a href="#galeria" class="nav-link">Imagens</a>
         <a href="#manual" class="nav-link">Manual</a>
         <a href="#planos" class="nav-link">Planos</a>
         <a href="#suporte" class="nav-link">Suporte</a>
-        <a href="./agentes.html" class="nav-link">Divulgação</a>
         <a href="#download" class="nav-cta">⬇ Baixar</a>
       </nav>
 
-      <button class="nav-toggle" id="navToggle" type="button" aria-label="Abrir menu">☰</button>
+      <div class="nav-actions">
+        <a href="#demo" class="nav-demo-mobile-pill" aria-label="Abrir Demo Web Grátis">
+          <span class="demo-live-dot" aria-hidden="true"></span>▶ Demo Web
+        </a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      </div>
     </div>
   </header>
 
@@ -139,6 +143,9 @@
           </p>
 
           <div class="hero-actions">
+            <a href="#demo" class="btn btn-demo-hero">
+              <span class="demo-live-dot" aria-hidden="true"></span> 🎛 Testar Demo Web (Grátis)
+            </a>
             <a href="#download" class="btn btn-primary" data-cfg-href="playStoreUrl" target="_blank" rel="noopener">
               ▶ Baixar no Google Play
             </a>
@@ -189,147 +196,36 @@
       </div>
     </section>
 
-    <!-- REAL BROWSER BEATSTATION STUDIO DEMO (15m -> 15m wait -> 10m -> 15m wait -> 5m -> LOCK) -->
+    <!-- 1:1 APK HARDWARE WEB STUDIO DEMO (AUTO LANDSCAPE FULLSCREEN) -->
     <section id="demo" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <span class="section-kicker">Estúdio Real no Navegador • 3 Tentativas Grátis</span>
-          <h2>Teste o LP Beatstation Studio com seus próprios áudios</h2>
-          <p>Carregue <strong>samples e faixas reais direto do celular</strong> (MP3, WAV, OGG, M4A — 100% local, sem enviar nada para servidores). <strong>1ª tentativa: 15 min</strong> → espera 15 min → <strong>2ª tentativa: 10 min</strong> → espera 15 min → <strong>3ª tentativa: 5 min</strong>.</p>
+          <span class="section-kicker"><span class="demo-live-dot" aria-hidden="true"></span> Demo Web Grátis • Modo Paisagem Automático</span>
+          <h2>Teste o LP Beatstation Studio idêntico ao aplicativo</h2>
+          <p>Ao abrir a Demo, a tela <strong>gira automaticamente para paisagem em tela cheia</strong> com o visual exato do APK: <strong>16 pads neon</strong>, <strong>3 touch strips</strong>, <strong>6 abas (MAIN / GRID / SAMPLE / MIXER / FILES / PERFORM)</strong> e suporte aos seus <strong>samples e faixas reais do celular</strong>. 1ª: <strong>15 min</strong> → espera 15 min → 2ª: <strong>10 min</strong> → espera 15 min → 3ª: <strong>5 min</strong>.</p>
         </div>
 
-        <div class="ws-shell" id="webStudio">
-          <!-- TOP TRANSPORT & TRIAL BAR -->
-          <div class="ws-topbar">
-            <div class="ws-status-group">
-              <span class="ws-phase-badge ready" id="wsPhaseBadge">PRONTO • TENTATIVA 1/3</span>
-              <span class="ws-timer" id="wsTimer">15:00</span>
-              <span class="ws-attempt-meta" id="wsAttemptLabel">1ª: 15m • 2ª: 10m • 3ª: 5m</span>
-            </div>
-            <div class="ws-id-group">
-              <span class="ws-id-pill">ID: <strong id="wsClientId">LPW-0000-0000</strong></span>
-              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsCopyIdBtn">📋 Copiar ID</button>
-              <button type="button" class="btn btn-primary ws-mini-btn" id="wsStartBtn">▶ Iniciar Tentativa 1 (15 min)</button>
-              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsStopAllBtn">■ Parar Tudo</button>
-              <button type="button" class="btn btn-ghost ws-mini-btn" id="wsFullscreenBtn">⛶ Tela Cheia</button>
-            </div>
-          </div>
-
-          <!-- BACKING TRACK / FAIXA DO CELULAR DECK -->
-          <div class="ws-track-deck">
-            <input type="file" id="wsTrackInput" accept="audio/*" hidden />
-            <button type="button" class="btn btn-amber ws-mini-btn" id="wsTrackLoadBtn">🎵 Carregar Faixa do Celular</button>
-            <div class="ws-track-info">
-              <span class="ws-track-name" id="wsTrackName">Nenhuma faixa carregada (opcional)</span>
-              <input type="range" id="wsTrackSeek" min="0" max="1000" value="0" aria-label="Posição da faixa" />
-            </div>
-            <span class="ws-track-time" id="wsTrackTime">00:00 / 00:00</span>
-            <button type="button" class="btn btn-ghost ws-mini-btn" id="wsTrackPlayBtn">▶ Tocar Faixa</button>
-            <button type="button" class="btn btn-ghost ws-mini-btn" id="wsTrackStopBtn">■</button>
-            <label class="ws-inline-knob">Vol <input type="range" id="wsTrackVol" min="0" max="1.2" step="0.05" value="0.8" /></label>
-            <label class="ws-inline-knob">Vel <input type="range" id="wsTrackRate" min="0.7" max="1.3" step="0.01" value="1" /> <span id="wsTrackRateVal">1.00×</span></label>
-          </div>
-
-          <!-- MAIN WORKSPACE: 16 PADS + INSPECTOR -->
-          <div class="ws-main-grid">
-            <div class="ws-pads-panel">
-              <div class="ws-bank-bar">
-                <div class="ws-bank-tabs">
-                  <button type="button" class="ws-bank-btn active" id="wsBankABtn">BANCO A • FÁBRICA</button>
-                  <button type="button" class="ws-bank-btn" id="wsBankBBtn">BANCO B • MEUS SAMPLES</button>
-                </div>
-                <input type="file" id="wsLoadSamplesInput" accept="audio/*" multiple hidden />
-                <button type="button" class="btn btn-secondary ws-mini-btn" id="wsLoadSamplesBtn">📂 Carregar Samples</button>
-              </div>
-              <div class="ws-pad-grid" id="wsPadGrid"></div>
-            </div>
-
-            <div class="ws-inspector">
-              <div class="ws-inspector-head">
-                <div>
-                  <div class="ws-sel-title" id="wsSelPadName">A01 • BUMBO 808</div>
-                  <div class="ws-sel-sub" id="wsSelPadType">Kit de Fábrica (Sintetizado)</div>
-                </div>
-                <div class="ws-inspector-actions">
-                  <input type="file" id="wsReplacePadInput" accept="audio/*" hidden />
-                  <button type="button" class="btn btn-ghost ws-mini-btn" id="wsReplacePadBtn">Trocar Áudio</button>
-                  <button type="button" class="btn btn-ghost ws-mini-btn" id="wsClearPadBtn">Limpar</button>
-                </div>
-              </div>
-
-              <canvas id="wsWaveCanvas" class="ws-wave-canvas" width="520" height="120"></canvas>
-
-              <div class="ws-knobs-grid">
-                <label class="ws-slider-box">
-                  <span>Volume <strong id="wsPadVolVal">100%</strong></span>
-                  <input type="range" id="wsPadVol" min="0" max="1.5" step="0.02" value="1" />
-                </label>
-                <label class="ws-slider-box">
-                  <span>Pitch (Tom) <strong id="wsPadPitchVal">0 st</strong></span>
-                  <input type="range" id="wsPadPitch" min="-12" max="12" step="1" value="0" />
-                </label>
-                <label class="ws-slider-box">
-                  <span>Início (Corte)</span>
-                  <input type="range" id="wsPadStart" min="0" max="95" step="1" value="0" />
-                </label>
-                <label class="ws-slider-box">
-                  <span>Fim (Corte)</span>
-                  <input type="range" id="wsPadEnd" min="5" max="100" step="1" value="100" />
-                </label>
-              </div>
-
-              <div class="ws-toggles-row">
-                <label class="ws-check"><input type="checkbox" id="wsPadLoop" /> Loop contínuo</label>
-                <label class="ws-check"><input type="checkbox" id="wsPadCut" checked /> Cortar ao retocar (Cut)</label>
-              </div>
-
-              <div class="ws-master-row">
-                <label class="ws-slider-box">
-                  <span>Master Vol</span>
-                  <input type="range" id="wsMasterVol" min="0" max="1.3" step="0.02" value="0.9" />
-                </label>
-                <label class="ws-slider-box">
-                  <span>Filtro Master (LPF)</span>
-                  <input type="range" id="wsMasterFilter" min="250" max="18000" step="50" value="18000" />
-                </label>
+        <div class="mpx-preview-card">
+          <div class="mpx-preview-visual">
+            <img src="./assets/screenshots/01_pads_mixer_1920x1080.jpg" alt="Prévia do console LP Beatstation Studio em modo paisagem" width="1280" height="720" loading="lazy" />
+            <div class="mpx-preview-veil">
+              <span class="mpx-trial-pill ready" id="demoPreviewBadge">T1/3 • 15:00</span>
+              <button type="button" class="mpx-launch-btn" id="demoOpenStudioBtn">
+                ▶ ABRIR ESTÚDIO EM TELA CHEIA (PAISAGEM)
+              </button>
+              <div class="mpx-preview-meta">
+                <span>Tempo: <strong id="demoPreviewTimer">15:00</strong></span>
+                <span>•</span>
+                <span>ID: <strong id="demoPreviewId">LPW-0000-0000</strong></span>
+                <button type="button" class="mpx-copy-mini" id="demoPreviewCopyId">Copiar ID</button>
               </div>
             </div>
           </div>
-
-          <!-- 16-STEP SEQUENCER -->
-          <div class="ws-seq-panel">
-            <div class="ws-seq-bar">
-              <div class="ws-seq-controls">
-                <button type="button" class="btn btn-primary ws-mini-btn" id="wsSeqPlayBtn">▶ Sequenciador</button>
-                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsSeqClearBtn">Limpar</button>
-                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsSeqTapBtn">TAP</button>
-              </div>
-              <label class="ws-inline-knob">
-                BPM <input type="range" id="wsSeqBpm" min="60" max="200" step="1" value="130" />
-                <strong id="wsSeqBpmVal">130 BPM</strong>
-              </label>
-            </div>
-            <div class="ws-seq-grid" id="wsSeqGrid"></div>
-          </div>
-
-          <!-- LOCK / COOLDOWN / READY OVERLAY -->
-          <div class="ws-lock-overlay open" id="wsLockOverlay">
-            <div class="ws-lock-card">
-              <div class="ws-lock-icon" id="wsLockIcon">🎛️</div>
-              <h3 id="wsLockTitle">Teste Real no Navegador — Tentativa 1/3</h3>
-              <p id="wsLockMsg">Você tem 15 minutos nesta tentativa para tocar os 16 pads, carregar seus samples e faixas reais do celular.</p>
-              <div class="ws-lock-timer" id="wsLockTimer">15:00</div>
-              <div class="ws-lock-id-row">
-                <span>Seu ID de Teste: <strong id="wsLockClientId">LPW-0000-0000</strong></span>
-                <button type="button" class="btn btn-ghost ws-mini-btn" id="wsLockCopyIdBtn">📋 Copiar ID</button>
-              </div>
-              <div class="ws-lock-actions">
-                <button type="button" class="btn btn-primary" id="wsLockActionBtn">▶ Começar Agora (15 min)</button>
-                <a href="#download" class="btn btn-secondary" id="wsLockPlayBtn" target="_blank" rel="noopener">▶ Google Play</a>
-                <a href="#download" class="btn btn-amber" id="wsLockExtBtn" target="_blank" rel="noopener">⬇ Download Externo</a>
-                <a href="#suporte" class="btn btn-ghost" id="wsLockWaBtn" target="_blank" rel="noopener">💬 Enviar ID no WhatsApp</a>
-              </div>
-            </div>
+          <div class="mpx-preview-strip">
+            <span>🎛 16 Pads Ordem MPC (A01–A16)</span>
+            <span>🎚 3 Touch Strips (RPT / PITCH / XYFX)</span>
+            <span>📂 Carrega MP3 / WAV / OGG do Celular</span>
+            <span>🔄 Rotação Paisagem Automática</span>
           </div>
         </div>
       </div>
@@ -804,23 +700,45 @@
 
   </main>
 
-  <!-- FOOTER (ZERO RAW XML/SOURCE CODE LINKS) -->
+  <!-- FOOTER (HARDWARE 3-COLUMN LAYOUT — ZERO PUBLIC ADMIN/SOURCE LINKS) -->
   <footer class="footer">
-    <div class="container footer-inner">
-      <div>
-        <div>© 2026 <strong>LP Beatstation Studio</strong> • Versão <span data-cfg="version">33.0</span> • Todos os direitos reservados.</div>
-        <div class="footer-socials" id="footerSocials"></div>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand-col">
+          <div class="footer-brand">
+            <img src="./assets/icon-512.png" alt="LP Beatstation Studio" width="38" height="38" class="footer-logo" />
+            <div>
+              <div class="footer-brand-name">LP Beatstation Studio</div>
+              <div class="footer-brand-sub">VERSÃO <span data-cfg="version">33.0</span> • ESTÚDIO MÓVEL</div>
+            </div>
+          </div>
+          <p class="footer-desc">Sampler e estação de produção musical em modo paisagem para Android: 128 pads 3D, Waveform 64×, 808 synth, Stems e Saída Dupla Bluetooth.</p>
+          <div class="footer-status"><span class="led-dot"></span> Canais oficiais e downloads verificados</div>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="footer-heading">Navegação</h4>
+          <div class="footer-nav-grid">
+            <a href="#demo">Demo Web (Paisagem)</a>
+            <a href="#showcase">Apresentação</a>
+            <a href="#recursos">Recursos</a>
+            <a href="#planos">Planos</a>
+            <a href="#manual">Manual</a>
+            <a href="#download">Downloads</a>
+            <button type="button" class="footer-link-btn" id="footerPrivacyBtn">Privacidade &amp; Segurança</button>
+            <button type="button" class="footer-link-btn" id="footerGuideBtn">Guia do Site</button>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="footer-heading">Canais Oficiais</h4>
+          <div class="footer-contacts-grid" id="footerSocials"></div>
+        </div>
       </div>
-      <div class="footer-links">
-        <a href="#demo">Demo Web</a>
-        <a href="#showcase">Apresentação</a>
-        <a href="#planos">Planos</a>
-        <a href="#manual">Manual</a>
-        <a href="#download">Download</a>
-        <a href="#suporte">Suporte</a>
-        <a href="./agentes.html">Divulgação</a>
-        <button type="button" class="footer-link-btn" id="footerPrivacyBtn">Privacidade &amp; Segurança</button>
-        <button type="button" class="footer-link-btn" id="footerGuideBtn">Guia do Site</button>
+
+      <div class="footer-bottom">
+        <span>© 2026 <strong>LP Beatstation Studio</strong> • Todos os direitos reservados.</span>
+        <span>Desenvolvido para DJs e produtores no Android.</span>
       </div>
     </div>
   </footer>
@@ -917,9 +835,243 @@
     </div>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- 1:1 FULLSCREEN LANDSCAPE APK CLONE OVERLAY (#mpxOverlay)               -->
+  <!-- ====================================================================== -->
+  <div class="mpx-overlay" id="mpxOverlay" role="dialog" aria-modal="true" aria-label="LP Beatstation Studio Demo">
+    <div class="mpx-chassis" id="mpxChassis">
+
+      <!-- TOP TRANSPORT BAR (EXACT MATCH TO REAL APK) -->
+      <header class="mpx-topbar">
+        <div class="mpx-top-left">
+          <div class="mpx-logo-box"><span class="mpx-rec-dot"></span> LP <span class="mpx-logo-dim">BEATSTATION</span></div>
+          <div class="mpx-cpu-ram">
+            <div>CPU <span class="mpx-mini-meter"><i style="width:16%"></i></span></div>
+            <div>RAM <span class="mpx-mini-meter"><i style="width:28%"></i></span></div>
+          </div>
+          <div class="mpx-bpm-box">
+            <button type="button" id="mpxBpmMinus" aria-label="Diminuir BPM">−</button>
+            <div class="mpx-bpm-read"><strong id="mpxBpmVal">130</strong><span>BPM LOCK</span></div>
+            <button type="button" id="mpxBpmPlus" aria-label="Aumentar BPM">+</button>
+          </div>
+        </div>
+
+        <div class="mpx-transport">
+          <button type="button" class="mpx-tr-btn" id="mpxRecBtn">● REC</button>
+          <button type="button" class="mpx-tr-btn" id="mpxOvdBtn">● OVD</button>
+          <button type="button" class="mpx-tr-btn" id="mpxPlayBtn">▶ PLAY</button>
+          <button type="button" class="mpx-tr-btn" id="mpxStopBtn">■ STOP</button>
+          <button type="button" class="mpx-tr-btn stop-all" id="mpxStopAllBtn">■ STOP ALL</button>
+          <button type="button" class="mpx-tr-btn" id="mpxClkBtn">● CLK</button>
+        </div>
+
+        <div class="mpx-top-right">
+          <div class="mpx-audio-box">
+            <span>AUDIO</span>
+            <div class="mpx-audio-leds" id="mpxAudioLeds">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <strong id="mpxMasterPct">100%</strong>
+          </div>
+          <button type="button" class="mpx-top-chip trial ready" id="mpxTrialBtn" title="Copiar ID">T1/3 • 15:00</button>
+          <button type="button" class="mpx-top-chip" id="mpxThemeBtn">🌙 NOITE</button>
+          <button type="button" class="mpx-top-chip cyan" id="mpxRotateBtn" title="Girar tela">⟳ GIRAR</button>
+          <button type="button" class="mpx-top-chip exit" id="mpxExitBtn">✕ SAIR</button>
+        </div>
+      </header>
+
+      <!-- THIN AMBER NOTICE BAR -->
+      <div class="mpx-notice-bar" id="mpxNoticeBar">
+        <span id="mpxNoticeText">TENTATIVA 1/3 (15 MIN) PRONTA — TOQUE NOS PADS OU INICIAR!</span>
+        <div class="mpx-notice-actions">
+          <button type="button" class="mpx-notice-btn start" id="mpxNoticeStartBtn">▶ INICIAR (15m)</button>
+          <button type="button" class="mpx-notice-btn" id="mpxNoticeCopyBtn">COPIAR ID</button>
+          <button type="button" class="mpx-notice-x" id="mpxNoticeCloseBtn" aria-label="Fechar aviso">×</button>
+        </div>
+      </div>
+
+      <!-- 6 MAIN TABS (EXACT MATCH TO REAL APK) -->
+      <nav class="mpx-tabs" aria-label="Abas do estúdio">
+        <button type="button" class="mpx-tab-btn active" data-tab="MAIN">MAIN</button>
+        <button type="button" class="mpx-tab-btn" data-tab="GRID">GRID</button>
+        <button type="button" class="mpx-tab-btn" data-tab="SAMPLE">SAMPLE</button>
+        <button type="button" class="mpx-tab-btn" data-tab="MIXER">MIXER</button>
+        <button type="button" class="mpx-tab-btn" data-tab="FILES">FILES</button>
+        <button type="button" class="mpx-tab-btn" data-tab="PERFORM">PERFORM</button>
+      </nav>
+
+      <!-- VIEWS AREA -->
+      <div class="mpx-workspace">
+
+        <!-- VIEW 1: MAIN (BANKS + CHIPS + 3 TOUCH STRIPS + 4x4 PADS + DRAWER) -->
+        <section class="mpx-view active" data-view="MAIN">
+          <div class="mpx-bank-toolbar">
+            <div class="mpx-bank-row" id="mpxBankRow"></div>
+            <div class="mpx-chips-row">
+              <button type="button" class="mpx-chip amber" id="mpxChipEdit">⇄ PAD EDIT</button>
+              <button type="button" class="mpx-chip cyan" id="mpxChipFolders">📂 PASTAS</button>
+              <button type="button" class="mpx-chip red" id="mpxChipStop">■ CALAR</button>
+              <button type="button" class="mpx-chip red-outline" id="mpxChipClear">🗑 LIMPAR PADS</button>
+              <button type="button" class="mpx-chip violet" id="mpxChipColors">🎨 CORES</button>
+              <button type="button" class="mpx-chip cyan on" id="mpxChipLeds">▮▮ LEDS</button>
+              <button type="button" class="mpx-chip" id="mpxChipTheme">🌙 NOITE</button>
+              <span class="mpx-chip active-static">PAD: 4×4 MAX</span>
+              <button type="button" class="mpx-chip" id="mpxChipSel">SEL</button>
+              <button type="button" class="mpx-chip" id="mpxChipSlide">DESLIZE</button>
+              <button type="button" class="mpx-chip" id="mpxChipPitch16">PITCH 16</button>
+              <button type="button" class="mpx-chip" id="mpxChipPerform">PERFORM</button>
+              <button type="button" class="mpx-chip" id="mpxChipPadMute">PAD MUTE</button>
+              <button type="button" class="mpx-chip" id="mpxChipLatch">LATCH</button>
+            </div>
+          </div>
+
+          <div class="mpx-main-body">
+            <!-- 3 VERTICAL TOUCH STRIPS -->
+            <div class="mpx-strips">
+              <div class="mpx-strip orange" id="mpxStripRpt">
+                <span class="mpx-strip-top">RPT</span>
+                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbRpt"></i></div>
+                <span class="mpx-strip-bot" id="mpxStripRptLbl">1/16</span>
+              </div>
+              <div class="mpx-strip cyan" id="mpxStripPitch">
+                <span class="mpx-strip-top" id="mpxStripPadLabel">[A01]</span>
+                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbPitch"></i></div>
+                <span class="mpx-strip-bot">ALVO:PAD</span>
+              </div>
+              <div class="mpx-strip magenta" id="mpxStripXy">
+                <span class="mpx-strip-top">XYFX</span>
+                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbXy"></i></div>
+                <span class="mpx-strip-bot">FILTRO</span>
+              </div>
+            </div>
+
+            <!-- 4x4 MPC PAD GRID (A13..A16 TOP, A01..A04 BOTTOM) -->
+            <div class="mpx-pad-grid" id="mpxPadGrid"></div>
+
+            <!-- COLLAPSIBLE RIGHT DRAWER HANDLE + PANEL -->
+            <button type="button" class="mpx-drawer-handle" id="mpxDrawerHandle" aria-label="Abrir pastas e samples">
+              <span>📂</span><span>‹</span>
+            </button>
+
+            <aside class="mpx-right-drawer" id="mpxRightDrawer">
+              <div class="mpx-drawer-head">
+                <strong id="mpxDrawerPadTitle">[A01] BATTLE KICK</strong>
+                <button type="button" id="mpxDrawerClose">×</button>
+              </div>
+              <input type="file" id="mpxSampleImportInput" accept="audio/*" multiple hidden />
+              <button type="button" class="mpx-drawer-import" id="mpxDrawerImportBtn">+ Carregar Áudios do Celular</button>
+              <div class="mpx-library-list" id="mpxLibraryList"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 2: GRID (16-STEP SEQUENCER) -->
+        <section class="mpx-view" data-view="GRID">
+          <div class="mpx-sub-toolbar">
+            <strong>SEQUENCIADOR 16 PASSOS</strong>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="mpx-chip cyan" id="mpxSeqPlayBtn">▶ TOCAR / PARAR</button>
+              <button type="button" class="mpx-chip red-outline" id="mpxSeqClearBtn">LIMPAR GRADE</button>
+            </div>
+          </div>
+          <div class="mpx-seq-grid" id="mpxSeqGrid"></div>
+        </section>
+
+        <!-- VIEW 3: SAMPLE (WAVEFORM CHOPPER) -->
+        <section class="mpx-view" data-view="SAMPLE">
+          <div class="mpx-sub-toolbar">
+            <strong id="mpxSampleTitle">A01 • BATTLE KICK</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="mpx-chip cyan" id="mpxSamplePreviewBtn">▶ PREVIEW</button>
+              <input type="file" id="mpxReplaceOneInput" accept="audio/*" hidden />
+              <button type="button" class="mpx-chip amber" id="mpxSampleReplaceBtn">📂 TROCAR ÁUDIO</button>
+            </div>
+          </div>
+          <canvas id="mpxWaveCanvas" class="mpx-wave-canvas" width="900" height="210"></canvas>
+          <div class="mpx-sample-controls">
+            <label>Volume <strong id="mpxSampleVolVal">92%</strong><input type="range" id="mpxSampleVol" min="0" max="1.4" step="0.02" value="0.92" /></label>
+            <label>Pitch <strong id="mpxSamplePitchVal">0 st</strong><input type="range" id="mpxSamplePitch" min="-12" max="12" step="1" value="0" /></label>
+            <label>Início (Start)<input type="range" id="mpxSampleStart" min="0" max="90" step="1" value="0" /></label>
+            <label>Fim (End)<input type="range" id="mpxSampleEnd" min="10" max="100" step="1" value="100" /></label>
+            <label class="mpx-loop-check"><input type="checkbox" id="mpxSampleLoop" /> LOOP</label>
+          </div>
+        </section>
+
+        <!-- VIEW 4: MIXER -->
+        <section class="mpx-view" data-view="MIXER">
+          <div class="mpx-sub-toolbar"><strong>MIXER 4 CANAIS + MASTER</strong><span>Tempo Real • Web Audio DSP</span></div>
+          <div class="mpx-mixer-grid" id="mpxMixerGrid"></div>
+        </section>
+
+        <!-- VIEW 5: FILES (BACKING TRACK + BULK SAMPLE IMPORT) -->
+        <section class="mpx-view" data-view="FILES">
+          <div class="mpx-files-grid">
+            <div class="mpx-files-card">
+              <h3>🎵 Faixa do Celular (Backing Track)</h3>
+              <p>Carregue qualquer música MP3, WAV, OGG ou M4A para tocar junto com os 16 pads. 100% local.</p>
+              <input type="file" id="mpxTrackInput" accept="audio/*" hidden />
+              <button type="button" class="mpx-drawer-import" id="mpxTrackLoadBtn">📂 Escolher Faixa do Celular</button>
+              <div class="mpx-track-name" id="mpxTrackName">Nenhuma faixa carregada</div>
+              <input type="range" id="mpxTrackSeek" min="0" max="1000" value="0" style="width:100%;" />
+              <div class="mpx-track-row">
+                <span id="mpxTrackTime">00:00 / 00:00</span>
+                <button type="button" class="mpx-chip cyan" id="mpxTrackPlayBtn">▶ PLAY / PAUSE</button>
+                <button type="button" class="mpx-chip red" id="mpxTrackStopBtn">■ STOP</button>
+              </div>
+              <div class="mpx-sample-controls" style="grid-template-columns:1fr 1fr;">
+                <label>Volume Faixa<input type="range" id="mpxTrackVol" min="0" max="1.2" step="0.02" value="0.85" /></label>
+                <label>Velocidade <strong id="mpxTrackRateVal">1.00×</strong><input type="range" id="mpxTrackRate" min="0.7" max="1.3" step="0.01" value="1" /></label>
+              </div>
+            </div>
+
+            <div class="mpx-files-card">
+              <h3>📂 Samples nos Pads (Banco Atual)</h3>
+              <p>Importe vários áudios curtos de uma vez. Eles preenchem os pads em sequência a partir do pad selecionado.</p>
+              <button type="button" class="mpx-drawer-import amber" id="mpxImportSamplesBtn">+ Importar Vários Samples</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: PERFORM (XY FX) -->
+        <section class="mpx-view" data-view="PERFORM">
+          <div class="mpx-sub-toolbar">
+            <strong>PAD XY FX • FILTRO &amp; RESSONÂNCIA</strong>
+            <span id="mpxXyReadout">FILTRO: 18000 Hz • RES: 0%</span>
+          </div>
+          <div class="mpx-xy-pad" id="mpxXyPad">
+            <span class="mpx-xy-corner tl">ABERTO + RES</span>
+            <span class="mpx-xy-corner tr">CUTOFF MÁX</span>
+            <span class="mpx-xy-corner bl">SUB GRAVE</span>
+            <span class="mpx-xy-corner br">LOWPASS</span>
+            <i class="mpx-xy-dot" id="mpxXyDot"></i>
+          </div>
+        </section>
+      </div>
+
+      <!-- LOCK / COOLDOWN OVERLAY (STRICT 3 ATTEMPTS + REMOTE ADMIN CONTROL) -->
+      <div class="mpx-lock-overlay" id="mpxLockOverlay">
+        <div class="mpx-lock-card">
+          <h3 id="mpxLockTitle">Tentativa concluída!</h3>
+          <p id="mpxLockMsg">Aguarde o intervalo ou baixe o aplicativo oficial para continuar sem limites.</p>
+          <div class="mpx-lock-timer" id="mpxLockTimer">15:00</div>
+          <div class="mpx-lock-id">
+            ID: <strong id="mpxLockId">LPW-0000-0000</strong>
+            <button type="button" class="mpx-copy-mini" id="mpxLockCopyId">Copiar ID</button>
+          </div>
+          <div class="mpx-lock-btns">
+            <a href="#" id="mpxLockPlay" target="_blank" rel="noopener" class="btn btn-primary">▶ Google Play</a>
+            <a href="#" id="mpxLockExt" target="_blank" rel="noopener" class="btn btn-amber">⬇ Download Externo</a>
+            <a href="#" id="mpxLockWa" target="_blank" rel="noopener" class="btn btn-ghost">💬 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js"></script>
-  <script src="./web-demo.js"></script>
+  <script src="./app.js?v=35"></script>
+  <script src="./web-demo.js?v=35"></script>
 </body>
 </html>
