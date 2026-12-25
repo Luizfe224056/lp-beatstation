@@ -21,9 +21,18 @@ const WEBSITE_DIR = path.resolve(__dirname, "..");
 const OUTPUT_DIR = path.join(__dirname, "daily-output");
 const DATA_DIR = path.join(WEBSITE_DIR, "data");
 
-const SITE_URL = (process.env.SITE_URL || "https://SEU-USUARIO.github.io/lp-beatstation-studio").replace(/\/$/, "");
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt";
-const APP_VERSION = process.env.APP_VERSION || "33.0";
+let fileCfg = {};
+try {
+  const cfgPath = path.join(DATA_DIR, "site-config.json");
+  if (fs.existsSync(cfgPath)) {
+    fileCfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  }
+} catch (_) {}
+
+const SITE_URL = (process.env.SITE_URL || fileCfg.siteUrl || "https://luizfe224056.github.io/lp-beatstation").replace(/\/$/, "");
+const PLAY_STORE_URL = fileCfg.downloads?.playStoreUrl || "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt";
+const FIXED_APK_URL = fileCfg.downloads?.directApkUrl || "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk";
+const APP_VERSION = process.env.APP_VERSION || fileCfg.version || "33.0";
 const INDEXNOW_KEY = process.env.INDEXNOW_KEY || "";
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
