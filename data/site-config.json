@@ -53,7 +53,14 @@
       300
     ],
     "cooldownSec": 900,
-    "clientOverrides": []
+    "clientOverrides": [
+      {
+        "clientId": "LPW-9G5K-VTY3",
+        "action": "RESET",
+        "resetVersion": 1,
+        "note": "meu teste"
+      }
+    ]
   },
   "shareMessage": "Testei o LP Beatstation Studio no Android: 128 pads 3D, Waveform Zoom 64x, 808 synth, Saída Dupla Bluetooth e WAV 24-bit! Baixe aqui:",
   "plans": [
