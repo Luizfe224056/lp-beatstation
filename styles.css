@@ -2506,10 +2506,75 @@ a {
     inset 0 0 12px color-mix(in srgb, var(--pad-color, #00E5FF) 32%, transparent),
     0 0 12px color-mix(in srgb, var(--pad-color, #00E5FF) 55%, transparent);
 }
-.mpx-pad.pressed {
-  transform: scale(0.965);
-  filter: brightness(1.38);
-  background: color-mix(in srgb, var(--pad-color, #00E5FF) 36%, var(--pad-pressed));
+.mpx-pad.pressed,
+.mpx-pad.hit {
+  transform: scale(0.96);
+  filter: brightness(1.45);
+  background: color-mix(in srgb, var(--pad-color, #00E5FF) 42%, var(--pad-pressed));
+  box-shadow:
+    inset 0 0 14px rgba(255,255,255,0.35),
+    0 0 16px var(--pad-color, #00E5FF);
+}
+@keyframes mpxLoopPulse {
+  0%, 100% { box-shadow: inset 0 0 10px rgba(0,230,118,0.28), 0 0 8px rgba(0,230,118,0.55); }
+  50% { box-shadow: inset 0 0 18px rgba(0,230,118,0.62), 0 0 18px rgba(0,230,118,0.95); }
+}
+.mpx-pad.looping {
+  border-color: #00E676 !important;
+  animation: mpxLoopPulse 0.9s ease-in-out infinite;
+}
+.mpx-pad.looping::after {
+  content: "LOOP";
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #00E676;
+  color: #05110A;
+  font-family: var(--font-mono);
+  font-size: 0.36rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.mpx-ld-quickgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+.mpx-ld-quickgrid button {
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--bezel);
+  background: #171B24;
+  color: var(--txt2);
+  font-family: var(--font-mono);
+  font-size: 0.44rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.mpx-ld-quickgrid button.on {
+  background: rgba(0,230,118,0.2);
+  border-color: #00E676;
+  color: #00E676;
+}
+.mpx-ld-quickgrid button.cyan.on {
+  background: rgba(0,229,255,0.2);
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.mpx-ld-quickgrid button.red.on {
+  background: rgba(255,23,68,0.2);
+  border-color: #FF1744;
+  color: #FF6B81;
+}
+.mpx-ld-quickgrid button.amber.on {
+  background: rgba(255,152,0,0.2);
+  border-color: var(--amber);
+  color: var(--amber);
 }
 .mpx-pad.muted { opacity: 0.38; filter: grayscale(0.8); }
 .mpx-pad-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 0.48rem; font-weight: 700; }

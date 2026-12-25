@@ -939,9 +939,15 @@
       delayWet.gain.value = fxState.delayMix;
 
       const delMerge = audioCtx.createChannelMerger(2);
-      delayNodeL.connect(delayFbL);
+      const delDampL = audioCtx.createBiquadFilter();
+      const delDampR = audioCtx.createBiquadFilter();
+      delDampL.type = "lowpass"; delDampL.frequency.value = 4200;
+      delDampR.type = "lowpass"; delDampR.frequency.value = 4200;
+      delayNodeL.connect(delDampL);
+      delDampL.connect(delayFbL);
       delayFbL.connect(delayNodeR);
-      delayNodeR.connect(delayFbR);
+      delayNodeR.connect(delDampR);
+      delDampR.connect(delayFbR);
       delayFbR.connect(delayNodeL);
       delayNodeL.connect(delMerge, 0, 0);
       delayNodeR.connect(delMerge, 0, 1);
@@ -1069,16 +1075,77 @@
   }
 
   function stopVoice(v, fast = true) {
-    if (!v) return;
+    if (!v || v._stopped) return;
+    v._stopped = true;
     try {
       const now = audioCtx ? audioCtx.currentTime : 0;
       if (v.outGain && audioCtx) {
         v.outGain.gain.cancelScheduledValues(now);
         v.outGain.gain.setValueAtTime(Math.max(0.0001, v.outGain.gain.value), now);
-        v.outGain.gain.linearRampToValueAtTime(0.0001, now + (fast ? 0.005 : 0.04));
+        v.outGain.gain.linearRampToValueAtTime(0.0001, now + (fast ? 0.006 : 0.04));
       }
-      if (v.src && audioCtx) v.src.stop(now + (fast ? 0.008 : 0.05));
+      if (v.src && audioCtx) v.src.stop(now + (fast ? 0.01 : 0.05));
+      if (Array.isArray(v.extraOscs)) {
+        v.extraOscs.forEach((osc) => { try { osc.stop(now + (fast ? 0.01 : 0.05)); } catch (_) {} });
+      }
     } catch (_) {}
+    setTimeout(() => {
+      try { v.src?.disconnect(); } catch (_) {}
+      try { v.outGain?.disconnect(); } catch (_) {}
+      if (Array.isArray(v.extraNodes)) {
+        v.extraNodes.forEach((nd) => { try { nd.disconnect(); } catch (_) {} });
+      }
+    }, fast ? 40 : 90);
+    if (v.isLoop) setTimeout(updatePadLoopIndicators, 15);
+  }
+
+  function stopPadVoices(bankIdx, padIdx, fast = true) {
+    let stopped = false;
+    for (let i = activeVoices.length - 1; i >= 0; i--) {
+      const v = activeVoices[i];
+      if (v.bank === bankIdx && v.padIdx === padIdx) {
+        stopVoice(v, fast);
+        activeVoices.splice(i, 1);
+        stopped = true;
+      }
+    }
+    if (stopped) updatePadLoopIndicators();
+    return stopped;
+  }
+
+  function isPadLooping(bankIdx, padIdx) {
+    return activeVoices.some((v) => !v._stopped && v.bank === bankIdx && v.padIdx === padIdx && v.isLoop);
+  }
+
+  function updatePadLoopIndicators() {
+    document.querySelectorAll("#mpxPadGrid .mpx-pad").forEach((el) => {
+      const pIdx = Number(el.dataset.idx);
+      el.classList.toggle("looping", isPadLooping(currentBank, pIdx));
+    });
+  }
+
+  function pushLiveLoopUpdate(bankIdx, padIdx) {
+    const pad = banks[bankIdx]?.[padIdx];
+    if (!pad) return;
+    const loopOn = pad.playMode === "loop" || !!pad.loop;
+    activeVoices.forEach((v) => {
+      if (!v._stopped && v.bank === bankIdx && v.padIdx === padIdx && v.src) {
+        try {
+          v.src.loop = loopOn;
+          v.isLoop = loopOn;
+          if (loopOn && v.src.buffer) {
+            const dur = v.src.buffer.duration;
+            const s = clamp(pad.trimStart, 0, 0.96) * dur;
+            const e = clamp(Math.max(pad.trimStart + 0.02, pad.trimEnd), 0.02, 1.0) * dur;
+            v.src.loopStart = s;
+            v.src.loopEnd = e > s + 0.005 ? e : dur;
+          }
+        } catch (err) {
+          console.warn("pushLiveLoopUpdate:", err);
+        }
+      }
+    });
+    updatePadLoopIndicators();
   }
 
   function stopAllAudio(clearSeq = true) {
@@ -1092,6 +1159,7 @@
     if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
     if (macroTimer) { clearInterval(macroTimer); macroTimer = null; }
     try { trackAudio.pause(); } catch (_) {}
+    updatePadLoopIndicators();
     updateTransportUI();
   }
 
@@ -1104,8 +1172,8 @@
     sidechainGain.gain.exponentialRampToValueAtTime(1, now + Math.max(0.08, (60 / Math.max(60, bpm)) * 0.45));
   }
 
-  // Trigger pad with isolated per-pad FX rack (MpcPadFxProcessor.kt)
-  function triggerPad(bankIdx, padIdx, extraSemis = 0, vel = 1.0, userGesture = false) {
+  // Trigger pad with isolated per-pad FX rack (MpcPadFxProcessor.kt + RealTimeDspEngine.kt)
+  function triggerPad(bankIdx, padIdx, extraSemis = 0, vel = 1.0, userGesture = false, forceLoop = false) {
     if (userGesture && !ensureStartedByUserGesture()) { renderTimerUI(); return; }
     if (!canMakeSound()) return;
     const ctx = ensureAudio();
@@ -1115,12 +1183,14 @@
     if (!pad || pad.type === "empty" || pad.muted) return;
 
     const buf = getOrBuildAudioBuffer(pad);
-    if (!buf) return;
+    if (!buf || buf.duration <= 0.001) return;
 
-    // Enforce choke group & mono retrigger
+    const isLoop = !!forceLoop || pad.playMode === "loop" || !!pad.loop;
+
+    // Enforce choke group & mono retrigger (loops always replace previous instance cleanly)
     for (let i = activeVoices.length - 1; i >= 0; i--) {
       const v = activeVoices[i];
-      if ((pad.choke > 0 && v.choke === pad.choke) || (pad.monoRetrigger && v.bank === bankIdx && v.padIdx === padIdx)) {
+      if ((pad.choke > 0 && v.choke === pad.choke) || ((pad.monoRetrigger || isLoop) && v.bank === bankIdx && v.padIdx === padIdx)) {
         stopVoice(v, true);
         activeVoices.splice(i, 1);
       }
@@ -1130,149 +1200,180 @@
       stopVoice(activeVoices.shift(), true);
     }
 
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
+    const startNow = () => {
+      if (!canMakeSound()) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
 
-    const totalSemis = (pad.pitch || 0) + (pad.fine || 0) / 100 + extraSemis + stripPitchSemis;
-    const bpmRatio = pad.keyLock ? 1 : (bpm / Math.max(60, pad.origBpm || 130));
-    const stretchRatio = (pad.stretch || 100) / 100;
-    src.playbackRate.value = clamp(Math.pow(2, totalSemis / 12) * bpmRatio * stretchRatio, 0.25, 4.0);
+      const totalSemis = (pad.pitch || 0) + (pad.fine || 0) / 100 + extraSemis + stripPitchSemis;
+      const bpmRatio = pad.keyLock ? 1 : (bpm / Math.max(60, pad.origBpm || 130));
+      const stretchRatio = (pad.stretch || 100) / 100;
+      src.playbackRate.value = clamp(Math.pow(2, totalSemis / 12) * bpmRatio * stretchRatio, 0.25, 4.0);
 
-    const startOffset = clamp(pad.trimStart, 0, 0.96) * buf.duration;
-    const endOffset = clamp(pad.trimEnd, pad.trimStart + 0.02, 1.0) * buf.duration;
-    const regionDur = Math.max(0.02, endOffset - startOffset);
-
-    if (pad.playMode === "loop" || pad.loop) {
-      src.loop = true;
-      src.loopStart = startOffset;
-      src.loopEnd = endOffset;
-    }
-
-    const now = ctx.currentTime;
-    const outGain = ctx.createGain();
-    const targetLevel = clamp(pad.volume * dbToLin(pad.gainDb) * vel, 0, 2.5);
-    const fadeInSec = Math.max(0.002, (pad.fadeInMs || 0) / 1000);
-    const playDur = src.loop ? Math.max(0.25, (pad.decayMs || 1200) / 1000) : regionDur / src.playbackRate.value;
-    const fadeOutSec = Math.min(playDur * 0.6, Math.max(0.006, (pad.fadeOutMs || 0) / 1000));
-
-    outGain.gain.setValueAtTime(0.0001, now);
-    outGain.gain.linearRampToValueAtTime(Math.max(0.0001, targetLevel), now + fadeInSec);
-    if (!src.loop) {
-      const decaySec = Math.min(playDur, Math.max(0.04, (pad.decayMs || 1200) / 1000));
-      if (fadeOutSec > 0.008 || decaySec < playDur) {
-        outGain.gain.setValueAtTime(Math.max(0.0001, targetLevel), now + Math.max(fadeInSec, decaySec - fadeOutSec));
-        outGain.gain.linearRampToValueAtTime(0.0001, now + decaySec);
+      let startOffset = clamp(pad.trimStart || 0, 0, 0.96) * buf.duration;
+      let endOffset = clamp(Math.max((pad.trimStart || 0) + 0.02, pad.trimEnd || 1), 0.02, 1.0) * buf.duration;
+      if (endOffset <= startOffset + 0.005) {
+        startOffset = 0;
+        endOffset = buf.duration;
       }
-    }
+      const regionDur = Math.max(0.01, endOffset - startOffset);
 
-    // Isolated per-pad DSP chain
-    let tail = src;
-    const fx = pad.fx;
-    if (fx.cut < 17500 || fx.res > 0.22) {
-      const pf = ctx.createBiquadFilter();
-      pf.type = "lowpass";
-      pf.frequency.value = clamp(fx.cut, 80, 18000);
-      pf.Q.value = 0.6 + fx.res * 12;
-      tail.connect(pf);
-      tail = pf;
-    }
-    if (fx.od > 0.02) {
-      const od = ctx.createWaveShaper();
-      od.curve = makeDriveCurve(fx.od);
-      tail.connect(od);
-      tail = od;
-    }
-    if (fx.cmp > 0.02) {
-      const cp = ctx.createDynamicsCompressor();
-      cp.threshold.value = -8 - fx.cmp * 22;
-      cp.ratio.value = 2 + fx.cmp * 10;
-      cp.attack.value = 0.004;
-      cp.release.value = 0.1;
-      tail.connect(cp);
-      tail = cp;
-    }
-    if (fx.cho > 0.02) {
-      const chD = ctx.createDelay(0.05);
-      chD.delayTime.value = 0.016;
-      const chLfo = ctx.createOscillator();
-      const chAmt = ctx.createGain();
-      chLfo.frequency.value = 1.6;
-      chAmt.gain.value = 0.004 * fx.cho;
-      chLfo.connect(chAmt);
-      chAmt.connect(chD.delayTime);
-      chLfo.start(now);
-      chLfo.stop(now + playDur + 0.5);
-      const chMix = ctx.createGain();
-      chMix.gain.value = fx.cho * 0.55;
-      tail.connect(chD);
-      chD.connect(chMix);
-      chMix.connect(outGain);
-    }
+      if (isLoop) {
+        src.loop = true;
+        src.loopStart = startOffset;
+        src.loopEnd = endOffset;
+      }
 
-    tail.connect(outGain);
+      const now = ctx.currentTime;
+      const outGain = ctx.createGain();
+      const targetLevel = clamp(pad.volume * dbToLin(pad.gainDb) * vel, 0, 2.5);
+      const fadeInSec = Math.max(0.002, (pad.fadeInMs || 0) / 1000);
+      const playDur = regionDur / src.playbackRate.value;
+      const fadeOutSec = Math.min(playDur * 0.6, Math.max(0.006, (pad.fadeOutMs || 0) / 1000));
 
-    // Per-pad delay / echo / reverb sends (isolated wet paths!)
-    const destNode = chNodes[pad.bus]?.gain || sidechainGain;
-    if (fx.del > 0.02 || fx.echo > 0.02) {
-      const pd = ctx.createDelay(1.2);
-      const beatSec = 60 / Math.max(60, bpm);
-      pd.delayTime.value = clamp(fx.echo > fx.del ? beatSec * 0.75 : beatSec * 0.375, 0.06, 1.1);
-      const fb = ctx.createGain();
-      fb.gain.value = clamp(Math.max(fx.delFb, fx.echo * 0.68), 0, 0.85);
-      const wet = ctx.createGain();
-      wet.gain.value = Math.max(fx.del, fx.echo) * 0.8;
-      outGain.connect(pd);
-      pd.connect(fb);
-      fb.connect(pd);
-      pd.connect(wet);
-      wet.connect(destNode);
-    }
-    if (fx.rev > 0.02 && reverbNode) {
-      const rw = ctx.createGain();
-      rw.gain.value = fx.rev * 0.75;
-      outGain.connect(rw);
-      rw.connect(reverbNode);
-    }
+      outGain.gain.setValueAtTime(0.0001, now);
+      outGain.gain.linearRampToValueAtTime(Math.max(0.0001, targetLevel), now + Math.min(fadeInSec, isLoop ? 0.08 : fadeInSec));
+      if (!isLoop) {
+        const decaySec = Math.min(playDur, Math.max(0.04, (pad.decayMs || 1200) / 1000));
+        if (fadeOutSec > 0.008 || decaySec < playDur) {
+          outGain.gain.setValueAtTime(Math.max(0.0001, targetLevel), now + Math.max(fadeInSec, decaySec - fadeOutSec));
+          outGain.gain.linearRampToValueAtTime(0.0001, now + decaySec);
+        }
+      }
 
-    if (ctx.createStereoPanner && Math.abs(pad.pan) > 0.01) {
-      const pn = ctx.createStereoPanner();
-      pn.pan.value = pad.pan;
-      outGain.connect(pn);
-      pn.connect(destNode);
-    } else {
-      outGain.connect(destNode);
-    }
+      // Isolated per-pad DSP chain
+      const extraNodes = [];
+      const extraOscs = [];
+      let tail = src;
+      const fx = pad.fx;
+      if (fx.cut < 17500 || fx.res > 0.22) {
+        const pf = ctx.createBiquadFilter();
+        pf.type = "lowpass";
+        pf.frequency.value = clamp(fx.cut, 80, 18000);
+        pf.Q.value = 0.6 + fx.res * 12;
+        tail.connect(pf);
+        tail = pf;
+        extraNodes.push(pf);
+      }
+      if (fx.od > 0.02) {
+        const od = ctx.createWaveShaper();
+        od.curve = makeDriveCurve(fx.od);
+        tail.connect(od);
+        tail = od;
+        extraNodes.push(od);
+      }
+      if (fx.cmp > 0.02) {
+        const cp = ctx.createDynamicsCompressor();
+        cp.threshold.value = -8 - fx.cmp * 22;
+        cp.ratio.value = 2 + fx.cmp * 10;
+        cp.attack.value = 0.004;
+        cp.release.value = 0.1;
+        tail.connect(cp);
+        tail = cp;
+        extraNodes.push(cp);
+      }
+      if (fx.cho > 0.02) {
+        const chD = ctx.createDelay(0.05);
+        chD.delayTime.value = 0.016;
+        const chLfo = ctx.createOscillator();
+        const chAmt = ctx.createGain();
+        chLfo.frequency.value = 1.6;
+        chAmt.gain.value = 0.004 * fx.cho;
+        chLfo.connect(chAmt);
+        chAmt.connect(chD.delayTime);
+        chLfo.start(now);
+        if (!isLoop) chLfo.stop(now + playDur + 0.5);
+        const chMix = ctx.createGain();
+        chMix.gain.value = fx.cho * 0.55;
+        tail.connect(chD);
+        chD.connect(chMix);
+        chMix.connect(outGain);
+        extraNodes.push(chD, chAmt, chMix);
+        extraOscs.push(chLfo);
+      }
 
-    if (pad.bus === 0 && (pad.type === "kick" || pad.type === "mandelao" || pad.type === "battle_kick")) {
-      triggerSidechainDuck();
-    }
+      tail.connect(outGain);
 
-    const vid = voiceIdSeq++;
-    const voice = { id: vid, bank: bankIdx, padIdx, choke: pad.choke, src, outGain, startTime: now };
-    activeVoices.push(voice);
+      // Per-pad delay / echo / reverb sends (isolated wet paths!)
+      const destNode = chNodes[pad.bus]?.gain || sidechainGain;
+      if (fx.del > 0.02 || fx.echo > 0.02) {
+        const pd = ctx.createDelay(1.2);
+        const beatSec = 60 / Math.max(60, bpm);
+        pd.delayTime.value = clamp(fx.echo > fx.del ? beatSec * 0.75 : beatSec * 0.375, 0.06, 1.1);
+        const fb = ctx.createGain();
+        fb.gain.value = clamp(Math.max(fx.delFb, fx.echo * 0.68), 0, 0.85);
+        const wet = ctx.createGain();
+        wet.gain.value = Math.max(fx.del, fx.echo) * 0.8;
+        outGain.connect(pd);
+        pd.connect(fb);
+        fb.connect(pd);
+        pd.connect(wet);
+        wet.connect(destNode);
+        extraNodes.push(pd, fb, wet);
+      }
+      if (fx.rev > 0.02 && reverbNode) {
+        const rw = ctx.createGain();
+        rw.gain.value = fx.rev * 0.75;
+        outGain.connect(rw);
+        rw.connect(reverbNode);
+        extraNodes.push(rw);
+      }
 
-    src.onended = () => {
-      const ix = activeVoices.findIndex((x) => x.id === vid);
-      if (ix >= 0) activeVoices.splice(ix, 1);
+      if (ctx.createStereoPanner && Math.abs(pad.pan) > 0.01) {
+        const pn = ctx.createStereoPanner();
+        pn.pan.value = pad.pan;
+        outGain.connect(pn);
+        pn.connect(destNode);
+        extraNodes.push(pn);
+      } else {
+        outGain.connect(destNode);
+      }
+
+      if (pad.bus === 0 && (pad.type === "kick" || pad.type === "mandelao" || pad.type === "battle_kick")) {
+        triggerSidechainDuck();
+      }
+
+      const vid = voiceIdSeq++;
+      const voice = { id: vid, bank: bankIdx, padIdx, choke: pad.choke, src, outGain, isLoop, extraNodes, extraOscs, startTime: now, _stopped: false };
+      activeVoices.push(voice);
+
+      src.onended = () => {
+        const ix = activeVoices.findIndex((x) => x.id === vid);
+        if (ix >= 0) activeVoices.splice(ix, 1);
+        if (isLoop) updatePadLoopIndicators();
+      };
+
+      try {
+        if (isLoop) src.start(now, startOffset);
+        else src.start(now, startOffset, regionDur);
+      } catch (err) {
+        console.warn("triggerPad src.start failed:", err);
+        showToast("Falha ao disparar áudio — toque novamente.");
+      }
+
+      // Live pad LED feedback + loop pulse indicator
+      if (bankIdx === currentBank) {
+        const el = document.querySelector(`.mpx-pad[data-idx="${padIdx}"]`);
+        if (el) {
+          el.classList.add("hit");
+          clearTimeout(el._hitTid);
+          el._hitTid = setTimeout(() => el.classList.remove("hit"), 120);
+          el.classList.toggle("looping", isLoop);
+        }
+      }
+      if (isRecording && isOverdub && isPlayingSeq && seqStep >= 0) {
+        patterns[currentPattern][padIdx][seqStep] = Math.round(clamp(vel * 127, 40, 127));
+        if (activeTab === "GRID") renderSeqGrid();
+      }
     };
 
-    try {
-      if (src.loop) src.start(now, startOffset);
-      else src.start(now, startOffset, regionDur);
-    } catch (_) {}
-
-    // Live pad LED feedback + record into sequencer if OVD/REC
-    if (bankIdx === currentBank) {
-      const el = document.querySelector(`.mpx-pad[data-idx="${padIdx}"]`);
-      if (el) {
-        el.classList.add("hit");
-        clearTimeout(el._hitTid);
-        el._hitTid = setTimeout(() => el.classList.remove("hit"), 110);
-      }
-    }
-    if (isRecording && isOverdub && isPlayingSeq && seqStep >= 0) {
-      patterns[currentPattern][padIdx][seqStep] = Math.round(clamp(vel * 127, 40, 127));
-      if (activeTab === "GRID") renderSeqGrid();
+    if (ctx.state === "suspended") {
+      ctx.resume().then(startNow).catch((err) => {
+        console.warn("AudioContext resume failed:", err);
+        startNow();
+      });
+    } else {
+      startNow();
     }
   }
 
@@ -1522,26 +1623,44 @@
       mg.connect(off.destination);
 
       const pat = patterns[currentPattern];
+      const anySolo = mixerChannels.some((c) => c.solo);
+      const sw = (swingPct - 50) / 50;
       for (let bar = 0; bar < totalBars; bar++) {
         for (let s = 0; s < 16; s++) {
-          const t0 = (bar * 16 + s) * stepSec;
+          const swingOffset = s % 2 === 1 ? stepSec * sw * 0.4 : 0;
+          const t0 = (bar * 16 + s) * stepSec + swingOffset;
           for (let p = 0; p < 16; p++) {
             const vel = pat[p][s];
             if (vel <= 0) continue;
             const pad = banks[currentBank][p];
-            if (!pad || pad.type === "empty" || !pad.pcm || pad.pcm.length < 4) continue;
+            if (!pad || pad.type === "empty" || pad.muted || !pad.pcm || pad.pcm.length < 4) continue;
+            const ch = mixerChannels[pad.bus] || { gain: 1, mute: false, solo: false, pan: 0 };
+            if (anySolo ? !ch.solo : ch.mute) continue;
             const b = off.createBuffer(1, pad.pcm.length, pad.sampleRate || TARGET_SR);
             b.getChannelData(0).set(pad.pcm);
             const src = off.createBufferSource();
             src.buffer = b;
-            src.playbackRate.value = Math.pow(2, ((pad.pitch || 0) + (pad.fine || 0) / 100) / 12);
-            const g = off.createGain();
-            g.gain.value = clamp(pad.volume * dbToLin(pad.gainDb) * (vel / 127) * 0.72, 0, 1.5);
-            src.connect(g);
-            g.connect(lim);
+            src.playbackRate.value = clamp(Math.pow(2, ((pad.pitch || 0) + (pad.fine || 0) / 100) / 12) * ((pad.stretch || 100) / 100), 0.25, 4.0);
             const stOff = clamp(pad.trimStart, 0, 0.96) * b.duration;
-            const enOff = clamp(pad.trimEnd, pad.trimStart + 0.02, 1.0) * b.duration;
-            src.start(t0, stOff, Math.max(0.02, enOff - stOff));
+            const enOff = clamp(Math.max(pad.trimStart + 0.02, pad.trimEnd), 0.02, 1.0) * b.duration;
+            const regDur = Math.max(0.02, enOff - stOff);
+            const g = off.createGain();
+            g.gain.value = clamp(pad.volume * dbToLin(pad.gainDb) * ch.gain * (vel / 127) * 0.72, 0, 1.5);
+            let node = src;
+            if (pad.fx.cut < 17500) {
+              const pf = off.createBiquadFilter();
+              pf.type = "lowpass"; pf.frequency.value = clamp(pad.fx.cut, 80, 18000); pf.Q.value = 0.6 + pad.fx.res * 10;
+              node.connect(pf); node = pf;
+            }
+            node.connect(g);
+            if (off.createStereoPanner) {
+              const pn = off.createStereoPanner();
+              pn.pan.value = clamp((pad.pan || 0) + (ch.pan || 0), -1, 1);
+              g.connect(pn); pn.connect(lim);
+            } else {
+              g.connect(lim);
+            }
+            src.start(t0, stOff, regDur);
           }
         }
       }
@@ -1556,7 +1675,8 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       if (st) st.textContent = `WAV 24-bit exportado (${(wavBlob.size / 1024 / 1024).toFixed(2)} MB)`;
       showToast("WAV 24-bit @ 48kHz baixado!");
-    } catch (_) {
+    } catch (err) {
+      console.warn("exportOfflineWav24:", err);
       if (st) st.textContent = "Falha ao exportar WAV offline.";
       showToast("Erro ao exportar WAV 24-bit.");
     }
@@ -1650,9 +1770,11 @@
         overlay.requestFullscreen().then(() => {
           try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (_) {}
           setTimeout(applyAutoViewport, 180);
-        }).catch(() => {});
+        }).catch(() => { setTimeout(applyAutoViewport, 120); });
       }
     } catch (_) {}
+    setTimeout(applyAutoViewport, 60);
+    setTimeout(applyAutoViewport, 260);
     renderAll();
   }
 
@@ -1666,10 +1788,17 @@
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     } catch (_) {}
-    if (!opts.fromHistory && pushedHistory) {
-      pushedHistory = false;
-      try { history.back(); } catch (_) {}
-    } else if (opts.fromHistory) {
+    if (!opts.fromHistory) {
+      if (pushedHistory && history.state && history.state.lpDemoOpen) {
+        pushedHistory = false;
+        try { history.back(); } catch (_) {}
+      } else {
+        pushedHistory = false;
+        if (location.hash === "#demo-studio") {
+          try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+        }
+      }
+    } else {
       pushedHistory = false;
     }
   }
@@ -1977,7 +2106,8 @@
       el.className = "mpx-pad" +
         (padIdx === selectedPadIndex ? " selected" : "") +
         (pad.muted ? " muted" : "") +
-        (pad.type === "empty" ? " empty" : "");
+        (pad.type === "empty" ? " empty" : "") +
+        (isPadLooping(currentBank, padIdx) ? " looping" : "");
       el.dataset.idx = String(padIdx);
       el.style.setProperty("--pad-color", pad.color);
 
@@ -1988,7 +2118,7 @@
       cd.textContent = code;
       const meta = document.createElement("span");
       meta.className = "mpx-pad-meta";
-      meta.textContent = pitch16Mode ? `${padIdx - 7 >= 0 ? "+" : ""}${padIdx - 7}st` : (pad.muted ? "MUTE" : pad.note);
+      meta.textContent = pitch16Mode ? `${padIdx - 7 >= 0 ? "+" : ""}${padIdx - 7}st` : (pad.muted ? "MUTE" : (pad.loop || pad.playMode === "loop" ? "LOOP" : pad.note));
       top.append(cd, meta);
 
       const nm = document.createElement("div");
@@ -2023,6 +2153,7 @@
         }
         if (trkMuteMode || padMuteMode) {
           pad.muted = !pad.muted;
+          if (pad.muted) stopPadVoices(currentBank, padIdx, true);
           renderPadGrid();
           return;
         }
@@ -2039,14 +2170,34 @@
         }
         const extraSemis = pitch16Mode ? (padIdx - 7) : 0;
         const target = pitch16Mode ? 0 : padIdx;
-        triggerPad(currentBank, target, extraSemis, vel, true);
+        const targetPad = banks[currentBank][target];
+        const wantsLoop = latchMode || targetPad.loop || targetPad.playMode === "loop";
+        // Toggle behavior for LOOP / LATCH pads: 2nd tap stops continuous loop!
+        if (wantsLoop && isPadLooping(currentBank, target)) {
+          stopPadVoices(currentBank, target, false);
+          return;
+        }
+        triggerPad(currentBank, target, extraSemis, vel, true, latchMode);
       });
+
+      const releaseGate = () => {
+        const target = pitch16Mode ? 0 : padIdx;
+        const targetPad = banks[currentBank][target];
+        if (targetPad && targetPad.playMode === "gate" && !latchMode && !targetPad.loop) {
+          stopPadVoices(currentBank, target, false);
+        }
+      };
+      el.addEventListener("pointerup", releaseGate);
+      el.addEventListener("pointercancel", releaseGate);
+      el.addEventListener("pointerleave", (e) => { if (e.buttons === 1) releaseGate(); });
 
       el.addEventListener("pointerenter", (e) => {
         if (!slideEnabled || e.buttons !== 1 || selOnlyMode || padEditMode) return;
         selectedPadIndex = padIdx;
         updatePadSelectionIndicators();
-        triggerPad(currentBank, padIdx, pitch16Mode ? (padIdx - 7) : 0, 0.9, false);
+        const extraSemis = pitch16Mode ? (padIdx - 7) : 0;
+        const target = pitch16Mode ? 0 : padIdx;
+        triggerPad(currentBank, target, extraSemis, 0.9, false, latchMode);
       });
 
       grid.appendChild(el);
@@ -2074,6 +2225,28 @@
     if (ttl) ttl.textContent = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")} • ${pad.name}`;
     drawPcmWave($("mpxLdWaveCanvas"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd);
 
+    // Sync APK 2x2 quick grid inside Left Drawer (LOOP, CORTE, MONO/POLY, 0st)
+    const ldLoop = $("mpxLdLoopBtn");
+    if (ldLoop) {
+      const lp = pad.playMode === "loop" || !!pad.loop;
+      ldLoop.classList.toggle("on", lp);
+      ldLoop.textContent = lp ? "LOOP ON" : "LOOP";
+    }
+    const ldChoke = $("mpxLdChokeBtn");
+    if (ldChoke) {
+      ldChoke.classList.toggle("on", pad.choke > 0);
+      ldChoke.textContent = pad.choke > 0 ? `C:${pad.choke}` : "CORTE";
+    }
+    const ldMono = $("mpxLdMonoBtn");
+    if (ldMono) {
+      ldMono.classList.toggle("on", !!pad.monoRetrigger);
+      ldMono.textContent = pad.monoRetrigger ? "MONO" : "POLY";
+    }
+    const ldZero = $("mpxLdZeroPitchBtn");
+    if (ldZero) {
+      ldZero.classList.toggle("on", pad.pitch === 0 && pad.fine === 0);
+    }
+
     document.querySelectorAll("#mpxQLinkTabs button").forEach((b) => {
       b.classList.toggle("on", b.dataset.qmode === qlinkMode);
     });
@@ -2081,26 +2254,29 @@
     if (!grid) return;
     grid.innerHTML = "";
 
+    const fmtPan = (v) => Math.abs(v) < 0.05 ? "C" : (v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`);
+    const fmtCut = (v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`;
+
     const defs = qlinkMode === "PAD" ? [
-      { l: "LEVEL", v: `${Math.round(pad.volume * 100)}%`, min: 0, max: 1.4, step: 0.02, val: pad.volume, fn: (x) => { pad.volume = x; } },
-      { l: "TUNE",  v: `${pad.pitch}st`, min: -24, max: 24, step: 1, val: pad.pitch, fn: (x) => { pad.pitch = x; } },
-      { l: "CUT",   v: pad.fx.cut >= 1000 ? `${(pad.fx.cut / 1000).toFixed(1)}k` : `${Math.round(pad.fx.cut)}`, min: 120, max: 18000, step: 40, val: pad.fx.cut, fn: (x) => { pad.fx.cut = x; } },
-      { l: "PAN",   v: Math.abs(pad.pan) < 0.05 ? "C" : (pad.pan < 0 ? `L${Math.round(-pad.pan * 100)}` : `R${Math.round(pad.pan * 100)}`), min: -1, max: 1, step: 0.05, val: pad.pan, fn: (x) => { pad.pan = x; } }
+      { l: "LEVEL", fmt: () => `${Math.round(pad.volume * 100)}%`, min: 0, max: 1.4, step: 0.02, val: pad.volume, fn: (x) => { pad.volume = x; } },
+      { l: "TUNE",  fmt: () => `${pad.pitch}st`, min: -24, max: 24, step: 1, val: pad.pitch, fn: (x) => { pad.pitch = x; if (ldZero) ldZero.classList.toggle("on", pad.pitch === 0 && pad.fine === 0); } },
+      { l: "CUT",   fmt: () => fmtCut(pad.fx.cut), min: 120, max: 18000, step: 40, val: pad.fx.cut, fn: (x) => { pad.fx.cut = x; } },
+      { l: "PAN",   fmt: () => fmtPan(pad.pan), min: -1, max: 1, step: 0.05, val: pad.pan, fn: (x) => { pad.pan = x; } }
     ] : qlinkMode === "PROG" ? [
-      { l: "START", v: `${Math.round(pad.trimStart * 100)}%`, min: 0, max: 90, step: 1, val: pad.trimStart * 100, fn: (x) => { pad.trimStart = Math.min(pad.trimEnd - 0.02, x / 100); renderSampleEditor(); } },
-      { l: "END",   v: `${Math.round(pad.trimEnd * 100)}%`, min: 10, max: 100, step: 1, val: pad.trimEnd * 100, fn: (x) => { pad.trimEnd = Math.max(pad.trimStart + 0.02, x / 100); renderSampleEditor(); } },
-      { l: "DECAY", v: `${Math.round(pad.decayMs)}ms`, min: 60, max: 3000, step: 20, val: pad.decayMs, fn: (x) => { pad.decayMs = x; } },
-      { l: "DRIVE", v: `${Math.round(pad.fx.od * 100)}%`, min: 0, max: 1, step: 0.02, val: pad.fx.od, fn: (x) => { pad.fx.od = x; } }
+      { l: "START", fmt: () => `${Math.round(pad.trimStart * 100)}%`, min: 0, max: 90, step: 1, val: pad.trimStart * 100, fn: (x) => { pad.trimStart = Math.min(pad.trimEnd - 0.02, x / 100); drawPcmWave($("mpxLdWaveCanvas"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd); pushLiveLoopUpdate(currentBank, selectedPadIndex); } },
+      { l: "END",   fmt: () => `${Math.round(pad.trimEnd * 100)}%`, min: 10, max: 100, step: 1, val: pad.trimEnd * 100, fn: (x) => { pad.trimEnd = Math.max(pad.trimStart + 0.02, x / 100); drawPcmWave($("mpxLdWaveCanvas"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd); pushLiveLoopUpdate(currentBank, selectedPadIndex); } },
+      { l: "DECAY", fmt: () => `${Math.round(pad.decayMs)}ms`, min: 60, max: 3000, step: 20, val: pad.decayMs, fn: (x) => { pad.decayMs = x; } },
+      { l: "DRIVE", fmt: () => `${Math.round(pad.fx.od * 100)}%`, min: 0, max: 1, step: 0.02, val: pad.fx.od, fn: (x) => { pad.fx.od = x; } }
     ] : qlinkMode === "MIXER" ? [
-      { l: "DRUM",  v: `${Math.round(mixerChannels[0].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[0].gain, fn: (x) => { mixerChannels[0].gain = x; updateBusGains(); } },
-      { l: "808",   v: `${Math.round(mixerChannels[1].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[1].gain, fn: (x) => { mixerChannels[1].gain = x; updateBusGains(); } },
-      { l: "VOX",   v: `${Math.round(mixerChannels[4].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[4].gain, fn: (x) => { mixerChannels[4].gain = x; updateBusGains(); } },
-      { l: "MSTR",  v: `${Math.round(masterVol * 100)}%`, min: 0, max: 1.4, step: 0.02, val: masterVol, fn: (x) => { masterVol = x; if (masterGain) masterGain.gain.value = x; updateTransportUI(); } }
+      { l: "DRUM",  fmt: () => `${Math.round(mixerChannels[0].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[0].gain, fn: (x) => { mixerChannels[0].gain = x; updateBusGains(); } },
+      { l: "808",   fmt: () => `${Math.round(mixerChannels[1].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[1].gain, fn: (x) => { mixerChannels[1].gain = x; updateBusGains(); } },
+      { l: "VOX",   fmt: () => `${Math.round(mixerChannels[4].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[4].gain, fn: (x) => { mixerChannels[4].gain = x; updateBusGains(); } },
+      { l: "MSTR",  fmt: () => `${Math.round(masterVol * 100)}%`, min: 0, max: 1.4, step: 0.02, val: masterVol, fn: (x) => { masterVol = x; if (masterGain) masterGain.gain.value = x; updateTransportUI(); } }
     ] : [
-      { l: "LPF",   v: fxState.cutoff >= 1000 ? `${(fxState.cutoff / 1000).toFixed(1)}k` : `${Math.round(fxState.cutoff)}`, min: 120, max: 18000, step: 40, val: fxState.cutoff, fn: (x) => { fxState.cutoff = x; updateMasterFilterNodes(); } },
-      { l: "DELAY", v: `${Math.round(fxState.delayMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.delayMix, fn: (x) => { fxState.delayMix = x; if (delayWet) delayWet.gain.value = x; } },
-      { l: "VERB",  v: `${Math.round(fxState.reverbMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.reverbMix, fn: (x) => { fxState.reverbMix = x; if (reverbWet) reverbWet.gain.value = x; } },
-      { l: "CRUSH", v: `${Math.round(fxState.crush * 100)}%`, min: 0, max: 1, step: 0.02, val: fxState.crush, fn: (x) => { fxState.crush = x; if (masterCrush) masterCrush.curve = makeCrushCurve(x); } }
+      { l: "LPF",   fmt: () => fmtCut(fxState.cutoff), min: 120, max: 18000, step: 40, val: fxState.cutoff, fn: (x) => { fxState.cutoff = x; updateMasterFilterNodes(); } },
+      { l: "DELAY", fmt: () => `${Math.round(fxState.delayMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.delayMix, fn: (x) => { fxState.delayMix = x; if (delayWet) delayWet.gain.value = x; } },
+      { l: "VERB",  fmt: () => `${Math.round(fxState.reverbMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.reverbMix, fn: (x) => { fxState.reverbMix = x; if (reverbWet) reverbWet.gain.value = x; } },
+      { l: "CRUSH", fmt: () => `${Math.round(fxState.crush * 100)}%`, min: 0, max: 1, step: 0.02, val: fxState.crush, fn: (x) => { fxState.crush = x; if (masterCrush) masterCrush.curve = makeCrushCurve(x); } }
     ];
 
     defs.forEach((d) => {
@@ -2109,14 +2285,14 @@
       const top = document.createElement("div");
       top.className = "mpx-qlink-top";
       const s1 = document.createElement("span"); s1.textContent = d.l;
-      const s2 = document.createElement("strong"); s2.textContent = d.v;
+      const s2 = document.createElement("strong"); s2.textContent = d.fmt();
       top.append(s1, s2);
       const inp = document.createElement("input");
       inp.type = "range";
       inp.min = String(d.min); inp.max = String(d.max); inp.step = String(d.step); inp.value = String(d.val);
       inp.addEventListener("input", () => {
         d.fn(parseFloat(inp.value));
-        renderLeftDrawer();
+        s2.textContent = d.fmt();
       });
       cell.append(top, inp);
       grid.appendChild(cell);
@@ -2324,7 +2500,12 @@
     if ($("mpxSampleTitle")) $("mpxSampleTitle").textContent = code;
     if ($("mpxSampleNameTag")) $("mpxSampleNameTag").textContent = pad.name;
     if ($("mpxWaveZoomLbl")) $("mpxWaveZoomLbl").textContent = `${waveZoom}×`;
-    $("mpxSampleLoopToggle")?.classList.toggle("on", pad.playMode === "loop" || pad.loop);
+    const loopIsOn = pad.playMode === "loop" || !!pad.loop;
+    const lpBtn = $("mpxSampleLoopToggle");
+    if (lpBtn) {
+      lpBtn.classList.toggle("on", loopIsOn);
+      lpBtn.textContent = loopIsOn ? "LOOP: ON" : "LOOP";
+    }
     $("mpxSampleSnapBtn")?.classList.toggle("on", snapZeroCross);
     $("mpxSampleKeyLockBtn")?.classList.toggle("on", pad.keyLock);
     if ($("mpxSampleKeyLockBtn")) $("mpxSampleKeyLockBtn").textContent = pad.keyLock ? "KEY LOCK: ON" : "KEY LOCK: OFF";
@@ -2595,16 +2776,25 @@
       const cpu = $("mpxCpuBar"); if (cpu) cpu.style.width = `${Math.min(92, 12 + activeVoices.length * 6 + (isPlayingSeq ? 12 : 0))}%`;
       const ram = $("mpxRamBar"); if (ram) ram.style.width = `${Math.min(88, 22 + loadedLibrary.length * 4)}%`;
 
-      if (activeTab === "MIXER" && mixerSubTab === "CONSOLE" && mixerMode === "BUS") {
-        chNodes.forEach((cn, i) => {
-          const el = $(`mpxVu${i}`);
-          if (!el || !cn) return;
-          cn.analyser.getByteFrequencyData(cn.data);
-          let s = 0; for (let k = 0; k < cn.data.length; k++) s += cn.data[k];
-          el.style.height = `${Math.min(100, Math.round((s / cn.data.length) / 1.25))}%`;
-        });
-        const mEl = $("mpxVuMaster");
-        if (mEl) mEl.style.height = `${Math.round(masterLvl * 100)}%`;
+      if (activeTab === "MIXER" && mixerSubTab === "CONSOLE") {
+        if (mixerMode === "BUS") {
+          chNodes.forEach((cn, i) => {
+            const el = $(`mpxVu${i}`);
+            if (!el || !cn) return;
+            cn.analyser.getByteFrequencyData(cn.data);
+            let s = 0; for (let k = 0; k < cn.data.length; k++) s += cn.data[k];
+            el.style.height = `${Math.min(100, Math.round((s / cn.data.length) / 1.25))}%`;
+          });
+          const mEl = $("mpxVuMaster");
+          if (mEl) mEl.style.height = `${Math.round(masterLvl * 100)}%`;
+        } else {
+          for (let i = 0; i < 16; i++) {
+            const el = $(`mpxVuPad${i}`);
+            if (!el) continue;
+            const active = activeVoices.some((v) => !v._stopped && v.bank === currentBank && v.padIdx === i);
+            el.style.height = active ? `${Math.min(100, Math.max(28, Math.round(masterLvl * 115)))}%` : "0%";
+          }
+        }
       }
     }
     requestAnimationFrame(animateMeters);
@@ -2690,8 +2880,47 @@
   });
 
   // MAIN Toolbar Chips
+  const toggleSelectedPadLoop = (autoPlay = true) => {
+    const p = getPad();
+    const nextLoop = !(p.playMode === "loop" || p.loop);
+    p.loop = nextLoop;
+    p.playMode = nextLoop ? "loop" : "oneshot";
+    if (nextLoop) {
+      p.monoRetrigger = true;
+      if (p.choke === 0) p.choke = 5;
+    }
+    pushLiveLoopUpdate(currentBank, selectedPadIndex);
+    if (nextLoop && autoPlay && !isPadLooping(currentBank, selectedPadIndex)) {
+      triggerPad(currentBank, selectedPadIndex, 0, 1, true, true);
+    } else if (!nextLoop) {
+      stopPadVoices(currentBank, selectedPadIndex, false);
+    }
+    renderSampleEditor();
+    renderLeftDrawer();
+    renderPadGrid();
+    showToast(nextLoop ? `LOOP ATIVO: ${p.name}` : `LOOP DESATIVADO: ${p.name}`);
+  };
+
   $("mpxChipLeftDrawer")?.addEventListener("click", () => { leftDrawerOpen = !leftDrawerOpen; renderLeftDrawer(); });
   $("mpxLdEditSampleBtn")?.addEventListener("click", () => switchTab("SAMPLE"));
+  $("mpxLdLoopBtn")?.addEventListener("click", () => toggleSelectedPadLoop(true));
+  $("mpxLdChokeBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    p.choke = (p.choke + 1) % 6;
+    renderLeftDrawer(); renderSampleEditor();
+    showToast(p.choke > 0 ? `Grupo de corte: C:${p.choke}` : "Corte: OFF");
+  });
+  $("mpxLdMonoBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    p.monoRetrigger = !p.monoRetrigger;
+    renderLeftDrawer(); renderSampleEditor();
+    showToast(p.monoRetrigger ? "Modo: MONO" : "Modo: POLY");
+  });
+  $("mpxLdZeroPitchBtn")?.addEventListener("click", () => {
+    const p = getPad(); p.pitch = 0; p.fine = 0;
+    renderLeftDrawer(); renderSampleEditor();
+    showToast("Afinação resetada: 0 st");
+  });
   document.querySelectorAll("#mpxQLinkTabs button").forEach((b) => {
     b.addEventListener("click", () => { qlinkMode = b.dataset.qmode; renderLeftDrawer(); });
   });
@@ -2749,8 +2978,8 @@
   $("mpxChipLatch")?.addEventListener("click", (e) => {
     latchMode = !latchMode;
     e.currentTarget.classList.toggle("on", latchMode);
-    getPad().loop = latchMode;
-    getPad().playMode = latchMode ? "loop" : "oneshot";
+    e.currentTarget.textContent = latchMode ? "LATCH: ON" : "LATCH";
+    showToast(latchMode ? "LATCH ON: toque um pad para ligar/parar o loop!" : "LATCH OFF");
   });
 
   // Mini XYFX Pad inside Left Drawer
@@ -2874,16 +3103,41 @@
 
   $("mpxSamplePrevPad")?.addEventListener("click", () => { selectedPadIndex = (selectedPadIndex + 15) % 16; renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); });
   $("mpxSampleNextPad")?.addEventListener("click", () => { selectedPadIndex = (selectedPadIndex + 1) % 16; renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); });
-  $("mpxSamplePreviewBtn")?.addEventListener("click", () => triggerPad(currentBank, selectedPadIndex, 0, 1, true));
-  $("mpxSampleStopBtn")?.addEventListener("click", () => stopAllAudio(false));
-  $("mpxSampleLoopToggle")?.addEventListener("click", () => {
-    const p = getPad(); p.loop = !p.loop; p.playMode = p.loop ? "loop" : "oneshot"; renderSampleEditor();
+  $("mpxSamplePreviewBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    if ((p.loop || p.playMode === "loop") && isPadLooping(currentBank, selectedPadIndex)) {
+      stopPadVoices(currentBank, selectedPadIndex, false);
+    } else {
+      triggerPad(currentBank, selectedPadIndex, 0, 1, true);
+    }
   });
+  $("mpxSampleStopBtn")?.addEventListener("click", () => {
+    stopPadVoices(currentBank, selectedPadIndex, false);
+    stopAllAudio(false);
+  });
+  $("mpxSampleLoopToggle")?.addEventListener("click", () => toggleSelectedPadLoop(true));
   $("mpxSampleSnapBtn")?.addEventListener("click", () => { snapZeroCross = !snapZeroCross; renderSampleEditor(); });
   document.querySelectorAll("#mpxZoomBar [data-zoom]").forEach((b) => {
-    b.addEventListener("click", () => { waveZoom = Number(b.dataset.zoom) || 1; renderSampleEditor(); });
+    b.addEventListener("click", () => {
+      waveZoom = Number(b.dataset.zoom) || 1;
+      if (waveZoom <= 1) { wavePan = 0; if ($("mpxWavePan")) $("mpxWavePan").value = "0"; }
+      renderSampleEditor();
+    });
   });
   $("mpxWavePan")?.addEventListener("input", (e) => { wavePan = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  const waveMini = $("mpxWaveMinimap");
+  if (waveMini) {
+    const seekMini = (e) => {
+      if (waveZoom <= 1) return;
+      const r = waveMini.getBoundingClientRect();
+      const pct = clamp(((e.clientX - r.left) / Math.max(1, r.width)) * 100, 0, 100);
+      wavePan = pct;
+      if ($("mpxWavePan")) $("mpxWavePan").value = String(Math.round(pct));
+      renderSampleEditor();
+    };
+    waveMini.addEventListener("pointerdown", (e) => { waveMini.setPointerCapture(e.pointerId); seekMini(e); });
+    waveMini.addEventListener("pointermove", (e) => { if (e.buttons === 1) seekMini(e); });
+  }
   $("mpxSampleRenameBtn")?.addEventListener("click", () => {
     const nn = prompt("Novo nome do pad:", getPad().name);
     if (nn !== null && nn.trim()) { pushUndo(); getPad().name = nn.trim().slice(0, 14).toUpperCase(); renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); }
@@ -2945,7 +3199,20 @@
   });
   $("mpxSampleFadeIn")?.addEventListener("input", (e) => { getPad().fadeInMs = parseFloat(e.target.value) || 0; renderSampleEditor(); });
   $("mpxSampleFadeOut")?.addEventListener("input", (e) => { getPad().fadeOutMs = parseFloat(e.target.value) || 0; renderSampleEditor(); });
-  $("mpxSamplePlayMode")?.addEventListener("change", (e) => { const p = getPad(); p.playMode = e.target.value; p.loop = e.target.value === "loop"; renderSampleEditor(); });
+  $("mpxSamplePlayMode")?.addEventListener("change", (e) => {
+    const p = getPad();
+    p.playMode = e.target.value;
+    p.loop = e.target.value === "loop";
+    if (p.loop) {
+      p.monoRetrigger = true;
+      if (p.choke === 0) p.choke = 5;
+      pushLiveLoopUpdate(currentBank, selectedPadIndex);
+      triggerPad(currentBank, selectedPadIndex, 0, 1, true, true);
+    } else {
+      stopPadVoices(currentBank, selectedPadIndex, false);
+    }
+    renderSampleEditor(); renderLeftDrawer(); renderPadGrid();
+  });
   $("mpxSampleCropBtn")?.addEventListener("click", () => {
     const p = getPad();
     if (!p.pcm || p.pcm.length < 32) return;
@@ -3035,20 +3302,25 @@
     const p = getPad();
     if (!p.slices.length) return showToast("Crie fatias (SLICE 4/8/16) primeiro.");
     pushUndo();
+    const srcPcm = p.pcm.slice();
+    const srcSr = p.sampleRate;
+    const srcColor = p.color;
+    const srcBus = p.bus;
     const bounds = [0, ...p.slices, 1];
     for (let i = 0; i < bounds.length - 1 && i < 16; i++) {
-      const s = Math.floor(bounds[i] * p.pcm.length);
-      const e = Math.max(s + 32, Math.floor(bounds[i + 1] * p.pcm.length));
+      const s = Math.floor(bounds[i] * srcPcm.length);
+      const e = Math.max(s + 32, Math.floor(bounds[i + 1] * srcPcm.length));
       const dst = banks[currentBank][i];
       dst.name = `SLICE ${i + 1}`;
       dst.type = "sample";
-      dst.pcm = p.pcm.slice(s, e);
-      dst.sampleRate = p.sampleRate;
+      dst.bus = srcBus;
+      dst.pcm = srcPcm.slice(s, e);
+      dst.sampleRate = srcSr;
       dst.buffer = null;
-      dst.color = p.color;
+      dst.color = srcColor;
       dst.trimStart = 0; dst.trimEnd = 1; dst.slices = [];
     }
-    renderPadGrid(); renderLeftDrawer();
+    renderPadGrid(); renderLeftDrawer(); renderSampleEditor();
     showToast(`${bounds.length - 1} fatias enviadas para os pads!`);
   });
   $("mpxSliceClearBtn")?.addEventListener("click", () => { getPad().slices = []; renderSampleEditor(); });
@@ -3299,7 +3571,16 @@
     if (trackAudio.paused) trackAudio.play().catch(() => {}); else trackAudio.pause();
   });
   $("mpxTrackStopBtn")?.addEventListener("click", () => { trackAudio.pause(); trackAudio.currentTime = 0; });
-  $("mpxTrackLoopBtn")?.addEventListener("click", (e) => { trackAudio.loop = !trackAudio.loop; e.currentTarget.classList.toggle("on", trackAudio.loop); });
+  $("mpxTrackLoopBtn")?.addEventListener("click", (e) => {
+    trackAudio.loop = !trackAudio.loop;
+    e.currentTarget.classList.toggle("on", trackAudio.loop);
+    e.currentTarget.textContent = trackAudio.loop ? "LOOP: ON" : "LOOP";
+    if (trackAudio.loop && trackAudio.src && trackAudio.paused && trackAudio.ended) {
+      trackAudio.currentTime = 0;
+      trackAudio.play().catch(() => {});
+    }
+    showToast(trackAudio.loop ? "Loop da faixa ON" : "Loop da faixa OFF");
+  });
   $("mpxTrackVol")?.addEventListener("input", (e) => {
     const v = parseFloat(e.target.value);
     if (trackGainNode) trackGainNode.gain.value = v; else trackAudio.volume = Math.min(1, v);
@@ -3348,7 +3629,33 @@
       if (data.fxState) Object.assign(fxState, data.fxState);
       if (Array.isArray(data.patterns)) data.patterns.forEach((p, i) => { if (patterns[i]) patterns[i] = p; });
       if (Array.isArray(data.arrangerBars)) data.arrangerBars.forEach((r, i) => { if (arrangerBars[i]) arrangerBars[i] = r; });
+
+      // Sync live DSP nodes + UI sliders
       updateMasterFilterNodes();
+      if (masterGain) masterGain.gain.value = masterVol;
+      if (delayWet) delayWet.gain.value = fxState.delayMix;
+      if (delayFbL) delayFbL.gain.value = fxState.delayFb;
+      if (delayFbR) delayFbR.gain.value = fxState.delayFb;
+      if (reverbWet) reverbWet.gain.value = fxState.reverbMix;
+      if (masterCrush) masterCrush.curve = makeCrushCurve(fxState.crush);
+      if (masterDrive) masterDrive.curve = makeDriveCurve(fxState.drive);
+      if (masterLimiter) masterLimiter.curve = makeSoftLimiterCurve(fxState.ceiling);
+
+      const sv = (id, v) => { const e = $(id); if (e) e.value = String(v); };
+      const st = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+      sv("mpxSwingRange", swingPct); st("mpxSwingVal", `${swingPct}%`);
+      sv("mpxFxCut", fxState.cutoff); st("mpxFxCutVal", fxState.cutoff >= 1000 ? `${(fxState.cutoff / 1000).toFixed(1)} kHz` : `${Math.round(fxState.cutoff)} Hz`);
+      sv("mpxFxRes", fxState.reso); st("mpxFxResVal", `${Math.round(fxState.reso * 100)}%`);
+      sv("mpxFxSc", fxState.sidechain); st("mpxFxScVal", `${Math.round(fxState.sidechain * 100)}%`);
+      sv("mpxFxDel", fxState.delayMix); st("mpxFxDelVal", `${Math.round((fxState.delayMix / 0.85) * 100)}%`);
+      sv("mpxFxFb", fxState.delayFb); st("mpxFxFbVal", `${Math.round(fxState.delayFb * 100)}%`);
+      sv("mpxFxRev", fxState.reverbMix); st("mpxFxRevVal", `${Math.round((fxState.reverbMix / 0.85) * 100)}%`);
+      sv("mpxFxCrush", fxState.crush); st("mpxFxCrushVal", `${Math.round(fxState.crush * 100)}%`);
+      sv("mpxFxDrv", fxState.drive); st("mpxFxDrvVal", `${Math.round(fxState.drive * 100)}%`);
+      sv("mpxFxCeil", fxState.ceiling); st("mpxFxCeilVal", fxState.ceiling.toFixed(2));
+      $("mpxFilter24Btn")?.classList.toggle("on", !!fxState.filter24);
+      document.querySelectorAll("#mpxMasterFilterType [data-ftype]").forEach((x) => x.classList.toggle("on", x.dataset.ftype === fxState.filterType));
+
       renderAll();
       showToast("Sessão carregada!");
     } catch (_) {
@@ -3409,4 +3716,8 @@
   };
 
   renderAll();
+  // Auto-open Demo Web when accessed directly via #demo-studio
+  if (location.hash === "#demo-studio") {
+    setTimeout(openStudio, 80);
+  }
 })();

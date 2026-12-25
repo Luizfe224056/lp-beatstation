@@ -78,8 +78,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
-  <script src="./config.js?v=37"></script>
+  <link rel="stylesheet" href="./styles.css?v=38" />
+  <script src="./config.js?v=38"></script>
 </head>
 <body>
 
@@ -958,6 +958,12 @@
                 </div>
                 <canvas id="mpxLdWaveCanvas" class="mpx-ld-wave" width="220" height="44"></canvas>
               </div>
+              <div class="mpx-ld-quickgrid" id="mpxLdQuickGrid">
+                <button type="button" id="mpxLdLoopBtn" title="Ativar/parar Loop do pad">LOOP</button>
+                <button type="button" class="red" id="mpxLdChokeBtn" title="Grupo de corte (Choke)">CORTE</button>
+                <button type="button" class="cyan on" id="mpxLdMonoBtn" title="Mono ou Polifônico">MONO</button>
+                <button type="button" class="amber on" id="mpxLdZeroPitchBtn" title="Resetar afinação para 0 semitons">0st</button>
+              </div>
               <div class="mpx-qlink-tabs" id="mpxQLinkTabs">
                 <button type="button" class="on" data-qmode="PAD">PAD</button>
                 <button type="button" data-qmode="PROG">PROG</button>
@@ -1419,7 +1425,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=37"></script>
-  <script src="./web-demo.js?v=37"></script>
+  <script src="./app.js?v=38"></script>
+  <script src="./web-demo.js?v=38"></script>
 </body>
 </html>
