@@ -75,8 +75,11 @@
   }
   </script>
 
-  <link rel="stylesheet" href="./styles.css?v=36" />
-  <script src="./config.js?v=36"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=37" />
+  <script src="./config.js?v=37"></script>
 </head>
 <body>
 
@@ -836,97 +839,99 @@
   </div>
 
   <!-- ====================================================================== -->
-  <!-- 1:1 FULLSCREEN LANDSCAPE APK CLONE OVERLAY (#mpxOverlay)               -->
+  <!-- 1:1 FULLSCREEN LANDSCAPE APK CLONE OVERLAY (#mpxOverlay) v37           -->
+  <!-- Espelho real de: MainActivity + PadsPerformance + SequencerArranger +  -->
+  <!-- SampleChopper + MixerSynthFx + XyFxPerformance + FilesExport           -->
   <!-- ====================================================================== -->
   <div class="mpx-overlay" id="mpxOverlay" role="dialog" aria-modal="true" aria-label="LP Beatstation Studio Demo">
     <div class="mpx-chassis" id="mpxChassis">
 
-      <!-- TOP TRANSPORT BAR: SCROLLABLE CONTROLS + PINNED EXIT/ROTATE (NEVER HIDDEN) -->
+      <!-- TOP TRANSPORT BAR (COMPACT, ZERO OVERFLOW + PINNED EXIT/ROTATE) -->
       <header class="mpx-topbar">
         <div class="mpx-topbar-scroll">
           <div class="mpx-top-left">
-            <div class="mpx-logo-box"><span class="mpx-rec-dot" id="mpxTopRecDot"></span> LP <span class="mpx-logo-dim">BEATSTATION</span></div>
+            <div class="mpx-logo-box"><span class="mpx-rec-dot" id="mpxTopRecDot"></span> <b>LP</b> <span class="mpx-logo-dim">BEATSTATION</span></div>
             <div class="mpx-cpu-ram">
-              <div>CPU <span class="mpx-mini-meter"><i id="mpxCpuBar" style="width:14%"></i></span></div>
-              <div>RAM <span class="mpx-mini-meter"><i id="mpxRamBar" style="width:26%"></i></span></div>
+              <div>C<span class="mpx-mini-meter"><i id="mpxCpuBar" style="width:14%"></i></span></div>
+              <div>R<span class="mpx-mini-meter"><i id="mpxRamBar" style="width:26%"></i></span></div>
             </div>
             <div class="mpx-bpm-box">
               <button type="button" id="mpxBpmMinus" aria-label="Diminuir BPM">−</button>
-              <button type="button" class="mpx-bpm-read" id="mpxTapTempoBtn" title="Toque no ritmo para Tap Tempo">
-                <strong id="mpxBpmVal">130</strong><span>BPM TAP</span>
+              <button type="button" class="mpx-bpm-read" id="mpxTapTempoBtn" title="Tap Tempo">
+                <strong id="mpxBpmVal">130</strong><span>BPM</span>
               </button>
               <button type="button" id="mpxBpmPlus" aria-label="Aumentar BPM">+</button>
             </div>
           </div>
 
           <div class="mpx-transport">
-            <button type="button" class="mpx-tr-btn rec" id="mpxRecBtn" title="Gravar Mix ao vivo">● REC</button>
-            <button type="button" class="mpx-tr-btn" id="mpxOvdBtn" title="Overdub na gravação">● OVD</button>
-            <button type="button" class="mpx-tr-btn" id="mpxPlayBtn">▶ PLAY</button>
-            <button type="button" class="mpx-tr-btn" id="mpxStopBtn">■ STOP</button>
-            <button type="button" class="mpx-tr-btn stop-all" id="mpxStopAllBtn">■ STOP ALL</button>
-            <button type="button" class="mpx-tr-btn" id="mpxClkBtn">● CLK</button>
+            <button type="button" class="mpx-tr-btn rec" id="mpxRecBtn" title="Gravar ao vivo">● REC</button>
+            <button type="button" class="mpx-tr-btn" id="mpxOvdBtn" title="Overdub">● OVD</button>
+            <button type="button" class="mpx-tr-btn" id="mpxPlayBtn">▶</button>
+            <button type="button" class="mpx-tr-btn" id="mpxStopBtn">■</button>
+            <button type="button" class="mpx-tr-btn stop-all" id="mpxStopAllBtn">■ ALL</button>
+            <button type="button" class="mpx-tr-btn" id="mpxClkBtn">CLK</button>
           </div>
 
           <div class="mpx-top-right">
-            <button type="button" class="mpx-audio-box" id="mpxMasterQuickBtn" title="Ajustar volume master">
-              <span>AUDIO</span>
+            <button type="button" class="mpx-audio-box" id="mpxMasterQuickBtn" title="Volume Master">
               <span class="mpx-audio-leds" id="mpxAudioLeds">
-                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               </span>
               <strong id="mpxMasterPct">100%</strong>
             </button>
             <button type="button" class="mpx-top-chip" id="mpxUndoBtn" title="Desfazer">↩</button>
             <button type="button" class="mpx-top-chip" id="mpxRedoBtn" title="Refazer">↪</button>
             <button type="button" class="mpx-top-chip trial ready" id="mpxTrialBtn" title="Copiar ID">T1/3 • 15:00</button>
-            <button type="button" class="mpx-top-chip" id="mpxThemeBtn">🌙 NOITE</button>
-            <button type="button" class="mpx-top-chip cyan" id="mpxConfigBtn" title="Ajustes de tela e áudio">⚙</button>
+            <button type="button" class="mpx-top-chip" id="mpxThemeBtn" title="Alternar tema Dia/Noite">🌙</button>
+            <button type="button" class="mpx-top-chip cyan" id="mpxConfigBtn" title="Configurações">⚙</button>
           </div>
         </div>
 
-        <!-- PINNED RIGHT DOCK: ALWAYS VISIBLE ON EVERY PHONE/TABLET/PC -->
         <div class="mpx-topbar-pin">
-          <button type="button" class="mpx-top-chip cyan" id="mpxRotateBtn" title="Girar tela manualmente" aria-label="Girar tela">⟳</button>
+          <button type="button" class="mpx-top-chip cyan" id="mpxRotateBtn" title="Girar tela" aria-label="Girar tela">⟳</button>
           <button type="button" class="mpx-top-chip exit-pin" id="mpxExitBtn" aria-label="Fechar Demo Web e voltar ao site">✕ SAIR</button>
         </div>
       </header>
 
-      <!-- THIN AMBER NOTICE BAR (TIMER ONLY STARTS WHEN VISITOR CLICKS TO TEST) -->
+      <!-- THIN AMBER NOTICE BAR (LAZY START) -->
       <div class="mpx-notice-bar" id="mpxNoticeBar">
-        <span id="mpxNoticeText">PRONTO PARA TESTAR — O TEMPO SÓ COMEÇA QUANDO VOCÊ CLICAR EM INICIAR OU TOCAR NOS PADS!</span>
+        <span id="mpxNoticeText">PRONTO PARA TESTAR — O TEMPO SÓ INICIA AO CLICAR EM INICIAR OU TOCAR NOS PADS!</span>
         <div class="mpx-notice-actions">
-          <button type="button" class="mpx-notice-btn start" id="mpxNoticeStartBtn">▶ INICIAR TESTE (15m)</button>
-          <button type="button" class="mpx-notice-btn" id="mpxNoticeCopyBtn">COPIAR ID</button>
+          <button type="button" class="mpx-notice-btn start" id="mpxNoticeStartBtn">▶ INICIAR (15m)</button>
+          <button type="button" class="mpx-notice-btn" id="mpxNoticeCopyBtn">ID</button>
           <button type="button" class="mpx-notice-x" id="mpxNoticeCloseBtn" aria-label="Fechar aviso">×</button>
         </div>
       </div>
 
-      <!-- 6 MAIN TABS (EXACT MATCH TO REAL APK) -->
+      <!-- 6 MAIN TABS (EXACT APK ORDER: MAIN / GRID / SAMPLE / MIXER / PERFORM / FILES) -->
       <nav class="mpx-tabs" aria-label="Abas do estúdio">
         <button type="button" class="mpx-tab-btn active" data-tab="MAIN">MAIN</button>
         <button type="button" class="mpx-tab-btn" data-tab="GRID">GRID</button>
         <button type="button" class="mpx-tab-btn" data-tab="SAMPLE">SAMPLE</button>
         <button type="button" class="mpx-tab-btn" data-tab="MIXER">MIXER</button>
-        <button type="button" class="mpx-tab-btn" data-tab="FILES">FILES</button>
         <button type="button" class="mpx-tab-btn" data-tab="PERFORM">PERFORM</button>
+        <button type="button" class="mpx-tab-btn" data-tab="FILES">FILES</button>
       </nav>
 
       <!-- VIEWS AREA -->
       <div class="mpx-workspace">
 
-        <!-- VIEW 1: MAIN (BANKS + CHIPS + 3 TOUCH STRIPS + PAD GRID + DRAWER) -->
+        <!-- ============================================================== -->
+        <!-- VIEW 1: MAIN (PadsPerformanceScreen.kt 1:1)                    -->
+        <!-- ============================================================== -->
         <section class="mpx-view active" data-view="MAIN">
           <div class="mpx-bank-toolbar">
             <div class="mpx-bank-row" id="mpxBankRow"></div>
             <div class="mpx-chips-row">
-              <button type="button" class="mpx-chip amber" id="mpxChipEdit">⇄ PAD EDIT</button>
+              <button type="button" class="mpx-chip cyan on" id="mpxChipLeftDrawer" title="Gaveta esquerda (Q-Links)">◧ Q-LINK</button>
+              <button type="button" class="mpx-chip amber" id="mpxChipEdit">⇄ EDIT</button>
               <button type="button" class="mpx-chip cyan" id="mpxChipFolders">📂 PASTAS</button>
               <button type="button" class="mpx-chip red" id="mpxChipStop">■ CALAR</button>
-              <button type="button" class="mpx-chip red-outline" id="mpxChipClear">🗑 LIMPAR PADS</button>
+              <button type="button" class="mpx-chip red-outline" id="mpxChipClear">🗑 LIMPAR</button>
               <button type="button" class="mpx-chip violet" id="mpxChipColors">🎨 CORES</button>
               <button type="button" class="mpx-chip cyan on" id="mpxChipLeds">▮▮ LEDS</button>
-              <button type="button" class="mpx-chip" id="mpxChipTheme">🌙 NOITE</button>
-              <button type="button" class="mpx-chip active-static" id="mpxChipLayout" title="Alternar layout de pads">PAD: 4×4 MAX</button>
+              <button type="button" class="mpx-chip active-static" id="mpxChipLayout">4×4 MAX</button>
               <button type="button" class="mpx-chip" id="mpxChipSel">SEL</button>
               <button type="button" class="mpx-chip" id="mpxChip3d">3D:OFF</button>
               <button type="button" class="mpx-chip" id="mpxChipSlide">DESLIZE</button>
@@ -938,83 +943,125 @@
             </div>
           </div>
 
-          <!-- CONTEXTUAL PAD EDIT / MODE BAR -->
           <div class="mpx-mode-banner" id="mpxModeBanner">
             <span id="mpxModeText">MODO EDIÇÃO</span>
             <div class="mpx-mode-actions" id="mpxModeActions"></div>
           </div>
 
           <div class="mpx-main-body">
-            <!-- 3 VERTICAL TOUCH STRIPS -->
-            <div class="mpx-strips">
-              <div class="mpx-strip orange" id="mpxStripRpt">
-                <span class="mpx-strip-top">RPT</span>
-                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbRpt"></i></div>
-                <span class="mpx-strip-bot" id="mpxStripRptLbl">1/16</span>
+            <!-- LEFT COLLAPSIBLE DRAWER (Mini Waveform + 4 Q-Links + Mini XYFX) -->
+            <aside class="mpx-left-drawer" id="mpxLeftDrawer">
+              <div class="mpx-ld-padbox">
+                <div class="mpx-ld-head">
+                  <strong id="mpxLdPadTitle">A01 • KICK</strong>
+                  <button type="button" class="mpx-ld-open-sample" id="mpxLdEditSampleBtn" title="Abrir no Sample">SAMPLE</button>
+                </div>
+                <canvas id="mpxLdWaveCanvas" class="mpx-ld-wave" width="220" height="44"></canvas>
               </div>
-              <div class="mpx-strip cyan" id="mpxStripPitch">
-                <span class="mpx-strip-top" id="mpxStripPadLabel">[A01]</span>
-                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbPitch"></i></div>
-                <span class="mpx-strip-bot" id="mpxStripPitchLbl">0 st</span>
+              <div class="mpx-qlink-tabs" id="mpxQLinkTabs">
+                <button type="button" class="on" data-qmode="PAD">PAD</button>
+                <button type="button" data-qmode="PROG">PROG</button>
+                <button type="button" data-qmode="MIXER">MIX</button>
+                <button type="button" data-qmode="AIR">AIR</button>
               </div>
-              <div class="mpx-strip magenta" id="mpxStripXy">
-                <span class="mpx-strip-top">XYFX</span>
-                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxThumbXy"></i></div>
-                <span class="mpx-strip-bot">FILTRO</span>
+              <div class="mpx-qlinks-grid" id="mpxQLinksGrid"></div>
+              <div class="mpx-mini-xy" id="mpxMiniXy">
+                <div class="mpx-mini-xy-head"><span>XYFX PRO</span><strong id="mpxMiniXyVal">LPF</strong></div>
+                <div class="mpx-mini-xy-pad" id="mpxMiniXyPad"><i id="mpxMiniXyDot"></i></div>
+              </div>
+            </aside>
+
+            <!-- UNIFIED SINGLE VERTICAL TOUCH STRIP (NOTE RPT / PITCH / XYFX) -->
+            <div class="mpx-strip-dock">
+              <div class="mpx-strip-modes" id="mpxStripModes">
+                <button type="button" class="on" data-strip="RPT">RPT</button>
+                <button type="button" data-strip="PITCH">PTC</button>
+                <button type="button" data-strip="XYFX">XY</button>
+              </div>
+              <div class="mpx-strip-single orange" id="mpxUnifiedStrip">
+                <span class="mpx-strip-top" id="mpxStripTopLbl">1/16</span>
+                <div class="mpx-strip-rail"><i class="mpx-strip-thumb" id="mpxStripThumb"></i></div>
+                <span class="mpx-strip-bot" id="mpxStripBotLbl">NOTE RPT</span>
               </div>
             </div>
 
             <!-- 4x4 / 8x2 MPC PAD GRID (A13..A16 TOP, A01..A04 BOTTOM) -->
             <div class="mpx-pad-grid layout-4x4max" id="mpxPadGrid"></div>
 
-            <!-- COLLAPSIBLE RIGHT DRAWER HANDLE + PANEL -->
+            <!-- COLLAPSIBLE RIGHT DRAWER (MainQuickBrowserPanel.kt) -->
             <button type="button" class="mpx-drawer-handle" id="mpxDrawerHandle" aria-label="Abrir pastas e samples">
               <span>📂</span><span>‹</span>
             </button>
 
             <aside class="mpx-right-drawer" id="mpxRightDrawer">
               <div class="mpx-drawer-head">
-                <strong id="mpxDrawerPadTitle">[A01] BATTLE KICK</strong>
+                <strong id="mpxDrawerPadTitle">[A01] KICK PUNCH</strong>
                 <button type="button" id="mpxDrawerClose" aria-label="Fechar gaveta">×</button>
               </div>
               <input type="file" id="mpxSampleImportInput" accept="audio/*" multiple hidden />
               <div style="display:flex;gap:4px;">
                 <button type="button" class="mpx-drawer-import" id="mpxDrawerImportBtn" style="flex:1;">+ Áudios do Celular</button>
-                <button type="button" class="mpx-chip cyan" id="mpxDrawerEditSampleBtn" title="Abrir editor de onda">EDITAR</button>
+                <button type="button" class="mpx-chip cyan" id="mpxDrawerEditSampleBtn">EDITAR</button>
               </div>
               <div class="mpx-library-list" id="mpxLibraryList"></div>
             </aside>
           </div>
         </section>
 
-        <!-- VIEW 2: GRID (16-STEP SEQUENCER + 4 PATTERNS + SWING + PRESETS) -->
+        <!-- ============================================================== -->
+        <!-- VIEW 2: GRID (SequencerArrangerScreen.kt 1:1)                  -->
+        <!-- ============================================================== -->
         <section class="mpx-view" data-view="GRID">
           <div class="mpx-sub-toolbar">
             <div class="mpx-inline-group">
-              <strong>SEQUENCIADOR 16 PASSOS</strong>
-              <div class="mpx-pattern-bar" id="mpxPatternBar"></div>
+              <button type="button" class="mpx-chip cyan on" data-gtool="DRAW">DRAW</button>
+              <button type="button" class="mpx-chip" data-gtool="ERASE">ERASE</button>
+              <button type="button" class="mpx-chip" data-gtool="SELECT">SELECT</button>
+              <button type="button" class="mpx-chip lime" id="mpxArrangerToggleBtn">ARRANGER (8B)</button>
+              <button type="button" class="mpx-chip on" id="mpxLanePage0">PADS 1–8</button>
+              <button type="button" class="mpx-chip" id="mpxLanePage1">PADS 9–16</button>
+              <button type="button" class="mpx-chip" id="mpxQuantizeBtn">Q: 1/16</button>
             </div>
             <div class="mpx-inline-group">
-              <label class="mpx-mini-slider">SWING <strong id="mpxSwingVal">0%</strong>
-                <input type="range" id="mpxSwingRange" min="0" max="60" step="2" value="0" />
+              <label class="mpx-mini-slider">SWING <strong id="mpxSwingVal">54%</strong>
+                <input type="range" id="mpxSwingRange" min="50" max="75" step="1" value="54" />
               </label>
               <button type="button" class="mpx-chip amber" data-preset="funk">FUNK</button>
               <button type="button" class="mpx-chip violet" data-preset="trap">TRAP</button>
               <button type="button" class="mpx-chip cyan" data-preset="house">HOUSE</button>
               <button type="button" class="mpx-chip" data-preset="random">🎲</button>
               <button type="button" class="mpx-chip cyan on" id="mpxSeqPlayBtn">▶ PLAY</button>
-              <button type="button" class="mpx-chip red-outline" id="mpxSeqClearBtn">LIMPAR</button>
+              <button type="button" class="mpx-chip red-outline" id="mpxSeqClearBtn">CLEAR</button>
             </div>
           </div>
-          <div class="mpx-seq-grid" id="mpxSeqGrid"></div>
+          <div class="mpx-grid-body">
+            <div class="mpx-seq-matrix" id="mpxSeqGrid"></div>
+            <div class="mpx-velocity-lane" id="mpxVelocityLane">
+              <span class="mpx-vel-label" id="mpxVelPadLabel">VEL • A01</span>
+              <div class="mpx-vel-bars" id="mpxVelBars"></div>
+            </div>
+            <div class="mpx-arranger-matrix" id="mpxArrangerGrid" style="display:none;"></div>
+          </div>
         </section>
 
-        <!-- VIEW 3: SAMPLE (WAVEFORM CHOPPER ZOOM 64x + REVERSE + NORMALIZE + EDIT) -->
+        <!-- ============================================================== -->
+        <!-- VIEW 3: SAMPLE (SampleChopperScreen.kt 1:1 — 5 SUB-TABS)       -->
+        <!-- ============================================================== -->
         <section class="mpx-view" data-view="SAMPLE">
           <div class="mpx-sub-toolbar">
             <div class="mpx-inline-group">
-              <strong id="mpxSampleTitle">A01 • BATTLE KICK</strong>
-              <button type="button" class="mpx-chip" id="mpxSampleRenameBtn">✎ RENOMEAR</button>
+              <div class="mpx-pad-stepper">
+                <button type="button" id="mpxSamplePrevPad" aria-label="Pad anterior">‹</button>
+                <strong id="mpxSampleTitle">A01</strong>
+                <button type="button" id="mpxSampleNextPad" aria-label="Próximo pad">›</button>
+              </div>
+              <span id="mpxSampleNameTag" class="mpx-mono-cyan" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">KICK PUNCH</span>
+              <button type="button" class="mpx-chip cyan" id="mpxSamplePreviewBtn">▶ PLAY</button>
+              <button type="button" class="mpx-chip red" id="mpxSampleStopBtn">■</button>
+              <button type="button" class="mpx-chip" id="mpxSampleLoopToggle">LOOP</button>
+              <button type="button" class="mpx-chip" id="mpxSampleSnapBtn">SNAP</button>
+            </div>
+            <div class="mpx-inline-group">
               <div class="mpx-zoom-bar" id="mpxZoomBar">
                 <button type="button" class="mpx-chip on" data-zoom="1">1×</button>
                 <button type="button" class="mpx-chip" data-zoom="4">4×</button>
@@ -1022,159 +1069,301 @@
                 <button type="button" class="mpx-chip" data-zoom="32">32×</button>
                 <button type="button" class="mpx-chip" data-zoom="64">64×</button>
               </div>
-            </div>
-            <div class="mpx-inline-group">
-              <button type="button" class="mpx-chip cyan" id="mpxSamplePreviewBtn">▶ PREVIEW</button>
-              <button type="button" class="mpx-chip amber" id="mpxSampleReverseBtn">⇄ REVERSE</button>
-              <button type="button" class="mpx-chip violet" id="mpxSampleNormBtn">▮ NORM</button>
               <input type="file" id="mpxReplaceOneInput" accept="audio/*" hidden />
+              <button type="button" class="mpx-chip amber" id="mpxSampleRenameBtn">✎</button>
               <button type="button" class="mpx-chip cyan" id="mpxSampleReplaceBtn">📂 TROCAR</button>
             </div>
           </div>
-          <div class="mpx-wave-wrap">
-            <canvas id="mpxWaveCanvas" class="mpx-wave-canvas" width="960" height="220"></canvas>
-            <div class="mpx-wave-hint">Arraste a barra verde (START) ou laranja (END) direto na onda sonora</div>
+
+          <!-- MINIMAP + HIGH-RES PEAK/RMS WAVEFORM -->
+          <div class="mpx-sample-wave-area">
+            <canvas id="mpxWaveMinimap" class="mpx-wave-minimap" width="960" height="22"></canvas>
+            <div class="mpx-wave-wrap">
+              <canvas id="mpxWaveCanvas" class="mpx-wave-canvas" width="960" height="170"></canvas>
+              <div class="mpx-wave-hint" id="mpxWaveTimeReadout">START: 0.000s • END: 0.420s • Arraste verde (START) / laranja (END)</div>
+            </div>
+            <div class="mpx-wave-pan-row">
+              <span>PANORAMA</span>
+              <input type="range" id="mpxWavePan" min="0" max="100" value="0" />
+              <strong id="mpxWaveZoomLbl">1×</strong>
+            </div>
           </div>
-          <div class="mpx-wave-pan-row" id="mpxWavePanRow">
-            <span>PANORÂMICA</span>
-            <input type="range" id="mpxWavePan" min="0" max="100" value="0" />
-            <strong id="mpxWaveZoomLbl">ZOOM 1×</strong>
+
+          <!-- 5 EXACT APK SAMPLE SUB-TABS (NO VERTICAL CLIPPING!) -->
+          <div class="mpx-subtabs" id="mpxSampleSubtabs">
+            <button type="button" class="on" data-stab="CUT">CUT / LOOP</button>
+            <button type="button" data-stab="PITCH">BPM / PITCH</button>
+            <button type="button" data-stab="FX">FX RACK</button>
+            <button type="button" data-stab="GAIN">GAIN / PAN</button>
+            <button type="button" data-stab="STEMS">STEMS / SLICE</button>
           </div>
-          <div class="mpx-sample-controls">
-            <label>Volume <strong id="mpxSampleVolVal">92%</strong><input type="range" id="mpxSampleVol" min="0" max="1.4" step="0.02" value="0.92" /></label>
-            <label>Pitch <strong id="mpxSamplePitchVal">0 st</strong><input type="range" id="mpxSamplePitch" min="-12" max="12" step="1" value="0" /></label>
-            <label>Pan <strong id="mpxSamplePanVal">C</strong><input type="range" id="mpxSamplePan" min="-1" max="1" step="0.05" value="0" /></label>
-            <label>Início <strong id="mpxSampleStartVal">0%</strong><input type="range" id="mpxSampleStart" min="0" max="95" step="0.5" value="0" /></label>
-            <label>Fim <strong id="mpxSampleEndVal">100%</strong><input type="range" id="mpxSampleEnd" min="5" max="100" step="0.5" value="100" /></label>
-            <label>Modo
-              <select id="mpxSamplePlayMode">
-                <option value="oneshot">ONE-SHOT</option>
-                <option value="gate">GATE</option>
-                <option value="loop">LOOP</option>
-              </select>
-            </label>
-            <label>Choke (Grupo)
-              <select id="mpxSampleChoke">
-                <option value="0">OFF</option>
-                <option value="1">G1 (808)</option>
-                <option value="2">G2 (BEAT)</option>
-                <option value="3">G3 (HAT)</option>
-              </select>
-            </label>
-            <label>Cor do Pad
-              <input type="color" id="mpxSampleColor" value="#FF1744" />
-            </label>
+
+          <div class="mpx-sample-panels">
+            <!-- Sub-tab 1: CUT / LOOP -->
+            <div class="mpx-spanel active" data-spanel="CUT">
+              <div class="mpx-ctrl-grid">
+                <label>Início <strong id="mpxSampleStartVal">0%</strong><input type="range" id="mpxSampleStart" min="0" max="95" step="0.2" value="0" /></label>
+                <label>Fim <strong id="mpxSampleEndVal">100%</strong><input type="range" id="mpxSampleEnd" min="5" max="100" step="0.2" value="100" /></label>
+                <label>Fade In <strong id="mpxSampleFadeInVal">0ms</strong><input type="range" id="mpxSampleFadeIn" min="0" max="400" step="5" value="0" /></label>
+                <label>Fade Out <strong id="mpxSampleFadeOutVal">0ms</strong><input type="range" id="mpxSampleFadeOut" min="0" max="400" step="5" value="0" /></label>
+              </div>
+              <div class="mpx-action-strip">
+                <button type="button" class="mpx-chip cyan" id="mpxSampleCropBtn">✂ CROP</button>
+                <button type="button" class="mpx-chip" id="mpxSampleTrimBtn">AUTO-TRIM</button>
+                <button type="button" class="mpx-chip amber" id="mpxSampleReverseBtn">⇄ REVERSE</button>
+                <button type="button" class="mpx-chip violet" id="mpxSampleNormBtn">▮ NORM 0.86</button>
+                <label class="mpx-inline-select">MODO
+                  <select id="mpxSamplePlayMode">
+                    <option value="oneshot">ONE-SHOT</option>
+                    <option value="gate">GATE</option>
+                    <option value="loop">LOOP</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- Sub-tab 2: BPM / PITCH -->
+            <div class="mpx-spanel" data-spanel="PITCH">
+              <div class="mpx-ctrl-grid">
+                <label>Pitch <strong id="mpxSamplePitchVal">0 st</strong><input type="range" id="mpxSamplePitch" min="-24" max="24" step="1" value="0" /></label>
+                <label>Fine <strong id="mpxSampleFineVal">0 ct</strong><input type="range" id="mpxSampleFine" min="-50" max="50" step="1" value="0" /></label>
+                <label>BPM Orig <strong id="mpxSampleOrigBpmVal">130</strong><input type="range" id="mpxSampleOrigBpm" min="60" max="200" step="1" value="130" /></label>
+                <label>Stretch <strong id="mpxSampleStretchVal">100%</strong><input type="range" id="mpxSampleStretch" min="50" max="200" step="1" value="100" /></label>
+              </div>
+              <div class="mpx-action-strip">
+                <button type="button" class="mpx-chip cyan on" id="mpxSampleKeyLockBtn">KEY LOCK: ON</button>
+                <button type="button" class="mpx-chip" id="mpxSampleResetPitchBtn">RESET 0 st</button>
+              </div>
+            </div>
+
+            <!-- Sub-tab 3: FX RACK (PER-PAD ISOLATED DSP) -->
+            <div class="mpx-spanel" data-spanel="FX">
+              <div class="mpx-ctrl-grid cols-5">
+                <label>Drive <strong id="mpxPadOdVal">0%</strong><input type="range" id="mpxPadOd" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Delay <strong id="mpxPadDelVal">0%</strong><input type="range" id="mpxPadDel" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Del FB <strong id="mpxPadDelFbVal">35%</strong><input type="range" id="mpxPadDelFb" min="0" max="0.85" step="0.02" value="0.35" /></label>
+                <label>Echo <strong id="mpxPadEchoVal">0%</strong><input type="range" id="mpxPadEcho" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Reverb <strong id="mpxPadRevVal">0%</strong><input type="range" id="mpxPadRev" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Chorus <strong id="mpxPadChoVal">0%</strong><input type="range" id="mpxPadCho" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Comp <strong id="mpxPadCmpVal">0%</strong><input type="range" id="mpxPadCmp" min="0" max="1" step="0.02" value="0" /></label>
+                <label>Cutoff <strong id="mpxPadCutVal">18k</strong><input type="range" id="mpxPadCut" min="80" max="18000" step="40" value="18000" /></label>
+                <label>Reso <strong id="mpxPadResVal">20%</strong><input type="range" id="mpxPadRes" min="0" max="0.95" step="0.02" value="0.2" /></label>
+                <div style="display:flex;align-items:flex-end;gap:4px;">
+                  <button type="button" class="mpx-chip red-outline" id="mpxPadResetFxBtn" style="width:100%;">RESET FX</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-tab 4: GAIN / PAN -->
+            <div class="mpx-spanel" data-spanel="GAIN">
+              <div class="mpx-ctrl-grid">
+                <label>Level <strong id="mpxSampleVolVal">100%</strong><input type="range" id="mpxSampleVol" min="0" max="1.4" step="0.02" value="1.0" /></label>
+                <label>Gain dB <strong id="mpxSampleGainDbVal">0 dB</strong><input type="range" id="mpxSampleGainDb" min="-18" max="12" step="0.5" value="0" /></label>
+                <label>Pan <strong id="mpxSamplePanVal">C</strong><input type="range" id="mpxSamplePan" min="-1" max="1" step="0.05" value="0" /></label>
+                <label>Decay <strong id="mpxSampleDecayVal">1200ms</strong><input type="range" id="mpxSampleDecay" min="40" max="4000" step="20" value="1200" /></label>
+              </div>
+              <div class="mpx-action-strip">
+                <label class="mpx-inline-select">CHOKE
+                  <select id="mpxSampleChoke">
+                    <option value="0">OFF</option>
+                    <option value="1">G1 (HAT)</option>
+                    <option value="2">G2 (808)</option>
+                    <option value="3">G3 (VOX)</option>
+                    <option value="4">G4 (CHORD)</option>
+                  </select>
+                </label>
+                <label class="mpx-inline-select">COR
+                  <input type="color" id="mpxSampleColor" value="#E53935" />
+                </label>
+                <button type="button" class="mpx-chip cyan on" id="mpxSampleMonoBtn">MONO RETRIG: ON</button>
+              </div>
+            </div>
+
+            <!-- Sub-tab 5: STEMS / SLICE -->
+            <div class="mpx-spanel" data-spanel="STEMS">
+              <div class="mpx-stems-row">
+                <button type="button" class="mpx-stem-btn magenta" data-stem="VOCALS">🎤 VOCALS</button>
+                <button type="button" class="mpx-stem-btn red" data-stem="DRUMS">🥁 DRUMS</button>
+                <button type="button" class="mpx-stem-btn cyan" data-stem="BASS">🔊 BASS</button>
+                <button type="button" class="mpx-stem-btn lime" data-stem="OTHER">🎹 OTHER</button>
+              </div>
+              <div class="mpx-action-strip">
+                <button type="button" class="mpx-chip amber" data-slice="4">SLICE 4</button>
+                <button type="button" class="mpx-chip amber" data-slice="8">SLICE 8</button>
+                <button type="button" class="mpx-chip amber" data-slice="16">SLICE 16</button>
+                <button type="button" class="mpx-chip cyan" id="mpxSliceToPadsBtn">→ CONVERTER P/ PADS</button>
+                <button type="button" class="mpx-chip red-outline" id="mpxSliceClearBtn">LIMPAR</button>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- VIEW 4: MIXER + AIR FX MASTER CHAIN + 808 BASS SYNTH -->
+        <!-- ============================================================== -->
+        <!-- VIEW 4: MIXER (MixerSynthFxScreen.kt 1:1 — 3 SUB-TABS)         -->
+        <!-- ============================================================== -->
         <section class="mpx-view" data-view="MIXER">
-          <div class="mpx-sub-toolbar">
-            <strong>MIXER 4 CANAIS + AIR FX + SINTETIZADOR 808</strong>
-            <span class="mpx-mono-cyan">Tempo Real • Web Audio DSP</span>
+          <div class="mpx-subtabs top" id="mpxMixerSubtabs">
+            <button type="button" class="on" data-mtab="CONSOLE">CHANNEL &amp; PAD MIX</button>
+            <button type="button" data-mtab="SYNTH">VINTAGE &amp; 808 SYNTH</button>
+            <button type="button" data-mtab="MASTER">AIR FX &amp; MASTER</button>
           </div>
-          <div class="mpx-mixer-scroll">
-            <div class="mpx-mixer-grid" id="mpxMixerGrid"></div>
-            <div class="mpx-rack-grid">
+
+          <!-- Sub-tab 0: 8 VERTICAL HARDWARE MIXER STRIPS -->
+          <div class="mpx-mpanel active" data-mpanel="CONSOLE">
+            <div class="mpx-console-bar">
+              <button type="button" class="mpx-chip cyan on" id="mpxMixModeBusBtn">BUS (8 CANAIS)</button>
+              <button type="button" class="mpx-chip" id="mpxMixModePadBtn">PAD MIX (16 PADS)</button>
+              <span class="mpx-mono-cyan" style="margin-left:auto;">48 kHz • UNITY 0 dB</span>
+            </div>
+            <div class="mpx-vertical-mixer" id="mpxMixerGrid"></div>
+          </div>
+
+          <!-- Sub-tab 1: VINTAGE UNITS + 808 SYNTH RACK + PIANO KEYBOARD -->
+          <div class="mpx-mpanel" data-mpanel="SYNTH">
+            <div class="mpx-vintage-row" id="mpxVintageRow">
+              <button type="button" class="mpx-vintage-card on" data-vintage="MPC_XL_CLEAN"><strong>STUDIO HD</strong><span>32-bit Float Clean</span></button>
+              <button type="button" class="mpx-vintage-card" data-vintage="MPC60"><strong>VINTAGE 60</strong><span>12-bit Crunch</span></button>
+              <button type="button" class="mpx-vintage-card" data-vintage="MPC3000"><strong>WARM 3000</strong><span>Warm Analog Punch</span></button>
+              <button type="button" class="mpx-vintage-card" data-vintage="SP1200"><strong>GRIT 1200</strong><span>26kHz Grit &amp; Ring</span></button>
+            </div>
+            <div class="mpx-synth-bar">
+              <div class="mpx-inline-group" id="mpxSynthModeRow">
+                <button type="button" class="mpx-chip cyan on" data-smode="SUB_808">808 SUB</button>
+                <button type="button" class="mpx-chip" data-smode="MANDELAO_BASS">MANDELÃO</button>
+                <button type="button" class="mpx-chip" data-smode="ACID_LEAD">LEAD</button>
+                <button type="button" class="mpx-chip" data-smode="POLY_CHORD">CHORD</button>
+              </div>
+              <div class="mpx-inline-group">
+                <button type="button" class="mpx-chip" id="mpx808OctDown">−</button>
+                <span id="mpx808OctLbl" class="mpx-mono-cyan">C2</span>
+                <button type="button" class="mpx-chip" id="mpx808OctUp">+</button>
+                <button type="button" class="mpx-chip amber" id="mpx808SubBtn">SUB OCT</button>
+              </div>
+            </div>
+            <div class="mpx-ctrl-grid cols-5 compact">
+              <label>Glide <strong id="mpx808GlideVal">45ms</strong><input type="range" id="mpx808Glide" min="1" max="200" step="1" value="45" /></label>
+              <label>Punch <strong id="mpx808PunchVal">65%</strong><input type="range" id="mpx808Punch" min="0" max="1" step="0.02" value="0.65" /></label>
+              <label>Decay <strong id="mpx808DecVal">950ms</strong><input type="range" id="mpx808Dec" min="150" max="2500" step="25" value="950" /></label>
+              <label>Drive <strong id="mpx808DrvVal">35%</strong><input type="range" id="mpx808Drv" min="0" max="1" step="0.02" value="0.35" /></label>
+              <label>Cutoff <strong id="mpx808CutVal">2.6k</strong><input type="range" id="mpx808Cut" min="120" max="12000" step="40" value="2600" /></label>
+            </div>
+            <div class="mpx-piano-keys" id="mpx808Keys"></div>
+          </div>
+
+          <!-- Sub-tab 2: AIR FX & MASTER LIMITER (3 CLEAN RACKS — ZERO CLIPPING!) -->
+          <div class="mpx-mpanel" data-mpanel="MASTER">
+            <div class="mpx-master-racks">
               <div class="mpx-rack-card">
-                <div class="mpx-rack-title cyan">AIR FX MASTER CHAIN</div>
-                <div class="mpx-rack-controls">
-                  <label>CUTOFF <strong id="mpxFxCutVal">18 kHz</strong><input type="range" id="mpxFxCut" min="180" max="18000" step="20" value="18000" /></label>
-                  <label>RESO <strong id="mpxFxResVal">0%</strong><input type="range" id="mpxFxRes" min="0" max="16" step="0.2" value="0.7" /></label>
-                  <label>DELAY MIX <strong id="mpxFxDelVal">0%</strong><input type="range" id="mpxFxDel" min="0" max="0.8" step="0.02" value="0" /></label>
-                  <label>FEEDBK <strong id="mpxFxFbVal">32%</strong><input type="range" id="mpxFxFb" min="0" max="0.82" step="0.02" value="0.32" /></label>
-                  <label>REVERB <strong id="mpxFxRevVal">12%</strong><input type="range" id="mpxFxRev" min="0" max="0.85" step="0.02" value="0.12" /></label>
-                  <label>DRIVE <strong id="mpxFxDrvVal">0%</strong><input type="range" id="mpxFxDrv" min="0" max="1" step="0.02" value="0" /></label>
+                <div class="mpx-rack-title cyan">AIR FILTER</div>
+                <div class="mpx-inline-group" id="mpxMasterFilterType">
+                  <button type="button" class="mpx-chip cyan on" data-ftype="lowpass">LPF</button>
+                  <button type="button" class="mpx-chip" data-ftype="highpass">HPF</button>
+                  <button type="button" class="mpx-chip" data-ftype="bandpass">BPF</button>
+                  <button type="button" class="mpx-chip amber" id="mpxFilter24Btn">24dB</button>
                 </div>
+                <label>CUTOFF <strong id="mpxFxCutVal">18 kHz</strong><input type="range" id="mpxFxCut" min="120" max="18000" step="20" value="18000" /></label>
+                <label>RESO <strong id="mpxFxResVal">15%</strong><input type="range" id="mpxFxRes" min="0" max="0.9" step="0.02" value="0.15" /></label>
+                <label>SIDECHAIN <strong id="mpxFxScVal">0%</strong><input type="range" id="mpxFxSc" min="0" max="1" step="0.02" value="0" /></label>
               </div>
               <div class="mpx-rack-card">
-                <div class="mpx-rack-title amber">SINTETIZADOR 808 BASS
-                  <span style="display:flex;gap:4px;">
-                    <button type="button" class="mpx-chip" id="mpx808OctDown">−</button>
-                    <span id="mpx808OctLbl" style="color:#00E5FF;font-size:0.62rem;align-self:center;">C2</span>
-                    <button type="button" class="mpx-chip" id="mpx808OctUp">+</button>
-                    <button type="button" class="mpx-chip amber" id="mpx808SubBtn">SUB</button>
-                  </span>
-                </div>
-                <div class="mpx-piano-keys" id="mpx808Keys"></div>
+                <div class="mpx-rack-title amber">AIR FLAVOR / DELAY / REVERB</div>
+                <label>DELAY MIX <strong id="mpxFxDelVal">0%</strong><input type="range" id="mpxFxDel" min="0" max="0.85" step="0.02" value="0" /></label>
+                <label>FEEDBACK <strong id="mpxFxFbVal">35%</strong><input type="range" id="mpxFxFb" min="0" max="0.85" step="0.02" value="0.35" /></label>
+                <label>REVERB <strong id="mpxFxRevVal">0%</strong><input type="range" id="mpxFxRev" min="0" max="0.85" step="0.02" value="0" /></label>
+                <label>BITCRUSH <strong id="mpxFxCrushVal">0%</strong><input type="range" id="mpxFxCrush" min="0" max="1" step="0.02" value="0" /></label>
+              </div>
+              <div class="mpx-rack-card">
+                <div class="mpx-rack-title lime">MASTER LIMITER</div>
+                <label>ANALOG DRIVE <strong id="mpxFxDrvVal">0%</strong><input type="range" id="mpxFxDrv" min="0" max="1" step="0.02" value="0" /></label>
+                <label>CEILING <strong id="mpxFxCeilVal">0.96</strong><input type="range" id="mpxFxCeil" min="0.80" max="0.98" step="0.01" value="0.96" /></label>
+                <label>MASTER VOL <strong id="mpxMasterVolVal">100%</strong><input type="range" id="mpxMasterVolSlider" min="0" max="1.4" step="0.02" value="1.0" /></label>
+                <div class="mpx-limiter-badge">ZERO-DUCKING • KNEE 0.78 • 48kHz</div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 5: FILES (BACKING TRACK + BULK IMPORT + GRAVADOR WAV/MIXDOWN) -->
-        <section class="mpx-view" data-view="FILES">
-          <div class="mpx-files-grid">
-            <div class="mpx-files-card">
-              <h3>🎵 Faixa do Celular (Backing Track)</h3>
-              <p>Carregue qualquer música MP3, WAV, OGG ou M4A para tocar junto com os 128 pads. 100% local no aparelho.</p>
-              <input type="file" id="mpxTrackInput" accept="audio/*" hidden />
-              <button type="button" class="mpx-drawer-import" id="mpxTrackLoadBtn">📂 Escolher Faixa do Celular</button>
-              <div class="mpx-track-name" id="mpxTrackName">Nenhuma faixa carregada</div>
-              <input type="range" id="mpxTrackSeek" min="0" max="1000" value="0" style="width:100%;" />
-              <div class="mpx-track-row">
-                <span id="mpxTrackTime">00:00 / 00:00</span>
-                <button type="button" class="mpx-chip cyan" id="mpxTrackPlayBtn">▶ PLAY / PAUSE</button>
-                <button type="button" class="mpx-chip red" id="mpxTrackStopBtn">■ STOP</button>
-                <button type="button" class="mpx-chip" id="mpxTrackLoopBtn">LOOP</button>
-              </div>
-              <div class="mpx-sample-controls" style="grid-template-columns:1fr 1fr;">
-                <label>Volume Faixa <strong id="mpxTrackVolVal">85%</strong><input type="range" id="mpxTrackVol" min="0" max="1.2" step="0.02" value="0.85" /></label>
-                <label>Velocidade <strong id="mpxTrackRateVal">1.00×</strong><input type="range" id="mpxTrackRate" min="0.7" max="1.3" step="0.01" value="1" /></label>
-              </div>
-            </div>
-
-            <div class="mpx-files-card">
-              <h3>🔴 Gravador Master (Ao Vivo)</h3>
-              <p>Aperte <strong>● REC</strong> no topo ou abaixo para gravar sua batida em tempo real e baixar o áudio pronto!</p>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="mpx-chip red" id="mpxFilesRecBtn">● GRAVAR / PARAR</button>
-                <button type="button" class="mpx-chip cyan" id="mpxDownloadRecBtn" disabled>⬇ BAIXAR GRAVAÇÃO</button>
-              </div>
-              <div class="mpx-track-name" id="mpxRecStatus">Pronto para gravar</div>
-              <hr style="border:0;border-top:1px solid var(--bezel);margin:4px 0;" />
-              <h3>📂 Samples &amp; Fábrica</h3>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="mpx-drawer-import amber" id="mpxImportSamplesBtn" style="flex:1;">+ Importar Vários Samples</button>
-                <button type="button" class="mpx-chip" id="mpxRestoreFactoryBtn">↺ Restaurar Banco A</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 6: PERFORM (XY FX MODES + HOLD + DJ MACRO PADS) -->
+        <!-- ============================================================== -->
+        <!-- VIEW 5: PERFORM (XyFxPerformanceScreen.kt 1:1)                 -->
+        <!-- ============================================================== -->
         <section class="mpx-view" data-view="PERFORM">
           <div class="mpx-sub-toolbar">
             <div class="mpx-inline-group" id="mpxXyModeBar">
-              <button type="button" class="mpx-chip cyan on" data-fx="lowpass">LOWPASS</button>
-              <button type="button" class="mpx-chip" data-fx="highpass">HIGHPASS</button>
-              <button type="button" class="mpx-chip" data-fx="bandpass">BANDPASS</button>
+              <button type="button" class="mpx-chip cyan on" data-fx="lowpass">HP/LP</button>
+              <button type="button" class="mpx-chip" data-fx="beatrepeat">BEAT RPT</button>
+              <button type="button" class="mpx-chip" data-fx="tapestop">TAPE STOP</button>
               <button type="button" class="mpx-chip" data-fx="delay">DELAY DUB</button>
               <button type="button" class="mpx-chip" data-fx="reverb">REVERB</button>
-              <button type="button" class="mpx-chip" data-fx="crush">LO-FI</button>
+              <button type="button" class="mpx-chip" data-fx="crush">CRUSHER</button>
             </div>
             <div class="mpx-inline-group">
               <span id="mpxXyReadout" class="mpx-mono-cyan">18000 Hz • RES: 0%</span>
               <button type="button" class="mpx-chip amber" id="mpxXyHoldBtn">HOLD</button>
             </div>
           </div>
-          <div class="mpx-xy-pad" id="mpxXyPad">
-            <span class="mpx-xy-corner tl" id="mpxXyTl">ABERTO + RES</span>
-            <span class="mpx-xy-corner tr" id="mpxXyTr">CUTOFF MÁX</span>
-            <span class="mpx-xy-corner bl" id="mpxXyBl">SUB GRAVE</span>
-            <span class="mpx-xy-corner br" id="mpxXyBr">LOWPASS</span>
-            <i class="mpx-xy-dot" id="mpxXyDot"></i>
+          <div class="mpx-perform-split">
+            <div class="mpx-xy-pad" id="mpxXyPad">
+              <span class="mpx-xy-corner tl" id="mpxXyTl">ABERTO + RES</span>
+              <span class="mpx-xy-corner tr" id="mpxXyTr">CUTOFF MÁX</span>
+              <span class="mpx-xy-corner bl" id="mpxXyBl">SUB GRAVE</span>
+              <span class="mpx-xy-corner br" id="mpxXyBr">HP/LP SWEEP</span>
+              <i class="mpx-xy-dot" id="mpxXyDot"></i>
+            </div>
+            <div class="mpx-dj-macros-col">
+              <button type="button" class="mpx-macro-btn orange" id="mpxMacroRoll">ROLL 1/16</button>
+              <button type="button" class="mpx-macro-btn cyan" id="mpxMacroFilter">FILTER DROP</button>
+              <button type="button" class="mpx-macro-btn red" id="mpxMacroTape">TAPE STOP</button>
+              <button type="button" class="mpx-macro-btn violet" id="mpxMacroEcho">ECHO FREEZE</button>
+            </div>
           </div>
-          <div class="mpx-dj-macros">
-            <button type="button" class="mpx-macro-btn orange" id="mpxMacroRoll">ROLL 1/16</button>
-            <button type="button" class="mpx-macro-btn cyan" id="mpxMacroFilter">FILTER DROP</button>
-            <button type="button" class="mpx-macro-btn red" id="mpxMacroTape">TAPE STOP</button>
-            <button type="button" class="mpx-macro-btn violet" id="mpxMacroEcho">ECHO FREEZE</button>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 6: FILES (FilesExportScreen.kt 1:1 — WAV 16/24-bit)       -->
+        <!-- ============================================================== -->
+        <section class="mpx-view" data-view="FILES">
+          <div class="mpx-files-grid">
+            <div class="mpx-files-card">
+              <h3>🎵 Faixa do Celular (Backing Track)</h3>
+              <p>Carregue MP3, WAV, OGG ou M4A para tocar junto com os 128 pads — 100% local.</p>
+              <input type="file" id="mpxTrackInput" accept="audio/*" hidden />
+              <button type="button" class="mpx-drawer-import" id="mpxTrackLoadBtn">📂 Escolher Faixa do Celular</button>
+              <div class="mpx-track-name" id="mpxTrackName">Nenhuma faixa carregada</div>
+              <input type="range" id="mpxTrackSeek" min="0" max="1000" value="0" style="width:100%;" />
+              <div class="mpx-track-row">
+                <span id="mpxTrackTime">00:00 / 00:00</span>
+                <button type="button" class="mpx-chip cyan" id="mpxTrackPlayBtn">▶ PLAY</button>
+                <button type="button" class="mpx-chip red" id="mpxTrackStopBtn">■ STOP</button>
+                <button type="button" class="mpx-chip" id="mpxTrackLoopBtn">LOOP</button>
+              </div>
+              <div class="mpx-ctrl-grid cols-2">
+                <label>Volume <strong id="mpxTrackVolVal">85%</strong><input type="range" id="mpxTrackVol" min="0" max="1.2" step="0.02" value="0.85" /></label>
+                <label>Velocidade <strong id="mpxTrackRateVal">1.00×</strong><input type="range" id="mpxTrackRate" min="0.7" max="1.3" step="0.01" value="1" /></label>
+              </div>
+            </div>
+
+            <div class="mpx-files-card">
+              <h3>🎛 Export Master WAV (48 kHz) &amp; Gravador</h3>
+              <p>Exporte seu beat do sequenciador em <strong>WAV 24-bit</strong> real ou grave ao vivo.</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="mpx-chip cyan on" id="mpxExportWavBtn">⬇ EXPORT WAV 24-BIT</button>
+                <button type="button" class="mpx-chip red" id="mpxFilesRecBtn">● REC AO VIVO</button>
+                <button type="button" class="mpx-chip" id="mpxDownloadRecBtn" disabled>⬇ BAIXAR REC</button>
+              </div>
+              <div class="mpx-track-name" id="mpxRecStatus">Pronto para gravar / exportar</div>
+              <hr style="border:0;border-top:1px solid var(--bezel);margin:2px 0;" />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="mpx-drawer-import amber" id="mpxImportSamplesBtn" style="flex:1;">+ Importar Samples</button>
+                <button type="button" class="mpx-chip cyan" id="mpxSaveSessionBtn">💾 SALVAR</button>
+                <button type="button" class="mpx-chip" id="mpxLoadSessionBtn">↻ CARREGAR</button>
+                <button type="button" class="mpx-chip red-outline" id="mpxRestoreFactoryBtn">↺ FÁBRICA</button>
+              </div>
+            </div>
           </div>
         </section>
       </div>
 
-      <!-- CONFIG MODAL (AUTO-DPI / ATALHOS / INFO BT DUAL) -->
+      <!-- CONFIG MODAL -->
       <div class="mpx-sub-modal" id="mpxConfigModal">
         <div class="mpx-sub-modal-card">
           <div class="mpx-drawer-head">
@@ -1191,21 +1380,21 @@
             </div>
           </div>
           <div class="mpx-cfg-row">
-            <span>Saída Dupla Bluetooth + P2</span>
+            <span>Saída Dupla BT + P2 / Janela Flutuante</span>
             <span style="color:#FFB74D;font-size:0.68rem;">Exclusivo do APK Android (hardware nativo)</span>
           </div>
           <div class="mpx-cfg-row">
             <span>Atalhos no PC</span>
-            <span style="color:#9AA4B8;font-size:0.66rem;">Teclas 1-4 / Q-R / A-F / Z-V = Pads • Espaço = Play • Esc = Sair</span>
+            <span style="color:#9AA4B8;font-size:0.66rem;">1–4 / Q–R / A–F / Z–V = Pads • Espaço = Play • Esc = Sair</span>
           </div>
           <div class="mpx-cfg-row">
             <span>Seu ID Demo Web</span>
-            <strong id="mpxCfgId" style="color:#00E5FF;font-family:ui-monospace,monospace;">LPW-0000-0000</strong>
+            <strong id="mpxCfgId" style="color:#00E5FF;font-family:'JetBrains Mono',monospace;">LPW-0000-0000</strong>
           </div>
         </div>
       </div>
 
-      <!-- LOCK / COOLDOWN OVERLAY (WITH ALWAYS-AVAILABLE CLOSE BUTTON) -->
+      <!-- LOCK / COOLDOWN OVERLAY -->
       <div class="mpx-lock-overlay" id="mpxLockOverlay">
         <div class="mpx-lock-card">
           <button type="button" class="mpx-lock-close-x" id="mpxLockCloseX" aria-label="Fechar e voltar ao site">✕</button>
@@ -1230,7 +1419,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=36"></script>
-  <script src="./web-demo.js?v=36"></script>
+  <script src="./app.js?v=37"></script>
+  <script src="./web-demo.js?v=37"></script>
 </body>
 </html>

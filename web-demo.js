@@ -1,13 +1,19 @@
 /**
- * LP Beatstation Studio — Clone Hardware 1:1 no Navegador (Web Audio API 48kHz-friendly)
- * - Mesma estética, ordem MPC dos 16 pads (A13..A16 / A01..A04), 6 abas e 3 touch strips do APK real.
- * - Botão ✕ SAIR fixo (nunca sai da tela) + interceptação do botão Voltar do Android (history.pushState/popstate).
- * - Contagem da Demo só inicia quando o visitante clicar em Iniciar Teste ou tocar em um pad/play/tecla.
- * - Auto-DPI com visualViewport + safe-area + rotação paisagem automática em todos os dispositivos.
- * - Funções completas: 8 Bancos (128 pads), Layouts 4x4 MAX / 4x4 / 8x2, 3D X/Y, Deslize, Pitch 16, Latch,
- *   Pad Edit (Trocar/Copiar/Colar/Renomear/Cor), Sequenciador 4 padrões + Swing + Presets, Waveform Chopper Zoom 64×
- *   (Reverse/Normalize/Pan/Choke/Gate), Mixer 4 canais + VU real + Solo/Mute + Air FX + Reverb/Delay/Drive + Synth 808,
- *   Backing Track Deck, Gravador Master ao vivo com download, Perform XYFX 6 modos + DJ Macros e Undo/Redo.
+ * LP Beatstation Studio — Clone Hardware 1:1 no Navegador (v37 • Web Audio API 48kHz)
+ *
+ * Espelhamento exato de:
+ * - MainActivity / PadsPerformanceScreen (Left Drawer + 4×4 Q-Links + Mini XY + Unified Touch Strip + 8 Bancos / 128 Pads)
+ * - SequencerArrangerScreen (DRAW / ERASE / SELECT + ARRANGER 8B + PADS 1–8 / 9–16 + Velocity Lane + Swing 50–75% + Quantize)
+ * - SampleChopperScreen (Minimap + Waveform Peak/RMS 64× + Snap Zero-Cross + 5 sub-abas: CUT / PITCH / FX / GAIN / STEMS & SLICE)
+ * - MixerSynthFxScreen (3 sub-abas: CONSOLE 8 Bus & 16 Pad Mix + VINTAGE 4 Unidades & 808 Synth + AIR FX & Master Limiter)
+ * - XyFxPerformanceScreen (6 modos + Hold + 4 DJ Macros)
+ * - FilesExportScreen (Backing Track + Export WAV 24-bit 48kHz Offline + REC ao vivo + Sessão + Restaurar Fábrica)
+ *
+ * Mantém 100%:
+ * - Máquina de estados de teste (3 tentativas: 15m/10m/5m + espera 15m) iniciando APENAS no gesto do usuário
+ * - ID único LPW-XXXX-XXXX + controle remoto via admin (window.LP_WEB_DEMO_CONTROLLER)
+ * - Link externo direto (MediaFire) em siteDownloads.extraLinks[0].url
+ * - Botão ✕ SAIR fixo + interceptação do botão Voltar do Android + Auto-DPI + rotação paisagem automática
  */
 (function () {
   "use strict";
@@ -18,82 +24,123 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // ---------- Constants & Storage ----------
+  // =========================================================================
+  // 1. CONSTANTS, STORAGE & EXACT APK METADATA
+  // =========================================================================
   const STORAGE_KEY = "lp_web_demo_state_v2";
+  const SESSION_KEY = "lp_web_demo_session_v37";
   const DEFAULT_DURATIONS = [900, 600, 300]; // 15m, 10m, 5m
   const DEFAULT_COOLDOWN = 900; // 15m wait
+  const TARGET_SR = 48000;
+  const MAX_VOICES = 32;
+
   const BANKS = ["A", "B", "C", "D", "E", "F", "G", "H"];
   const LAYOUTS = ["layout-4x4max", "layout-4x4", "layout-8x2"];
-  const LAYOUT_LABELS = ["PAD: 4×4 MAX", "PAD: 4×4", "PAD: 8×2"];
-  // MPC exact order: top row A13..A16, bottom row A01..A04
+  const LAYOUT_LABELS = ["4×4 MAX", "4×4", "8×2"];
+  // Exact MPC order: top row A13..A16, bottom row A01..A04
   const MPC_RENDER_ORDER = [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];
 
-  const FACTORY_PADS = [
-    { name: "BATTLE KICK",   note: "C5", color: "#FF1744", type: "kick",     loop: false, bars: [0.35,0.52,0.78,0.96,0.88,0.64,0.48,0.42,0.34,0.28,0.24,0.20], choke: 0 },
-    { name: "GRAVE BOMMMM",  note: "C5", color: "#FF9800", type: "bass808",  loop: false, bars: [0.24,0.42,0.75,0.95,0.92,0.85,0.74,0.65,0.55,0.42,0.32,0.24], choke: 1 },
-    { name: "GRAVE BOMMMM",  note: "C5", color: "#FF6D00", type: "sub",      loop: false, bars: [0.32,0.58,0.88,0.96,0.80,0.68,0.56,0.45,0.38,0.30,0.25,0.20], choke: 1 },
-    { name: "BEAU LATA -",   note: "C5", color: "#FFD600", type: "perc",     loop: false, bars: [0.58,0.82,0.76,0.68,0.72,0.86,0.64,0.55,0.70,0.62,0.52,0.44], choke: 0 },
-    { name: "BEAT - CATRA",  note: "C5", color: "#00E5FF", type: "beat1",    loop: false, bars: [0.76,0.62,0.88,0.54,0.84,0.66,0.90,0.58,0.78,0.60,0.72,0.48], choke: 2 },
-    { name: "BEAT - CONFL",  note: "C5", color: "#00B8D4", type: "beat2",    loop: false, bars: [0.46,0.52,0.44,0.60,0.48,0.54,0.42,0.58,0.46,0.50,0.92,0.88], choke: 2 },
-    { name: "BEAT - FAVEL",  note: "C5", color: "#E040FB", type: "snare",    loop: false, bars: [0.55,0.72,0.64,0.78,0.68,0.75,0.60,0.70,0.62,0.58,0.48,0.40], choke: 0 },
-    { name: "WICKA SCRATCH", note: "C4", color: "#FF2DA6", type: "scratch",  loop: false, bars: [0.48,0.86,0.62,0.92,0.54,0.88,0.46,0.82,0.52,0.76,0.40,0.58], choke: 0 },
-    { name: "BASE OLODUN",   note: "C5", color: "#76FF03", type: "olodun",   loop: false, bars: [0.42,0.48,0.44,0.52,0.46,0.50,0.42,0.48,0.92,0.88,0.95,0.82], choke: 2 },
-    { name: "ATABAK MASCO",  note: "C5", color: "#00E676", type: "atabaque", loop: false, bars: [0.64,0.78,0.58,0.72,0.66,0.82,0.60,0.74,0.62,0.70,0.54,0.48], choke: 0 },
-    { name: "BATIDINHA DE",  note: "C5", color: "#00E5FF", type: "hat",      loop: false, bars: [0.72,0.84,0.68,0.88,0.74,0.86,0.70,0.82,0.68,0.76,0.64,0.58], choke: 3 },
-    { name: "BEAT - POUC",   note: "C5", color: "#2979FF", type: "rim",      loop: false, bars: [0.44,0.62,0.52,0.78,0.46,0.64,0.94,0.72,0.48,0.58,0.44,0.38], choke: 0 },
-    { name: "2 BEAT BIRIM",  note: "C5", color: "#00E5FF", type: "clap",     loop: true,  bars: [0.62,0.74,0.68,0.78,0.64,0.72,0.66,0.76,0.60,0.70,0.58,0.52], choke: 0 },
-    { name: "BASE - KITD",   note: "C5", color: "#FFD600", type: "chord",    loop: true,  bars: [0.80,0.66,0.84,0.72,0.88,0.70,0.82,0.68,0.78,0.64,0.74,0.60], choke: 0 },
-    { name: "BATTLE BRASS",  note: "C3", color: "#E53935", type: "brass",    loop: false, bars: [0.40,0.56,0.68,0.74,0.70,0.64,0.58,0.52,0.46,0.42,0.36,0.30], choke: 0 },
-    { name: "BEAT - AFIAD",  note: "C5", color: "#FF3D57", type: "riser",    loop: false, bars: [0.22,0.28,0.36,0.44,0.54,0.64,0.74,0.84,0.92,0.96,0.88,0.76], choke: 0 }
+  const EXTRA_COLORS = [
+    "#E53935", "#FF1744", "#FF6D00", "#FF9800",
+    "#FFD600", "#76FF03", "#00E676", "#00E5FF",
+    "#00B8D4", "#2979FF", "#9E7BFF", "#E040FB",
+    "#FF2DA6", "#FF3D57", "#B8C4D4", "#F97316"
   ];
 
-  const EXTRA_COLORS = ["#00E5FF","#FFD600","#E53935","#FF2DA6","#76FF03","#00E676","#2979FF","#FF9800","#E040FB","#FF1744","#00B8D4","#FF6D00","#00E5FF","#FFD600","#E53935","#9E7BFF"];
-
-  const SEQ_DEFS = [
-    { label: "KICK",   padIdx: 0,  color: "#FF1744" },
-    { label: "808",    padIdx: 1,  color: "#FF9800" },
-    { label: "SNARE",  padIdx: 6,  color: "#FFD600" },
-    { label: "CLAP",   padIdx: 12, color: "#E040FB" },
-    { label: "HI-HAT", padIdx: 10, color: "#00E5FF" },
-    { label: "SYNTH",  padIdx: 13, color: "#00E676" }
+  // Factory Bank A — mirrors FactorySampleSynthesizer.kt
+  const BANK_A_SPECS = [
+    { name: "KICK PUNCH",    cat: "DRUMS",  bus: 0, color: "#FF1744", type: "kick",      loop: false, choke: 0, note: "C1" },
+    { name: "MANDELÃO KICK", cat: "DRUMS",  bus: 0, color: "#FF3D57", type: "mandelao",  loop: false, choke: 0, note: "D1" },
+    { name: "TRAP SNARE",    cat: "SNARE",  bus: 3, color: "#FFD600", type: "snare",     loop: false, choke: 0, note: "E1" },
+    { name: "CRISP CLAP",    cat: "CLAP",   bus: 3, color: "#FF9800", type: "clap",      loop: false, choke: 0, note: "F1" },
+    { name: "CLSD HAT",      cat: "HAT",    bus: 2, color: "#00E5FF", type: "hat_c",     loop: false, choke: 1, note: "G1" },
+    { name: "OPEN HAT",      cat: "HAT",    bus: 2, color: "#00B8D4", type: "hat_o",     loop: false, choke: 1, note: "A1" },
+    { name: "RIM / PERC",    cat: "PERC",   bus: 2, color: "#2979FF", type: "rim",       loop: false, choke: 0, note: "B1" },
+    { name: "TAMBORZÃO",     cat: "PERC",   bus: 2, color: "#76FF03", type: "tamborzao", loop: false, choke: 0, note: "C2" },
+    { name: "808 SUB C",     cat: "808",    bus: 1, color: "#FF6D00", type: "sub808_c",  loop: false, choke: 2, note: "C1" },
+    { name: "808 SUB G",     cat: "808",    bus: 1, color: "#F97316", type: "sub808_g",  loop: false, choke: 2, note: "G1" },
+    { name: "808 SUB F",     cat: "808",    bus: 1, color: "#FF9800", type: "sub808_f",  loop: false, choke: 2, note: "F1" },
+    { name: "SHAKER 16",     cat: "PERC",   bus: 2, color: "#00E676", type: "shaker",    loop: false, choke: 0, note: "D2" },
+    { name: "VOX HEY!",      cat: "VOCAL",  bus: 4, color: "#FF2DA6", type: "vox_hey",   loop: false, choke: 3, note: "C3" },
+    { name: "VOX CHOP",      cat: "VOCAL",  bus: 4, color: "#E040FB", type: "vox_chop",  loop: false, choke: 3, note: "D3" },
+    { name: "BRASS STAB",    cat: "MELODY", bus: 5, color: "#E53935", type: "brass",     loop: false, choke: 4, note: "C3" },
+    { name: "FX IMPACT",     cat: "FX",     bus: 6, color: "#9E7BFF", type: "impact",    loop: false, choke: 0, note: "C4" }
   ];
 
-  const PRESETS = {
-    funk: [
-      [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0],
-      [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0],
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-      [0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,1],
-      [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
-      [0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0]
-    ],
-    trap: [
-      [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0],
-      [1,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0],
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],
-      [1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1],
-      [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]
-    ],
-    house: [
-      [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
-      [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-      [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
-      [1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0]
-    ]
+  // Factory Bank B — DJ Battle Kit mirroring FactorySampleSynthesizer.kt
+  const BANK_B_SPECS = [
+    { name: "BATTLE KICK",   cat: "DRUMS",  bus: 0, color: "#FF1744", type: "battle_kick",  loop: false, choke: 0, note: "C1" },
+    { name: "BATTLE SNARE",  cat: "SNARE",  bus: 3, color: "#FFD600", type: "snare",        loop: false, choke: 0, note: "D1" },
+    { name: "SNAP CLAP",     cat: "CLAP",   bus: 3, color: "#FF9800", type: "clap",         loop: false, choke: 0, note: "E1" },
+    { name: "BAILE PERC",    cat: "PERC",   bus: 2, color: "#76FF03", type: "tamborzao",    loop: false, choke: 0, note: "F1" },
+    { name: "TIGHT HAT",     cat: "HAT",    bus: 2, color: "#00E5FF", type: "hat_c",        loop: false, choke: 1, note: "G1" },
+    { name: "OPEN HAT",      cat: "HAT",    bus: 2, color: "#00B8D4", type: "hat_o",        loop: false, choke: 1, note: "A1" },
+    { name: "SCRATCH CHIRP", cat: "FX",     bus: 6, color: "#FF2DA6", type: "scratch",      loop: false, choke: 0, note: "C4" },
+    { name: "WICKA SCRATCH", cat: "FX",     bus: 6, color: "#E040FB", type: "wicka",        loop: false, choke: 0, note: "D4" },
+    { name: "808 BATTLE C",  cat: "808",    bus: 1, color: "#FF6D00", type: "sub808_c",     loop: false, choke: 2, note: "C1" },
+    { name: "808 BATTLE G",  cat: "808",    bus: 1, color: "#F97316", type: "sub808_g",     loop: false, choke: 2, note: "G1" },
+    { name: "808 BATTLE F",  cat: "808",    bus: 1, color: "#FF9800", type: "sub808_f",     loop: false, choke: 2, note: "F1" },
+    { name: "VINYL SPIN",    cat: "FX",     bus: 6, color: "#2979FF", type: "vinyl_spin",   loop: false, choke: 0, note: "E4" },
+    { name: "VOX YO DROP",   cat: "VOCAL",  bus: 4, color: "#FF2DA6", type: "vox_hey",      loop: false, choke: 3, note: "C3" },
+    { name: "VOX HEY GO!",   cat: "VOCAL",  bus: 4, color: "#E040FB", type: "vox_chop",     loop: false, choke: 3, note: "D3" },
+    { name: "BATTLE BRASS",  cat: "MELODY", bus: 5, color: "#E53935", type: "brass",        loop: false, choke: 4, note: "C3" },
+    { name: "DJ AIRHORN",    cat: "FX",     bus: 6, color: "#FFD600", type: "airhorn",      loop: false, choke: 0, note: "G4" }
+  ];
+
+  const BUS_DEFS = [
+    { name: "DRUMS",  gain: 0.98, pan: 0, mute: false, solo: false },
+    { name: "808",    gain: 0.94, pan: 0, mute: false, solo: false },
+    { name: "PERC",   gain: 0.85, pan: 0.08, mute: false, solo: false },
+    { name: "SNARE",  gain: 0.92, pan: -0.05, mute: false, solo: false },
+    { name: "VOCAL",  gain: 0.88, pan: 0, mute: false, solo: false },
+    { name: "MELODY", gain: 0.80, pan: -0.06, mute: false, solo: false },
+    { name: "FX",     gain: 0.78, pan: 0.1, mute: false, solo: false },
+    { name: "TRACK",  gain: 0.85, pan: 0, mute: false, solo: false }
+  ];
+
+  const PIANO_NOTES_16 = [
+    { n: "C3", b: false }, { n: "B2", b: false }, { n: "A#2", b: true }, { n: "A2", b: false },
+    { n: "G#2", b: true }, { n: "G2", b: false }, { n: "F#2", b: true }, { n: "F2", b: false },
+    { n: "E2", b: false }, { n: "D#2", b: true }, { n: "D2", b: false }, { n: "C#2", b: true },
+    { n: "C2", b: false }, { n: "B1", b: false }, { n: "A1", b: false }, { n: "G1", b: false }
+  ];
+
+  const QUANTIZE_MODES = ["1/16", "1/16T", "1/8", "1/32"];
+
+  const SEQ_PRESETS = {
+    funk: {
+      0: [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0],
+      1: [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+      2: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      3: [0,0,1,0,0,0,0,1,0,0,1,0,0,0,0,1],
+      4: [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
+      7: [0,0,0,1,0,0,1,0,0,0,0,1,0,1,0,0],
+      8: [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0],
+      12:[0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0]
+    },
+    trap: {
+      0: [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0],
+      2: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      3: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      4: [1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1],
+      5: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0],
+      8: [1,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0],
+      14:[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0]
+    },
+    house: {
+      0: [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+      2: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      3: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+      4: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+      5: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+      8: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],
+      14:[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0]
+    }
   };
 
-  const patterns = [
-    PRESETS.funk.map((r) => r.slice()),
-    PRESETS.trap.map((r) => r.slice()),
-    PRESETS.house.map((r) => r.slice()),
-    Array.from({ length: 6 }, () => Array(16).fill(0))
-  ];
-  let currentPattern = 0;
-
-  // ---------- Remote Config & Trial State Machine ----------
+  // =========================================================================
+  // 2. REMOTE CONFIG & TRIAL STATE MACHINE (100% PRESERVED)
+  // =========================================================================
   let remoteCfg = {
     enabled: true,
     lockedMessage: "A demonstração interativa está temporariamente indisponível para manutenção. Baixe o aplicativo oficial para continuar produzindo!",
@@ -119,7 +166,7 @@
     return `LPW-${a}-${b}`;
   }
 
-  function defaultState(existingId) {
+  function defaultTrialState(existingId) {
     return {
       clientId: existingId || generateClientId(),
       phase: "READY", // READY | ACTIVE | COOLDOWN | EXHAUSTED
@@ -131,20 +178,20 @@
     };
   }
 
-  function loadState() {
+  function loadTrialState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed.clientId === "string" && parsed.clientId.startsWith("LPW-")) {
-          return { ...defaultState(parsed.clientId), ...parsed };
+          return { ...defaultTrialState(parsed.clientId), ...parsed };
         }
       }
     } catch (_) {}
-    return defaultState();
+    return defaultTrialState();
   }
 
-  let state = loadState();
+  let state = loadTrialState();
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
@@ -177,7 +224,12 @@
       state.seenGlobalResetVersion = globalVer;
       saveState();
     } else if (globalVer > state.seenGlobalResetVersion) {
-      state = { ...defaultState(state.clientId), remainingSec: durations[0], seenGlobalResetVersion: globalVer, seenOverrideVersion: state.seenOverrideVersion };
+      state = {
+        ...defaultTrialState(state.clientId),
+        remainingSec: durations[0],
+        seenGlobalResetVersion: globalVer,
+        seenOverrideVersion: state.seenOverrideVersion
+      };
       stopAllAudio(true);
       saveState();
       showToast("Suas 3 tentativas foram resetadas pelo administrador!");
@@ -187,13 +239,21 @@
       const ovVer = parseInt(ov.resetVersion, 10) || 1;
       const action = String(ov.action || "").toUpperCase();
       if (action === "RESET" && ovVer > (state.seenOverrideVersion || 0)) {
-        state = { ...defaultState(state.clientId), remainingSec: durations[0], seenGlobalResetVersion: globalVer, seenOverrideVersion: ovVer };
+        state = {
+          ...defaultTrialState(state.clientId),
+          remainingSec: durations[0],
+          seenGlobalResetVersion: globalVer,
+          seenOverrideVersion: ovVer
+        };
         stopAllAudio(true);
         saveState();
         showToast("Acesso demo resetado para o seu ID!");
       } else if (action === "ALLOW" && ovVer > (state.seenOverrideVersion || 0)) {
         if (state.phase === "COOLDOWN" || state.phase === "EXHAUSTED") {
-          state.phase = "READY"; state.attemptIndex = 0; state.remainingSec = durations[0]; state.cooldownEndsAtMs = 0;
+          state.phase = "READY";
+          state.attemptIndex = 0;
+          state.remainingSec = durations[0];
+          state.cooldownEndsAtMs = 0;
         }
         state.seenOverrideVersion = ovVer;
         saveState();
@@ -230,7 +290,6 @@
     return /^https?:\/\//i.test(d) ? d : "#download";
   }
 
-  // ---------- Toast & Format ----------
   function showToast(msg) {
     const t = $("toast");
     if (!t) return;
@@ -254,19 +313,509 @@
     }
   }
 
-  // ---------- Audio DSP Graph (Web Audio API) ----------
+  function dbToLin(db) {
+    return Math.pow(10, db / 20);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  // =========================================================================
+  // 3. REAL 48kHz PCM SYNTHESIZER (FactorySampleSynthesizer.kt)
+  // =========================================================================
+  function pseudoRand(seed) {
+    let x = seed | 0;
+    return () => {
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+      return ((x >>> 0) / 4294967295) * 2 - 1;
+    };
+  }
+
+  function normalizePcm(pcm, target = 0.90) {
+    let peak = 0;
+    for (let i = 0; i < pcm.length; i++) {
+      const a = Math.abs(pcm[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 1e-4) {
+      const g = target / peak;
+      for (let i = 0; i < pcm.length; i++) pcm[i] *= g;
+    }
+    return pcm;
+  }
+
+  function synthesizePcm(type, sr = TARGET_SR) {
+    const rng = pseudoRand(type.split("").reduce((a, c) => a * 31 + c.charCodeAt(0), 1337));
+    const mk = (sec) => new Float32Array(Math.max(1024, Math.floor(sr * sec)));
+    let d;
+
+    switch (type) {
+      case "kick":
+      case "battle_kick": {
+        d = mk(0.46);
+        let ph = 0;
+        const f0 = type === "battle_kick" ? 185 : 165;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const freq = 48 + f0 * Math.exp(-t * 30);
+          ph += (2 * Math.PI * freq) / sr;
+          const env = Math.exp(-t * 7.5);
+          const click = t < 0.009 ? rng() * Math.exp(-t * 420) * 0.45 : 0;
+          d[i] = Math.tanh((Math.sin(ph) * env + click) * (type === "battle_kick" ? 1.8 : 1.45));
+        }
+        break;
+      }
+      case "mandelao": {
+        d = mk(0.58);
+        let ph = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const freq = 42 + 190 * Math.exp(-t * 24);
+          ph += (2 * Math.PI * freq) / sr;
+          const body = Math.sin(ph) + 0.35 * Math.sin(ph * 2);
+          const env = Math.exp(-t * 4.4);
+          const transient = t < 0.012 ? Math.sin(2 * Math.PI * 1900 * t) * Math.exp(-t * 280) * 0.4 : 0;
+          d[i] = Math.tanh((body * env + transient) * 2.1);
+        }
+        break;
+      }
+      case "snare": {
+        d = mk(0.32);
+        let ph = 0, lp = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          ph += (2 * Math.PI * (185 + 90 * Math.exp(-t * 45))) / sr;
+          const tone = Math.sin(ph) * Math.exp(-t * 20) * 0.55;
+          const n = rng();
+          lp = lp * 0.25 + n * 0.75;
+          const noise = (n - lp * 0.45) * Math.exp(-t * 14) * 0.82;
+          d[i] = Math.tanh((tone + noise) * 1.4);
+        }
+        break;
+      }
+      case "clap": {
+        d = mk(0.34);
+        let lp = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const n = rng();
+          lp = lp * 0.35 + n * 0.65;
+          const hp = n - lp;
+          const b1 = t >= 0 && t < 0.014 ? Math.exp(-t * 240) : 0;
+          const b2 = t >= 0.011 && t < 0.028 ? Math.exp(-(t - 0.011) * 220) : 0;
+          const b3 = t >= 0.022 && t < 0.042 ? Math.exp(-(t - 0.022) * 200) : 0;
+          const tail = t >= 0.028 ? Math.exp(-(t - 0.028) * 11) * 0.62 : 0;
+          d[i] = Math.tanh(hp * (b1 + b2 + b3 + tail) * 2.2);
+        }
+        break;
+      }
+      case "hat_c":
+      case "hat_o": {
+        const dur = type === "hat_o" ? 0.48 : 0.11;
+        const dec = type === "hat_o" ? 6.8 : 42;
+        d = mk(dur);
+        let prev = 0;
+        const freqs = [263, 400, 587, 845, 1140, 1520];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          let metal = 0;
+          for (let k = 0; k < freqs.length; k++) metal += Math.sin(2 * Math.PI * freqs[k] * t) > 0 ? 1 : -1;
+          metal /= freqs.length;
+          const raw = rng() * 0.65 + metal * 0.35;
+          const hp = raw - prev;
+          prev = raw * 0.72;
+          d[i] = hp * Math.exp(-t * dec) * 0.9;
+        }
+        break;
+      }
+      case "rim": {
+        d = mk(0.14);
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const env = Math.exp(-t * 48);
+          d[i] = Math.tanh((Math.sin(2 * Math.PI * 520 * t) * 0.7 + Math.sin(2 * Math.PI * 1680 * t) * 0.55) * env * 1.6);
+        }
+        break;
+      }
+      case "tamborzao": {
+        d = mk(0.55);
+        const hits = [0, 0.145, 0.29, 0.39];
+        const pitches = [138, 172, 128, 156];
+        for (let h = 0; h < hits.length; h++) {
+          const st = Math.floor(hits[h] * sr);
+          let ph = 0;
+          for (let i = st; i < d.length; i++) {
+            const t = (i - st) / sr;
+            if (t > 0.24) break;
+            ph += (2 * Math.PI * (pitches[h] * (1 + 1.1 * Math.exp(-t * 32)))) / sr;
+            const slap = t < 0.01 ? rng() * 0.55 * Math.exp(-t * 320) : 0;
+            d[i] += Math.tanh((Math.sin(ph) * Math.exp(-t * 14) + slap) * 1.25) * 0.85;
+          }
+        }
+        break;
+      }
+      case "sub808_c":
+      case "sub808_g":
+      case "sub808_f": {
+        const base = type === "sub808_g" ? 49.0 : type === "sub808_f" ? 43.65 : 65.41;
+        d = mk(1.15);
+        let ph = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const f = base + base * 2.2 * Math.exp(-t * 38);
+          ph += (2 * Math.PI * f) / sr;
+          const env = Math.min(1, t / 0.004) * Math.exp(-t * 2.5);
+          d[i] = Math.tanh((Math.sin(ph) + 0.28 * Math.sin(ph * 2)) * env * 1.75);
+        }
+        break;
+      }
+      case "shaker": {
+        d = mk(0.18);
+        let prev = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const env = Math.sin(Math.min(1, t / 0.025) * Math.PI * 0.5) * Math.exp(-t * 22);
+          const n = rng();
+          const hp = n - prev;
+          prev = n * 0.8;
+          d[i] = hp * env * 0.88;
+        }
+        break;
+      }
+      case "vox_hey":
+      case "vox_chop": {
+        d = mk(type === "vox_hey" ? 0.38 : 0.26);
+        let ph = 0;
+        const baseF = type === "vox_hey" ? 210 : 320;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const f = baseF * (1 + 0.14 * Math.sin(t * 20) - (type === "vox_hey" ? 0.16 * t : 0));
+          ph += (2 * Math.PI * f) / sr;
+          // Formant-like vowel stack
+          const v = Math.sin(ph) * 0.5 + Math.sin(ph * 2) * 0.32 + Math.sin(ph * 3) * 0.24 + Math.sin(ph * 5) * 0.14 + rng() * 0.06;
+          const env = Math.min(1, t / 0.015) * Math.exp(-t * (type === "vox_hey" ? 5.2 : 9.0));
+          d[i] = Math.tanh(v * env * 1.7);
+        }
+        break;
+      }
+      case "brass": {
+        d = mk(0.52);
+        const notes = [261.63, 329.63, 392.0, 523.25];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const env = Math.min(1, t / 0.012) * Math.exp(-t * 4.4);
+          let sum = 0;
+          for (let n = 0; n < notes.length; n++) {
+            const p = notes[n] * t;
+            const saw = 2 * (p - Math.floor(0.5 + p));
+            sum += saw * 0.25;
+          }
+          d[i] = Math.tanh(sum * env * 1.9);
+        }
+        break;
+      }
+      case "impact": {
+        d = mk(1.1);
+        let ph = 0, lp = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          ph += (2 * Math.PI * (34 + 95 * Math.exp(-t * 5))) / sr;
+          lp = lp * 0.88 + rng() * 0.12;
+          const env = Math.exp(-t * 2.2);
+          d[i] = Math.tanh((Math.sin(ph) * 0.72 + lp * 1.1) * env * 1.7);
+        }
+        break;
+      }
+      case "scratch":
+      case "wicka": {
+        d = mk(type === "wicka" ? 0.36 : 0.24);
+        let ph = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const sweep = type === "wicka"
+            ? 240 + 620 * Math.abs(Math.sin(t * Math.PI * 6.5))
+            : 280 + 960 * (t / 0.24);
+          ph += (2 * Math.PI * sweep) / sr;
+          const sig = Math.sin(ph) + 0.4 * Math.sin(ph * 2.01) + rng() * 0.15;
+          const env = Math.sin(Math.min(1, t / 0.008) * Math.PI * 0.5) * (1 - t / (d.length / sr));
+          d[i] = Math.tanh(sig * env * 1.6);
+        }
+        break;
+      }
+      case "vinyl_spin": {
+        d = mk(0.65);
+        let ph = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const r = Math.max(0.05, 1 - t / 0.65);
+          ph += (2 * Math.PI * 440 * r) / sr;
+          d[i] = Math.tanh((Math.sin(ph) * 0.55 + Math.sin(ph * 1.5) * 0.35 + rng() * 0.1) * r * 1.3);
+        }
+        break;
+      }
+      case "airhorn": {
+        d = mk(0.68);
+        const freqs = [440, 444.5, 554.37, 659.25];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          let sum = 0;
+          for (let k = 0; k < freqs.length; k++) {
+            const p = freqs[k] * t;
+            sum += (2 * (p - Math.floor(0.5 + p))) * 0.25;
+          }
+          const env = Math.min(1, t / 0.01) * (t < 0.45 ? 1 : Math.exp(-(t - 0.45) * 14));
+          d[i] = Math.tanh(sum * env * 2.2);
+        }
+        break;
+      }
+      case "acapella_loop": {
+        d = mk(1.84); // 4 beats at 130 BPM
+        const beat = 60 / 130;
+        const notes = [261.6, 311.1, 349.2, 392.0];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          const step = Math.floor(t / (beat * 0.5));
+          const lt = t % (beat * 0.5);
+          const f = notes[step % notes.length];
+          const env = Math.min(1, lt / 0.02) * Math.exp(-lt * 6.5);
+          const v = Math.sin(2 * Math.PI * f * t) * 0.45 + Math.sin(2 * Math.PI * f * 2 * t) * 0.25 + rng() * 0.04;
+          d[i] = v * env;
+        }
+        break;
+      }
+      default: {
+        d = mk(0.25);
+        for (let i = 0; i < d.length; i++) d[i] = Math.sin(2 * Math.PI * 220 * (i / sr)) * Math.exp(-(i / sr) * 10);
+      }
+    }
+    return normalizePcm(d, 0.90);
+  }
+
+  function makeEmptyPcm() {
+    return new Float32Array(128);
+  }
+
+  // =========================================================================
+  // 4. PAD MODEL (128 PADS = 8 BANKS × 16) + SEQUENCER + ARRANGER
+  // =========================================================================
+  function createPad(spec, bankIdx, padIdx) {
+    const isEmpty = !spec;
+    const pcm = isEmpty ? makeEmptyPcm() : synthesizePcm(spec.type, TARGET_SR);
+    return {
+      id: `${BANKS[bankIdx]}${String(padIdx + 1).padStart(2, "0")}`,
+      name: isEmpty ? "VAZIO" : spec.name,
+      category: isEmpty ? "EMPTY" : spec.cat,
+      bus: isEmpty ? 0 : spec.bus,
+      color: isEmpty ? "#303646" : spec.color,
+      type: isEmpty ? "empty" : spec.type,
+      note: isEmpty ? "C5" : spec.note,
+      loop: isEmpty ? false : !!spec.loop,
+      playMode: isEmpty ? "oneshot" : (spec.loop ? "loop" : "oneshot"),
+      choke: isEmpty ? 0 : (spec.choke || 0),
+      monoRetrigger: true,
+      volume: 1.0,
+      gainDb: 0,
+      pan: 0,
+      pitch: 0,
+      fine: 0,
+      origBpm: 130,
+      stretch: 100,
+      keyLock: true,
+      fadeInMs: 0,
+      fadeOutMs: 0,
+      decayMs: 1200,
+      trimStart: 0,
+      trimEnd: 1,
+      muted: false,
+      slices: [], // normalized positions [0..1]
+      fx: { od: 0, del: 0, delFb: 0.35, echo: 0, rev: 0, cho: 0, cmp: 0, cut: 18000, res: 0.2 },
+      pcm, // Float32Array @ TARGET_SR
+      sampleRate: TARGET_SR,
+      buffer: null // lazily built AudioBuffer for real audioCtx
+    };
+  }
+
+  function createFactoryBank(bankIdx) {
+    if (bankIdx === 0) return BANK_A_SPECS.map((s, i) => createPad(s, 0, i));
+    if (bankIdx === 1) return BANK_B_SPECS.map((s, i) => createPad(s, 1, i));
+    return Array.from({ length: 16 }, (_, i) => createPad(null, bankIdx, i));
+  }
+
+  let banks = BANKS.map((_, bi) => createFactoryBank(bi));
+  const mixerChannels = BUS_DEFS.map((b) => ({ ...b }));
+  const loadedLibrary = [
+    {
+      name: "ACAPELLA_GROOVE_130BPM.WAV",
+      category: "VOCAL",
+      pcm: synthesizePcm("acapella_loop", TARGET_SR),
+      sampleRate: TARGET_SR,
+      buffer: null
+    }
+  ];
+
+  // 4 Patterns × 16 Pads × 16 Steps (each step stores velocity 0 = off, 1..127 = active)
+  function emptyPattern() {
+    return Array.from({ length: 16 }, () => Array(16).fill(0));
+  }
+  function makePresetPattern(presetObj) {
+    const p = emptyPattern();
+    Object.keys(presetObj).forEach((k) => {
+      const idx = parseInt(k, 10);
+      presetObj[k].forEach((v, s) => { p[idx][s] = v ? (s % 4 === 0 ? 118 : 96) : 0; });
+    });
+    return p;
+  }
+
+  const patterns = [
+    makePresetPattern(SEQ_PRESETS.funk),
+    makePresetPattern(SEQ_PRESETS.trap),
+    makePresetPattern(SEQ_PRESETS.house),
+    emptyPattern()
+  ];
+  // 8-Bar Arranger: row 0..3 selects which pattern plays per bar (0..7)
+  const arrangerBars = [
+    [1, 0, 1, 0, 0, 0, 1, 0], // P1 FUNK
+    [0, 1, 0, 0, 1, 0, 0, 1], // P2 TRAP
+    [0, 0, 0, 1, 0, 1, 0, 0], // P3 HOUSE
+    [0, 0, 0, 0, 0, 0, 0, 0]  // P4 USER
+  ];
+
+  // =========================================================================
+  // 5. STUDIO UI STATE
+  // =========================================================================
+  let activeTab = "MAIN";
+  let currentBank = 0;
+  let selectedPadIndex = 0;
+  let layoutIdx = 0;
+  let bpm = 130;
+  let tapTimes = [];
+  let swingPct = 54;
+  let quantizeIdx = 0;
+  let masterVol = 1.0;
+  let lightTheme = false;
+  let leftDrawerOpen = true;
+  let rightDrawerOpen = false;
+  let qlinkMode = "PAD"; // PAD | PROG | MIXER | AIR
+  let stripMode = "RPT"; // RPT | PITCH | XYFX
+  let mixerSubTab = "CONSOLE"; // CONSOLE | SYNTH | MASTER
+  let mixerMode = "BUS"; // BUS | PAD
+  let sampleSubTab = "CUT"; // CUT | PITCH | FX | GAIN | STEMS
+  let gridTool = "DRAW"; // DRAW | ERASE | SELECT
+  let gridPage = 0; // 0 = pads 0..7, 1 = pads 8..15
+  let arrangerMode = false;
+  let currentPattern = 0;
+  let activeBar = 0;
+
+  let padEditMode = false;
+  let trkMuteMode = false;
+  let swapSourceIdx = null;
+  let clipboardPad = null;
+  let slideEnabled = false;
+  let selOnlyMode = false;
+  let pad3dMode = false;
+  let padMuteMode = false;
+  let latchMode = false;
+  let pitch16Mode = false;
+  let ledsEnabled = true;
+  let noticeHidden = false;
+  let metroEnabled = false;
+  let snapZeroCross = false;
+  let waveZoom = 1;
+  let wavePan = 0;
+  let scaleMode = "auto";
+  let pushedHistory = false;
+
+  let isPlayingSeq = false;
+  let seqStep = -1;
+  let seqTimer = null;
+  let repeatTimer = null;
+  let macroTimer = null;
+  let repeatDiv = 4;
+  let stripPitchSemis = 0;
+
+  let vintageMode = "MPC_XL_CLEAN";
+  let synthMode = "SUB_808";
+  let synth808Oct = 2;
+  let synth808Sub = true;
+  const synthCfg = { glide: 45, punch: 0.65, decay: 950, drive: 0.35, cutoff: 2600 };
+  let lastSynthFreq = 65.41;
+
+  const fxState = {
+    filterType: "lowpass",
+    filter24: false,
+    cutoff: 18000,
+    reso: 0.15,
+    sidechain: 0,
+    delayMix: 0,
+    delayFb: 0.35,
+    reverbMix: 0,
+    crush: 0,
+    drive: 0,
+    ceiling: 0.96
+  };
+  let xyFxMode = "lowpass";
+  let xyHold = false;
+
+  const undoStack = [];
+  const redoStack = [];
+  function snapshotPads() {
+    return banks[currentBank].map((p) => ({
+      ...p,
+      fx: { ...p.fx },
+      slices: p.slices.slice(),
+      pcm: p.pcm // keep Float32Array reference for instant lightweight undo
+    }));
+  }
+  function pushUndo() {
+    undoStack.push({ bank: currentBank, pads: snapshotPads() });
+    if (undoStack.length > 20) undoStack.shift();
+    redoStack.length = 0;
+  }
+  function doUndo() {
+    const snap = undoStack.pop();
+    if (!snap) return showToast("Nada para desfazer.");
+    redoStack.push({ bank: currentBank, pads: snapshotPads() });
+    currentBank = snap.bank;
+    banks[currentBank] = snap.pads;
+    renderAll();
+    showToast("Desfeito.");
+  }
+  function doRedo() {
+    const snap = redoStack.pop();
+    if (!snap) return showToast("Nada para refazer.");
+    undoStack.push({ bank: currentBank, pads: snapshotPads() });
+    currentBank = snap.bank;
+    banks[currentBank] = snap.pads;
+    renderAll();
+    showToast("Refeito.");
+  }
+
+  function getPad(bank = currentBank, idx = selectedPadIndex) {
+    return banks[bank][idx];
+  }
+
+  // =========================================================================
+  // 6. REAL 48kHz WEB AUDIO DSP ENGINE (RealTimeDspEngine.kt + MpcPadFxProcessor.kt)
+  // =========================================================================
   let audioCtx = null;
-  let masterFilter = null;
+  let masterFilterA = null;
+  let masterFilterB = null; // 24dB cascaded stage
+  let sidechainGain = null;
+  let vintageFilter = null;
+  let masterCrush = null;
   let masterDrive = null;
-  let masterGain = null;
-  let masterCompressor = null;
-  let masterAnalyser = null;
-  let masterAnalyserData = null;
-  let delayNode = null;
-  let delayFeedback = null;
+  let delayNodeL = null;
+  let delayNodeR = null;
+  let delayFbL = null;
+  let delayFbR = null;
   let delayWet = null;
   let reverbNode = null;
   let reverbWet = null;
+  let masterLimiter = null;
+  let masterGain = null;
+  let masterAnalyser = null;
+  let masterAnalyserData = null;
   let recordDest = null;
   let mediaRecorder = null;
   let recChunks = [];
@@ -274,8 +823,10 @@
   let isRecording = false;
   let isOverdub = false;
 
-  const chNodes = []; // { gain, panner, analyser, data }
-  const activeVoices = new Map();
+  const chNodes = [];
+  const activeVoices = []; // { id, bank, padIdx, choke, src, outGain, startTime }
+  let voiceIdSeq = 1;
+
   const trackAudio = new Audio();
   trackAudio.crossOrigin = "anonymous";
   let trackObjectUrl = null;
@@ -283,8 +834,8 @@
   let trackSourceNode = null;
 
   function makeDriveCurve(amount) {
-    const k = amount * 60;
-    const n = 256;
+    const k = amount * 65;
+    const n = 512;
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
@@ -293,14 +844,48 @@
     return curve;
   }
 
-  function makeReverbIR(ctx, seconds = 1.6, decay = 2.6) {
+  function makeCrushCurve(amount) {
+    const n = 512;
+    const curve = new Float32Array(n);
+    if (amount <= 0.01) {
+      for (let i = 0; i < n; i++) curve[i] = (i * 2) / n - 1;
+      return curve;
+    }
+    const steps = Math.max(4, Math.round(64 - amount * 58));
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.round(x * steps) / steps;
+    }
+    return curve;
+  }
+
+  // Zero-Ducking Analog Soft-Limiter (knee 0.78, ceiling 0.80..0.98)
+  function makeSoftLimiterCurve(ceiling) {
+    const knee = 0.78;
+    const ceil = clamp(ceiling, 0.80, 0.98);
+    const n = 1024;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / (n - 1) - 1;
+      const a = Math.abs(x);
+      if (a <= knee) {
+        curve[i] = x;
+      } else {
+        const excess = a - knee;
+        const span = Math.max(0.01, ceil - knee);
+        const soft = knee + span * Math.tanh(excess / span);
+        curve[i] = Math.sign(x) * soft;
+      }
+    }
+    return curve;
+  }
+
+  function makeReverbIR(ctx, seconds = 1.65, decay = 2.6) {
     const len = Math.floor(ctx.sampleRate * seconds);
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     return buf;
   }
@@ -309,34 +894,67 @@
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      audioCtx = new AC();
+      try {
+        audioCtx = new AC({ sampleRate: TARGET_SR, latencyHint: "interactive" });
+      } catch (_) {
+        audioCtx = new AC();
+      }
 
-      masterFilter = audioCtx.createBiquadFilter();
-      masterFilter.type = "lowpass";
-      masterFilter.frequency.value = fxState.cutoff;
-      masterFilter.Q.value = fxState.reso;
+      sidechainGain = audioCtx.createGain();
+      sidechainGain.gain.value = 1;
+
+      vintageFilter = audioCtx.createBiquadFilter();
+      vintageFilter.type = "lowpass";
+      vintageFilter.frequency.value = 20000;
+      vintageFilter.Q.value = 0.5;
+
+      masterFilterA = audioCtx.createBiquadFilter();
+      masterFilterA.type = fxState.filterType;
+      masterFilterA.frequency.value = fxState.cutoff;
+      masterFilterA.Q.value = 0.6 + fxState.reso * 11;
+
+      masterFilterB = audioCtx.createBiquadFilter();
+      masterFilterB.type = fxState.filterType;
+      masterFilterB.frequency.value = fxState.filter24 ? fxState.cutoff : 20000;
+      masterFilterB.Q.value = fxState.filter24 ? (0.6 + fxState.reso * 7) : 0.1;
+
+      masterCrush = audioCtx.createWaveShaper();
+      masterCrush.curve = makeCrushCurve(fxState.crush);
 
       masterDrive = audioCtx.createWaveShaper();
       masterDrive.curve = makeDriveCurve(fxState.drive);
       masterDrive.oversample = "2x";
 
-      delayNode = audioCtx.createDelay(1.5);
-      delayNode.delayTime.value = Math.min(1.2, (60 / bpm) * 0.75);
-      delayFeedback = audioCtx.createGain();
-      delayFeedback.gain.value = fxState.delayFb;
+      // Ping-pong tempo-synced delay
+      delayNodeL = audioCtx.createDelay(1.6);
+      delayNodeR = audioCtx.createDelay(1.6);
+      delayFbL = audioCtx.createGain();
+      delayFbR = audioCtx.createGain();
+      const beatSec = 60 / Math.max(60, bpm);
+      delayNodeL.delayTime.value = clamp(beatSec * 0.75, 0.05, 1.4);
+      delayNodeR.delayTime.value = clamp(beatSec * 0.5, 0.05, 1.4);
+      delayFbL.gain.value = fxState.delayFb;
+      delayFbR.gain.value = fxState.delayFb;
       delayWet = audioCtx.createGain();
       delayWet.gain.value = fxState.delayMix;
+
+      const delMerge = audioCtx.createChannelMerger(2);
+      delayNodeL.connect(delayFbL);
+      delayFbL.connect(delayNodeR);
+      delayNodeR.connect(delayFbR);
+      delayFbR.connect(delayNodeL);
+      delayNodeL.connect(delMerge, 0, 0);
+      delayNodeR.connect(delMerge, 0, 1);
+      delMerge.connect(delayWet);
 
       reverbNode = audioCtx.createConvolver();
       reverbNode.buffer = makeReverbIR(audioCtx);
       reverbWet = audioCtx.createGain();
       reverbWet.gain.value = fxState.reverbMix;
 
-      masterCompressor = audioCtx.createDynamicsCompressor();
-      masterCompressor.threshold.value = -10;
-      masterCompressor.ratio.value = 6;
-      masterCompressor.attack.value = 0.004;
-      masterCompressor.release.value = 0.14;
+      masterLimiter = audioCtx.createWaveShaper();
+      masterLimiter.curve = makeSoftLimiterCurve(fxState.ceiling);
+      masterLimiter.oversample = "4x";
 
       masterGain = audioCtx.createGain();
       masterGain.gain.value = masterVol;
@@ -345,20 +963,20 @@
       masterAnalyser.fftSize = 64;
       masterAnalyserData = new Uint8Array(masterAnalyser.frequencyBinCount);
 
-      masterFilter.connect(masterDrive);
-      masterDrive.connect(masterCompressor);
+      sidechainGain.connect(vintageFilter);
+      vintageFilter.connect(masterFilterA);
+      masterFilterA.connect(masterFilterB);
+      masterFilterB.connect(masterCrush);
+      masterCrush.connect(masterDrive);
 
-      masterDrive.connect(delayNode);
-      delayNode.connect(delayFeedback);
-      delayFeedback.connect(delayNode);
-      delayNode.connect(delayWet);
-      delayWet.connect(masterCompressor);
-
+      masterDrive.connect(masterLimiter);
+      masterDrive.connect(delayNodeL);
+      delayWet.connect(masterLimiter);
       masterDrive.connect(reverbNode);
       reverbNode.connect(reverbWet);
-      reverbWet.connect(masterCompressor);
+      reverbWet.connect(masterLimiter);
 
-      masterCompressor.connect(masterGain);
+      masterLimiter.connect(masterGain);
       masterGain.connect(masterAnalyser);
       masterAnalyser.connect(audioCtx.destination);
 
@@ -374,474 +992,579 @@
         if (p) p.pan.value = ch.pan;
         const an = audioCtx.createAnalyser();
         an.fftSize = 32;
-        if (p) { g.connect(p); p.connect(an); }
-        else { g.connect(an); }
-        an.connect(masterFilter);
+        if (p) { g.connect(p); p.connect(an); } else { g.connect(an); }
+        an.connect(sidechainGain);
         chNodes[idx] = { gain: g, panner: p, analyser: an, data: new Uint8Array(an.frequencyBinCount) };
       });
+      applyVintageMode(vintageMode);
+      updateBusGains();
     }
     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
 
-  function createNoiseBuffer(ctx, duration = 0.6) {
-    const len = Math.floor(ctx.sampleRate * duration);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
-  function computeBarsFromBuffer(buffer) {
-    if (!buffer) return [0.2,0.4,0.6,0.8,0.5,0.7,0.4,0.6,0.3,0.5,0.3,0.2];
-    const ch = buffer.getChannelData(0);
-    const seg = Math.max(1, Math.floor(ch.length / 12));
-    const bars = [];
-    for (let i = 0; i < 12; i++) {
-      let peak = 0.08;
-      const start = i * seg;
-      const end = Math.min(ch.length, start + seg);
-      const step = Math.max(1, Math.floor((end - start) / 60));
-      for (let j = start; j < end; j += step) {
-        const v = Math.abs(ch[j]);
-        if (v > peak) peak = v;
+  function applyVintageMode(mode) {
+    vintageMode = mode;
+    if (vintageFilter && masterCrush && audioCtx) {
+      const now = audioCtx.currentTime;
+      if (mode === "MPC60") {
+        vintageFilter.frequency.setTargetAtTime(11800, now, 0.02);
+        vintageFilter.Q.setTargetAtTime(1.1, now, 0.02);
+        masterCrush.curve = makeCrushCurve(Math.max(fxState.crush, 0.35));
+      } else if (mode === "MPC3000") {
+        vintageFilter.frequency.setTargetAtTime(15500, now, 0.02);
+        vintageFilter.Q.setTargetAtTime(0.85, now, 0.02);
+        masterCrush.curve = makeCrushCurve(Math.max(fxState.crush, 0.14));
+      } else if (mode === "SP1200") {
+        vintageFilter.frequency.setTargetAtTime(8400, now, 0.02);
+        vintageFilter.Q.setTargetAtTime(1.75, now, 0.02);
+        masterCrush.curve = makeCrushCurve(Math.max(fxState.crush, 0.58));
+      } else {
+        vintageFilter.frequency.setTargetAtTime(20000, now, 0.02);
+        vintageFilter.Q.setTargetAtTime(0.5, now, 0.02);
+        masterCrush.curve = makeCrushCurve(fxState.crush);
       }
-      bars.push(Math.min(0.98, Math.max(0.14, peak)));
     }
-    return bars;
-  }
-
-  function clonePad(p) {
-    return { ...p, bars: (p.bars || []).slice() };
-  }
-
-  // ---------- Studio State ----------
-  let activeTab = "MAIN";
-  let currentBank = 0;
-  let selectedPadIndex = 0;
-  let layoutIdx = 0;
-  let bpm = 130;
-  let tapTimes = [];
-  let swingPct = 0;
-  let masterVol = 1.0;
-  let lightTheme = false;
-  let padEditMode = false;
-  let trkMuteMode = false;
-  let swapSourceIdx = null;
-  let clipboardPad = null;
-  let slideEnabled = false;
-  let selOnlyMode = false;
-  let pad3dMode = false;
-  let padMuteMode = false;
-  let latchMode = false;
-  let pitch16Mode = false;
-  let rightDrawerOpen = false;
-  let ledsEnabled = true;
-  let noticeHidden = false;
-  let metroEnabled = false;
-  let isPlayingSeq = false;
-  let seqStep = -1;
-  let seqTimer = null;
-  let repeatTimer = null;
-  let macroTimer = null;
-  let repeatDiv = 4;
-  let stripPitchSemis = 0;
-  let waveZoom = 1;
-  let wavePan = 0;
-  let xyFxMode = "lowpass";
-  let xyHold = false;
-  let synth808Oct = 2;
-  let synth808Sub = true;
-  let scaleMode = "auto";
-  let loadedLibrary = [];
-  let undoStack = [];
-  let redoStack = [];
-  let mutedPads = new Set();
-  let pushedHistory = false;
-
-  const fxState = {
-    cutoff: 18000,
-    reso: 0.7,
-    delayMix: 0,
-    delayFb: 0.32,
-    reverbMix: 0.12,
-    drive: 0
-  };
-
-  const mixerChannels = [
-    { name: "DRUMS", gain: 0.95, pan: 0, mute: false, solo: false },
-    { name: "BASS",  gain: 0.90, pan: 0, mute: false, solo: false },
-    { name: "PERC",  gain: 0.85, pan: 0, mute: false, solo: false },
-    { name: "SYNTH", gain: 0.80, pan: 0, mute: false, solo: false }
-  ];
-
-  function createFactoryBankA() {
-    return Array.from({ length: 16 }, (_, pIdx) => {
-      const fp = FACTORY_PADS[pIdx];
-      return {
-        name: fp.name,
-        note: fp.note,
-        color: fp.color,
-        type: fp.type,
-        buffer: null,
-        bars: fp.bars.slice(),
-        volume: 0.92,
-        pitch: 0,
-        pan: 0,
-        trimStart: 0,
-        trimEnd: 1,
-        playMode: fp.loop ? "loop" : "oneshot",
-        loop: fp.loop,
-        choke: fp.choke
-      };
+    document.querySelectorAll("#mpxVintageRow [data-vintage]").forEach((el) => {
+      el.classList.toggle("on", el.dataset.vintage === mode);
     });
   }
 
-  const banks = BANKS.map((_, bIdx) => {
-    if (bIdx === 0) return createFactoryBankA();
-    return Array.from({ length: 16 }, (_, pIdx) => ({
-      name: "VAZIO",
-      note: "C5",
-      color: EXTRA_COLORS[pIdx],
-      type: "empty",
-      buffer: null,
-      bars: [0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],
-      volume: 0.92,
-      pitch: 0,
-      pan: 0,
-      trimStart: 0,
-      trimEnd: 1,
-      playMode: "oneshot",
-      loop: false,
-      choke: 0
-    }));
-  });
-
-  function getPad(bIdx = currentBank, pIdx = selectedPadIndex) {
-    return banks[bIdx][pIdx];
+  function updateMasterFilterNodes() {
+    if (!masterFilterA || !masterFilterB || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    masterFilterA.type = fxState.filterType;
+    masterFilterA.frequency.setTargetAtTime(fxState.cutoff, now, 0.015);
+    masterFilterA.Q.setTargetAtTime(0.6 + fxState.reso * 11, now, 0.015);
+    masterFilterB.type = fxState.filterType;
+    if (fxState.filter24) {
+      masterFilterB.frequency.setTargetAtTime(fxState.cutoff, now, 0.015);
+      masterFilterB.Q.setTargetAtTime(0.5 + fxState.reso * 7, now, 0.015);
+    } else {
+      masterFilterB.type = "lowpass";
+      masterFilterB.frequency.setTargetAtTime(20000, now, 0.015);
+      masterFilterB.Q.setTargetAtTime(0.1, now, 0.015);
+    }
   }
 
-  function pushUndo() {
+  function updateBusGains() {
+    const anySolo = mixerChannels.some((c) => c.solo);
+    mixerChannels.forEach((c, i) => {
+      const node = chNodes[i];
+      if (!node || !audioCtx) return;
+      const audible = anySolo ? c.solo : !c.mute;
+      node.gain.gain.setTargetAtTime(audible ? c.gain : 0, audioCtx.currentTime, 0.01);
+      if (node.panner) node.panner.pan.setTargetAtTime(c.pan, audioCtx.currentTime, 0.01);
+    });
+  }
+
+  function getOrBuildAudioBuffer(pad) {
+    if (!audioCtx || !pad || pad.type === "empty" || !pad.pcm || pad.pcm.length === 0) return null;
+    if (!pad.buffer || pad.buffer.sampleRate !== pad.sampleRate || pad.buffer.length !== pad.pcm.length) {
+      const buf = audioCtx.createBuffer(1, pad.pcm.length, pad.sampleRate || TARGET_SR);
+      buf.getChannelData(0).set(pad.pcm);
+      pad.buffer = buf;
+    }
+    return pad.buffer;
+  }
+
+  function stopVoice(v, fast = true) {
+    if (!v) return;
     try {
-      undoStack.push({
-        bank: currentBank,
-        pads: banks[currentBank].map(clonePad)
-      });
-      if (undoStack.length > 20) undoStack.shift();
-      redoStack.length = 0;
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      if (v.outGain && audioCtx) {
+        v.outGain.gain.cancelScheduledValues(now);
+        v.outGain.gain.setValueAtTime(Math.max(0.0001, v.outGain.gain.value), now);
+        v.outGain.gain.linearRampToValueAtTime(0.0001, now + (fast ? 0.005 : 0.04));
+      }
+      if (v.src && audioCtx) v.src.stop(now + (fast ? 0.008 : 0.05));
     } catch (_) {}
   }
 
-  function doUndo() {
-    const snap = undoStack.pop();
-    if (!snap) { showToast("Nada para desfazer."); return; }
-    redoStack.push({ bank: snap.bank, pads: banks[snap.bank].map(clonePad) });
-    banks[snap.bank] = snap.pads.map(clonePad);
-    renderPadGrid();
-    renderSampleEditor();
-    showToast("Ação desfeita!");
-  }
-
-  function doRedo() {
-    const snap = redoStack.pop();
-    if (!snap) { showToast("Nada para refazer."); return; }
-    undoStack.push({ bank: snap.bank, pads: banks[snap.bank].map(clonePad) });
-    banks[snap.bank] = snap.pads.map(clonePad);
-    renderPadGrid();
-    renderSampleEditor();
-    showToast("Ação refeita!");
-  }
-
-  function channelForPad(pIdx) {
-    if (pIdx === 0 || pIdx === 6 || pIdx === 12) return 0; // DRUMS
-    if (pIdx === 1 || pIdx === 2 || pIdx === 14) return 1; // BASS
-    if (pIdx === 3 || pIdx === 8 || pIdx === 9 || pIdx === 10 || pIdx === 11) return 2; // PERC
-    return 3; // SYNTH
-  }
-
-  function isChannelAudible(chIdx) {
-    const anySolo = mixerChannels.some((c) => c.solo);
-    if (anySolo) return mixerChannels[chIdx].solo && !mixerChannels[chIdx].mute;
-    return !mixerChannels[chIdx].mute;
-  }
-
-  function stopPadVoice(key) {
-    const v = activeVoices.get(key);
-    if (v) {
-      try { v.stop(); } catch (_) {}
-      activeVoices.delete(key);
+  function stopAllAudio(clearSeq = true) {
+    while (activeVoices.length) stopVoice(activeVoices.pop(), true);
+    if (clearSeq) {
+      if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+      isPlayingSeq = false;
+      seqStep = -1;
+      highlightSeqPlayhead(-1);
     }
-  }
-
-  function stopAllAudio(alsoStopTrack = true) {
-    activeVoices.forEach((v) => { try { v.stop(); } catch (_) {} });
-    activeVoices.clear();
-    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
     if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
     if (macroTimer) { clearInterval(macroTimer); macroTimer = null; }
-    isPlayingSeq = false;
-    seqStep = -1;
-    if (alsoStopTrack) {
-      try { trackAudio.pause(); } catch (_) {}
-    }
+    try { trackAudio.pause(); } catch (_) {}
     updateTransportUI();
-    highlightSeqPlayhead(-1);
   }
 
-  // Synth engine for Bank A factory pads
-  function playFactorySynth(ctx, pad, dest, pitchOffsetSemis = 0, vel = 1) {
-    const now = ctx.currentTime;
-    const rate = Math.pow(2, (pad.pitch + pitchOffsetSemis) / 12);
-    const vol = Math.max(0.01, Math.min(1.4, pad.volume * vel));
-    const g = ctx.createGain();
-    g.connect(dest);
-    let stopFn = () => { try { g.disconnect(); } catch (_) {} };
+  function triggerSidechainDuck() {
+    if (!sidechainGain || !audioCtx || fxState.sidechain <= 0.01) return;
+    const now = audioCtx.currentTime;
+    const depth = clamp(1 - fxState.sidechain * 0.86, 0.12, 1);
+    sidechainGain.gain.cancelScheduledValues(now);
+    sidechainGain.gain.setValueAtTime(depth, now);
+    sidechainGain.gain.exponentialRampToValueAtTime(1, now + Math.max(0.08, (60 / Math.max(60, bpm)) * 0.45));
+  }
 
-    if (pad.type === "kick" || pad.type === "bass808" || pad.type === "sub") {
-      const osc = ctx.createOscillator();
-      osc.type = pad.type === "sub" ? "triangle" : "sine";
-      const baseF = pad.type === "kick" ? 158 : pad.type === "bass808" ? 115 : 78;
-      osc.frequency.setValueAtTime(baseF * rate, now);
-      osc.frequency.exponentialRampToValueAtTime((pad.type === "kick" ? 42 : 34) * rate, now + (pad.type === "kick" ? 0.16 : 0.36));
-      const dur = pad.type === "kick" ? 0.32 : 0.68;
-      g.gain.setValueAtTime(vol * 0.95, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(g);
-      osc.start(now);
-      osc.stop(now + dur + 0.04);
-      stopFn = () => { try { osc.stop(); osc.disconnect(); } catch (_) {} };
-    } else if (pad.type === "snare" || pad.type === "clap" || pad.type === "hat" || pad.type === "scratch") {
-      const src = ctx.createBufferSource();
-      src.buffer = createNoiseBuffer(ctx, pad.type === "hat" ? 0.12 : 0.28);
-      src.playbackRate.value = Math.max(0.4, Math.min(2.2, rate));
-      const f = ctx.createBiquadFilter();
-      f.type = pad.type === "hat" ? "highpass" : "bandpass";
-      f.frequency.value = (pad.type === "hat" ? 7200 : pad.type === "clap" ? 1600 : pad.type === "scratch" ? 2100 : 1200) * rate;
-      f.Q.value = pad.type === "scratch" ? 4.5 : 1.2;
-      const dur = pad.type === "hat" ? 0.09 : 0.22;
-      g.gain.setValueAtTime(vol * 0.65, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(f); f.connect(g);
-      src.start(now); src.stop(now + dur + 0.03);
-      stopFn = () => { try { src.stop(); src.disconnect(); } catch (_) {} };
-    } else if (pad.type === "atabaque" || pad.type === "perc" || pad.type === "olodun" || pad.type === "rim") {
-      const osc = ctx.createOscillator();
-      osc.type = pad.type === "rim" ? "square" : "triangle";
-      const baseF = pad.type === "atabaque" ? 220 : pad.type === "olodun" ? 165 : pad.type === "rim" ? 520 : 310;
-      osc.frequency.setValueAtTime(baseF * rate, now);
-      osc.frequency.exponentialRampToValueAtTime(baseF * 0.45 * rate, now + 0.18);
-      g.gain.setValueAtTime(vol * 0.72, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(g); osc.start(now); osc.stop(now + 0.25);
-      stopFn = () => { try { osc.stop(); osc.disconnect(); } catch (_) {} };
-    } else {
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      osc1.type = pad.type === "brass" || pad.type === "riser" ? "sawtooth" : "triangle";
-      osc2.type = "sawtooth";
-      const baseF = pad.type === "brass" ? 196 : pad.type === "riser" ? 260 : 220;
-      osc1.frequency.setValueAtTime(baseF * rate, now);
-      osc2.frequency.setValueAtTime(baseF * 1.25 * rate, now);
-      if (pad.type === "riser") {
-        osc1.frequency.exponentialRampToValueAtTime(baseF * 2.4 * rate, now + 0.45);
-        osc2.frequency.exponentialRampToValueAtTime(baseF * 3.0 * rate, now + 0.45);
+  // Trigger pad with isolated per-pad FX rack (MpcPadFxProcessor.kt)
+  function triggerPad(bankIdx, padIdx, extraSemis = 0, vel = 1.0, userGesture = false) {
+    if (userGesture && !ensureStartedByUserGesture()) { renderTimerUI(); return; }
+    if (!canMakeSound()) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    const pad = banks[bankIdx]?.[padIdx];
+    if (!pad || pad.type === "empty" || pad.muted) return;
+
+    const buf = getOrBuildAudioBuffer(pad);
+    if (!buf) return;
+
+    // Enforce choke group & mono retrigger
+    for (let i = activeVoices.length - 1; i >= 0; i--) {
+      const v = activeVoices[i];
+      if ((pad.choke > 0 && v.choke === pad.choke) || (pad.monoRetrigger && v.bank === bankIdx && v.padIdx === padIdx)) {
+        stopVoice(v, true);
+        activeVoices.splice(i, 1);
       }
-      const f = ctx.createBiquadFilter();
-      f.type = "lowpass";
-      f.frequency.setValueAtTime(pad.type === "brass" ? 1400 : 2400, now);
-      const dur = pad.type === "riser" ? 0.52 : 0.36;
-      g.gain.setValueAtTime(vol * 0.46, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc1.connect(f); osc2.connect(f); f.connect(g);
-      osc1.start(now); osc2.start(now);
-      osc1.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
-      stopFn = () => { try { osc1.stop(); osc2.stop(); } catch (_) {} };
     }
-    return { stop: stopFn };
-  }
-
-  function triggerPad(bIdx, pIdx, pitchOverrideSemis = 0, vel = 1, fromGesture = false) {
-    if (fromGesture) {
-      if (!ensureStartedByUserGesture()) return;
-    } else if (!canMakeSound()) {
-      return;
-    }
-    const padKey = `${bIdx}-${pIdx}`;
-    if (mutedPads.has(padKey)) return;
-    const chIdx = channelForPad(pIdx);
-    if (!isChannelAudible(chIdx)) return;
-
-    const ctx = ensureAudio();
-    const chNode = chNodes[chIdx];
-    if (!ctx || !chNode) return;
-    const pad = banks[bIdx][pIdx];
-    if (pad.type === "empty" && !pad.buffer) return;
-
-    if (latchMode && activeVoices.has(padKey)) {
-      stopPadVoice(padKey);
-      return;
+    // 32-voice cap
+    while (activeVoices.length >= MAX_VOICES) {
+      stopVoice(activeVoices.shift(), true);
     }
 
-    if (pad.choke > 0) {
-      banks[bIdx].forEach((other, oi) => {
-        if (other.choke === pad.choke) stopPadVoice(`${bIdx}-${oi}`);
-      });
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const totalSemis = (pad.pitch || 0) + (pad.fine || 0) / 100 + extraSemis + stripPitchSemis;
+    const bpmRatio = pad.keyLock ? 1 : (bpm / Math.max(60, pad.origBpm || 130));
+    const stretchRatio = (pad.stretch || 100) / 100;
+    src.playbackRate.value = clamp(Math.pow(2, totalSemis / 12) * bpmRatio * stretchRatio, 0.25, 4.0);
+
+    const startOffset = clamp(pad.trimStart, 0, 0.96) * buf.duration;
+    const endOffset = clamp(pad.trimEnd, pad.trimStart + 0.02, 1.0) * buf.duration;
+    const regionDur = Math.max(0.02, endOffset - startOffset);
+
+    if (pad.playMode === "loop" || pad.loop) {
+      src.loop = true;
+      src.loopStart = startOffset;
+      src.loopEnd = endOffset;
     }
 
-    const flashEl = document.querySelector(`.mpx-pad[data-idx="${pIdx}"]`);
-    if (flashEl && bIdx === currentBank) {
-      flashEl.classList.add("hit");
-      setTimeout(() => flashEl.classList.remove("hit"), 120);
-    }
-
-    const dest = chNode.gain;
-    let outNode = dest;
-    if (ctx.createStereoPanner && pad.pan) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = pad.pan;
-      p.connect(dest);
-      outNode = p;
-    }
-
-    const totalPitch = pitchOverrideSemis + stripPitchSemis;
-    if (pad.buffer) {
-      const src = ctx.createBufferSource();
-      src.buffer = pad.buffer;
-      src.playbackRate.value = Math.pow(2, (pad.pitch + totalPitch) / 12);
-      src.loop = pad.playMode === "loop" || latchMode || !!pad.loop;
-      const startSec = pad.buffer.duration * Math.max(0, Math.min(0.95, pad.trimStart));
-      const endSec = pad.buffer.duration * Math.max(pad.trimStart + 0.02, Math.min(1, pad.trimEnd));
-      const dur = Math.max(0.04, endSec - startSec);
-      if (src.loop) { src.loopStart = startSec; src.loopEnd = endSec; }
-      const g = ctx.createGain();
-      g.gain.value = pad.volume * vel;
-      src.connect(g); g.connect(outNode);
-      if (src.loop) src.start(0, startSec);
-      else src.start(0, startSec, dur);
-      const voice = { stop: () => { try { src.stop(); src.disconnect(); } catch (_) {} } };
-      activeVoices.set(padKey, voice);
-      src.onended = () => { if (activeVoices.get(padKey) === voice) activeVoices.delete(padKey); };
-    } else {
-      const voice = playFactorySynth(ctx, pad, outNode, totalPitch, vel);
-      activeVoices.set(padKey, voice);
-    }
-  }
-
-  function play808Note(midi) {
-    if (!ensureStartedByUserGesture()) return;
-    const ctx = ensureAudio();
-    const chNode = chNodes[1];
-    if (!ctx || !chNode) return;
     const now = ctx.currentTime;
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq * 1.4, now);
-    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.06);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.85, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-    osc.connect(g);
-    g.connect(chNode.gain);
-    if (synth808Sub) {
-      const sub = ctx.createOscillator();
-      sub.type = "triangle";
-      sub.frequency.value = freq * 0.5;
-      const sg = ctx.createGain();
-      sg.gain.setValueAtTime(0.32, now);
-      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-      sub.connect(sg); sg.connect(chNode.gain);
-      sub.start(now); sub.stop(now + 0.7);
+    const outGain = ctx.createGain();
+    const targetLevel = clamp(pad.volume * dbToLin(pad.gainDb) * vel, 0, 2.5);
+    const fadeInSec = Math.max(0.002, (pad.fadeInMs || 0) / 1000);
+    const playDur = src.loop ? Math.max(0.25, (pad.decayMs || 1200) / 1000) : regionDur / src.playbackRate.value;
+    const fadeOutSec = Math.min(playDur * 0.6, Math.max(0.006, (pad.fadeOutMs || 0) / 1000));
+
+    outGain.gain.setValueAtTime(0.0001, now);
+    outGain.gain.linearRampToValueAtTime(Math.max(0.0001, targetLevel), now + fadeInSec);
+    if (!src.loop) {
+      const decaySec = Math.min(playDur, Math.max(0.04, (pad.decayMs || 1200) / 1000));
+      if (fadeOutSec > 0.008 || decaySec < playDur) {
+        outGain.gain.setValueAtTime(Math.max(0.0001, targetLevel), now + Math.max(fadeInSec, decaySec - fadeOutSec));
+        outGain.gain.linearRampToValueAtTime(0.0001, now + decaySec);
+      }
     }
-    osc.start(now); osc.stop(now + 0.75);
+
+    // Isolated per-pad DSP chain
+    let tail = src;
+    const fx = pad.fx;
+    if (fx.cut < 17500 || fx.res > 0.22) {
+      const pf = ctx.createBiquadFilter();
+      pf.type = "lowpass";
+      pf.frequency.value = clamp(fx.cut, 80, 18000);
+      pf.Q.value = 0.6 + fx.res * 12;
+      tail.connect(pf);
+      tail = pf;
+    }
+    if (fx.od > 0.02) {
+      const od = ctx.createWaveShaper();
+      od.curve = makeDriveCurve(fx.od);
+      tail.connect(od);
+      tail = od;
+    }
+    if (fx.cmp > 0.02) {
+      const cp = ctx.createDynamicsCompressor();
+      cp.threshold.value = -8 - fx.cmp * 22;
+      cp.ratio.value = 2 + fx.cmp * 10;
+      cp.attack.value = 0.004;
+      cp.release.value = 0.1;
+      tail.connect(cp);
+      tail = cp;
+    }
+    if (fx.cho > 0.02) {
+      const chD = ctx.createDelay(0.05);
+      chD.delayTime.value = 0.016;
+      const chLfo = ctx.createOscillator();
+      const chAmt = ctx.createGain();
+      chLfo.frequency.value = 1.6;
+      chAmt.gain.value = 0.004 * fx.cho;
+      chLfo.connect(chAmt);
+      chAmt.connect(chD.delayTime);
+      chLfo.start(now);
+      chLfo.stop(now + playDur + 0.5);
+      const chMix = ctx.createGain();
+      chMix.gain.value = fx.cho * 0.55;
+      tail.connect(chD);
+      chD.connect(chMix);
+      chMix.connect(outGain);
+    }
+
+    tail.connect(outGain);
+
+    // Per-pad delay / echo / reverb sends (isolated wet paths!)
+    const destNode = chNodes[pad.bus]?.gain || sidechainGain;
+    if (fx.del > 0.02 || fx.echo > 0.02) {
+      const pd = ctx.createDelay(1.2);
+      const beatSec = 60 / Math.max(60, bpm);
+      pd.delayTime.value = clamp(fx.echo > fx.del ? beatSec * 0.75 : beatSec * 0.375, 0.06, 1.1);
+      const fb = ctx.createGain();
+      fb.gain.value = clamp(Math.max(fx.delFb, fx.echo * 0.68), 0, 0.85);
+      const wet = ctx.createGain();
+      wet.gain.value = Math.max(fx.del, fx.echo) * 0.8;
+      outGain.connect(pd);
+      pd.connect(fb);
+      fb.connect(pd);
+      pd.connect(wet);
+      wet.connect(destNode);
+    }
+    if (fx.rev > 0.02 && reverbNode) {
+      const rw = ctx.createGain();
+      rw.gain.value = fx.rev * 0.75;
+      outGain.connect(rw);
+      rw.connect(reverbNode);
+    }
+
+    if (ctx.createStereoPanner && Math.abs(pad.pan) > 0.01) {
+      const pn = ctx.createStereoPanner();
+      pn.pan.value = pad.pan;
+      outGain.connect(pn);
+      pn.connect(destNode);
+    } else {
+      outGain.connect(destNode);
+    }
+
+    if (pad.bus === 0 && (pad.type === "kick" || pad.type === "mandelao" || pad.type === "battle_kick")) {
+      triggerSidechainDuck();
+    }
+
+    const vid = voiceIdSeq++;
+    const voice = { id: vid, bank: bankIdx, padIdx, choke: pad.choke, src, outGain, startTime: now };
+    activeVoices.push(voice);
+
+    src.onended = () => {
+      const ix = activeVoices.findIndex((x) => x.id === vid);
+      if (ix >= 0) activeVoices.splice(ix, 1);
+    };
+
+    try {
+      if (src.loop) src.start(now, startOffset);
+      else src.start(now, startOffset, regionDur);
+    } catch (_) {}
+
+    // Live pad LED feedback + record into sequencer if OVD/REC
+    if (bankIdx === currentBank) {
+      const el = document.querySelector(`.mpx-pad[data-idx="${padIdx}"]`);
+      if (el) {
+        el.classList.add("hit");
+        clearTimeout(el._hitTid);
+        el._hitTid = setTimeout(() => el.classList.remove("hit"), 110);
+      }
+    }
+    if (isRecording && isOverdub && isPlayingSeq && seqStep >= 0) {
+      patterns[currentPattern][padIdx][seqStep] = Math.round(clamp(vel * 127, 40, 127));
+      if (activeTab === "GRID") renderSeqGrid();
+    }
+  }
+
+  // Real 808 / Mandelão / Acid Lead / Poly Chord Synth
+  function trigger808Note(noteIdx, userBtn) {
+    if (!ensureStartedByUserGesture()) { renderTimerUI(); return; }
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    const midi = (synth808Oct + 1) * 12 + noteIdx - (synth808Sub ? 12 : 0);
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const now = ctx.currentTime;
+    const decSec = clamp(synthCfg.decay / 1000, 0.15, 2.5);
+    const glideSec = clamp(synthCfg.glide / 1000, 0.002, 0.2);
+
+    const oscs = synthMode === "POLY_CHORD"
+      ? [freq, freq * Math.pow(2, 3 / 12), freq * Math.pow(2, 7 / 12)]
+      : [freq];
+
+    const flt = ctx.createBiquadFilter();
+    flt.type = "lowpass";
+    flt.frequency.value = synthCfg.cutoff;
+    flt.Q.value = synthMode === "ACID_LEAD" ? 9 : 1.5;
+
+    const drv = ctx.createWaveShaper();
+    drv.curve = makeDriveCurve(synthCfg.drive);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.75, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + decSec);
+
+    oscs.forEach((f) => {
+      const o = ctx.createOscillator();
+      o.type = synthMode === "ACID_LEAD" ? "sawtooth" : synthMode === "POLY_CHORD" ? "triangle" : "sine";
+      const startF = synthMode === "ACID_LEAD" ? lastSynthFreq : f * (1 + synthCfg.punch * 2.2);
+      o.frequency.setValueAtTime(startF, now);
+      if (synthMode === "ACID_LEAD") o.frequency.exponentialRampToValueAtTime(f, now + glideSec);
+      else o.frequency.exponentialRampToValueAtTime(f, now + 0.055);
+      if (synthMode === "MANDELAO_BASS") {
+        const sub = ctx.createOscillator();
+        sub.type = "square";
+        sub.frequency.setValueAtTime(f * 0.5, now);
+        const sg = ctx.createGain(); sg.gain.value = 0.22;
+        sub.connect(sg); sg.connect(flt);
+        sub.start(now); sub.stop(now + decSec + 0.05);
+      }
+      o.connect(flt);
+      o.start(now);
+      o.stop(now + decSec + 0.05);
+    });
+    lastSynthFreq = freq;
+
+    flt.connect(drv);
+    drv.connect(g);
+    g.connect(chNodes[1]?.gain || sidechainGain);
+
+    if (userBtn) {
+      userBtn.classList.add("active");
+      setTimeout(() => userBtn.classList.remove("active"), 180);
+    }
   }
 
   function playMetronomeClick(accent) {
-    if (!metroEnabled || !canMakeSound()) return;
-    const ctx = ensureAudio();
-    if (!ctx || !masterFilter) return;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.frequency.value = accent ? 1480 : 980;
-    g.gain.setValueAtTime(accent ? 0.22 : 0.12, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
-    osc.connect(g); g.connect(masterFilter);
-    osc.start(); osc.stop(ctx.currentTime + 0.05);
+    if (!audioCtx || !metroEnabled) return;
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "triangle";
+    o.frequency.value = accent ? 1600 : 1080;
+    g.gain.setValueAtTime(accent ? 0.16 : 0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    o.connect(g);
+    g.connect(masterGain);
+    o.start(now);
+    o.stop(now + 0.05);
+  }
+
+  // =========================================================================
+  // 7. SEQUENCER & 8-BAR ARRANGER ENGINE
+  // =========================================================================
+  function getStepDurationMs(stepIdx) {
+    const q = QUANTIZE_MODES[quantizeIdx];
+    const beatMs = (60 / Math.max(60, bpm)) * 1000;
+    let base = beatMs / 4;
+    if (q === "1/8") base = beatMs / 2;
+    else if (q === "1/32") base = beatMs / 8;
+    else if (q === "1/16T") base = beatMs / 3;
+    const sw = (swingPct - 50) / 50; // 0..0.5
+    return stepIdx % 2 === 0 ? base * (1 + sw * 0.4) : base * (1 - sw * 0.4);
   }
 
   function scheduleNextStep() {
-    if (!isPlayingSeq || !canMakeSound()) { stopAllAudio(true); return; }
-    seqStep = (seqStep + 1) % 16;
-    if (seqStep % 4 === 0) playMetronomeClick(seqStep === 0);
-    const pat = patterns[currentPattern];
-    SEQ_DEFS.forEach((def, rIdx) => {
-      if (pat[rIdx] && pat[rIdx][seqStep]) triggerPad(0, def.padIdx, 0, 1, false);
-    });
-    highlightSeqPlayhead(seqStep);
-    const baseMs = (60 / Math.max(60, Math.min(200, bpm)) / 4) * 1000;
-    const swingFactor = (seqStep % 2 === 0 ? 1 + swingPct / 100 : 1 - swingPct / 100);
-    seqTimer = setTimeout(scheduleNextStep, Math.max(35, baseMs * swingFactor));
-  }
+    if (!isPlayingSeq) return;
+    if (!canMakeSound()) { stopAllAudio(true); renderTimerUI(); return; }
 
-  function startSeq() {
-    if (!ensureStartedByUserGesture()) return;
-    if (seqTimer) clearTimeout(seqTimer);
-    isPlayingSeq = true;
-    seqStep = -1;
-    updateTransportUI();
-    scheduleNextStep();
+    seqStep = (seqStep + 1) % 16;
+    if (seqStep === 0 && arrangerMode) {
+      activeBar = (activeBar + 1) % 8;
+      for (let r = 0; r < 4; r++) {
+        if (arrangerBars[r][activeBar]) { currentPattern = r; break; }
+      }
+      if (activeTab === "GRID") renderArranger();
+    }
+
+    const pat = patterns[currentPattern];
+    if (seqStep % 4 === 0) playMetronomeClick(seqStep === 0);
+    for (let p = 0; p < 16; p++) {
+      const vel = pat[p][seqStep];
+      if (vel > 0) triggerPad(currentBank, p, 0, vel / 127, false);
+    }
+    highlightSeqPlayhead(seqStep);
+    seqTimer = setTimeout(scheduleNextStep, Math.max(30, getStepDurationMs(seqStep)));
   }
 
   function toggleSeq() {
+    if (!ensureStartedByUserGesture()) { renderTimerUI(); return; }
     if (isPlayingSeq) {
       if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
-      isPlayingSeq = false; seqStep = -1;
+      isPlayingSeq = false;
+      seqStep = -1;
       highlightSeqPlayhead(-1);
-      updateTransportUI();
     } else {
-      startSeq();
+      ensureAudio();
+      isPlayingSeq = true;
+      seqStep = -1;
+      scheduleNextStep();
     }
+    updateTransportUI();
   }
 
-  // ---------- Live Recorder (MediaRecorder) ----------
-  function toggleRecording(overdub = false) {
-    if (!ensureStartedByUserGesture()) return;
-    const ctx = ensureAudio();
-    if (!ctx || !recordDest || !window.MediaRecorder) {
-      showToast("Gravação ao vivo não suportada neste navegador.");
-      return;
-    }
-    if (isRecording && mediaRecorder) {
-      mediaRecorder.stop();
+  function highlightSeqPlayhead(step) {
+    document.querySelectorAll("#mpxSeqGrid .playhead").forEach((el) => el.classList.remove("playhead"));
+    document.querySelectorAll("#mpxSeqGrid .mpx-seq-ruler .now").forEach((el) => el.classList.remove("now"));
+    if (step < 0) return;
+    const r = document.querySelector(`#mpxSeqGrid .mpx-seq-ruler span[data-step="${step}"]`);
+    if (r) r.classList.add("now");
+    document.querySelectorAll(`#mpxSeqGrid .mpx-seq-cell[data-step="${step}"]`).forEach((c) => c.classList.add("playhead"));
+  }
+
+  // =========================================================================
+  // 8. LIVE RECORDER + REAL 48kHz 24-BIT OFFLINE .WAV EXPORT
+  // =========================================================================
+  function toggleRecording(overdub) {
+    if (!ensureStartedByUserGesture()) { renderTimerUI(); return; }
+    ensureAudio();
+    if (isRecording) {
       isRecording = false;
       isOverdub = false;
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
       updateTransportUI();
+      return;
+    }
+    if (overdub) {
+      isRecording = true;
+      isOverdub = true;
+      if (!isPlayingSeq) toggleSeq();
+      showToast("OVERDUB ativo: toque nos pads para gravar no sequenciador!");
+      updateTransportUI();
+      return;
+    }
+    if (!recordDest || typeof MediaRecorder === "undefined") {
+      showToast("Gravador ao vivo não suportado neste navegador.");
       return;
     }
     try {
       recChunks = [];
-      isOverdub = overdub;
       mediaRecorder = new MediaRecorder(recordDest.stream);
-      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+      mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recChunks.push(ev.data); };
       mediaRecorder.onstop = () => {
-        if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
         const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
         recBlobUrl = URL.createObjectURL(blob);
         const dl = $("mpxDownloadRecBtn"); if (dl) dl.disabled = false;
-        const st = $("mpxRecStatus"); if (st) st.textContent = `Gravação pronta (${Math.round(blob.size / 1024)} KB) — clique em Baixar!`;
-        showToast("Gravação concluída! Baixe na aba FILES.");
+        const st = $("mpxRecStatus"); if (st) st.textContent = `Gravação pronta (${Math.round(blob.size / 1024)} KB)`;
+        showToast("Gravação pronta para baixar!");
       };
       mediaRecorder.start();
       isRecording = true;
-      const st = $("mpxRecStatus"); if (st) st.textContent = overdub ? "OVERDUB gravando..." : "Gravando ao vivo...";
+      isOverdub = false;
+      const st = $("mpxRecStatus"); if (st) st.textContent = "● Gravando áudio Master em tempo real...";
       updateTransportUI();
-      showToast(overdub ? "OVERDUB ativado!" : "Gravando mix ao vivo!");
     } catch (_) {
       showToast("Não foi possível iniciar a gravação.");
     }
   }
 
-  // ---------- Trial Timer (STRICT: ONLY COUNTS WHEN ACTIVE) ----------
+  // Genuine 24-bit Stereo RIFF/WAVE encoder
+  function encodeWav24(audioBuffer) {
+    const numCh = audioBuffer.numberOfChannels;
+    const sr = audioBuffer.sampleRate;
+    const numFrames = audioBuffer.length;
+    const bytesPerSample = 3;
+    const dataSize = numFrames * numCh * bytesPerSample;
+    const buf = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buf);
+    const ws = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+    ws(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    ws(8, "WAVE");
+    ws(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * numCh * bytesPerSample, true);
+    view.setUint16(32, numCh * bytesPerSample, true);
+    view.setUint16(34, 24, true);
+    ws(36, "data");
+    view.setUint32(40, dataSize, true);
+
+    const chans = Array.from({ length: numCh }, (_, c) => audioBuffer.getChannelData(c));
+    let ptr = 44;
+    for (let i = 0; i < numFrames; i++) {
+      for (let c = 0; c < numCh; c++) {
+        let s = clamp(chans[c][i], -1, 1);
+        let int24 = s < 0 ? Math.round(s * 8388608) : Math.round(s * 8388607);
+        int24 = clamp(int24, -8388608, 8388607);
+        view.setUint8(ptr++, int24 & 0xff);
+        view.setUint8(ptr++, (int24 >> 8) & 0xff);
+        view.setUint8(ptr++, (int24 >> 16) & 0xff);
+      }
+    }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  async function exportOfflineWav24() {
+    if (!ensureStartedByUserGesture()) { renderTimerUI(); return; }
+    const st = $("mpxRecStatus");
+    if (st) st.textContent = "Renderizando WAV 24-bit @ 48 kHz (2 compassos)...";
+    try {
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const beatSec = 60 / Math.max(60, bpm);
+      const stepSec = beatSec / 4;
+      const totalBars = 2;
+      const durSec = totalBars * 16 * stepSec + 1.2;
+      const off = new OAC(2, Math.ceil(TARGET_SR * durSec), TARGET_SR);
+
+      const lim = off.createWaveShaper();
+      lim.curve = makeSoftLimiterCurve(fxState.ceiling);
+      const mg = off.createGain();
+      mg.gain.value = masterVol;
+      lim.connect(mg);
+      mg.connect(off.destination);
+
+      const pat = patterns[currentPattern];
+      for (let bar = 0; bar < totalBars; bar++) {
+        for (let s = 0; s < 16; s++) {
+          const t0 = (bar * 16 + s) * stepSec;
+          for (let p = 0; p < 16; p++) {
+            const vel = pat[p][s];
+            if (vel <= 0) continue;
+            const pad = banks[currentBank][p];
+            if (!pad || pad.type === "empty" || !pad.pcm || pad.pcm.length < 4) continue;
+            const b = off.createBuffer(1, pad.pcm.length, pad.sampleRate || TARGET_SR);
+            b.getChannelData(0).set(pad.pcm);
+            const src = off.createBufferSource();
+            src.buffer = b;
+            src.playbackRate.value = Math.pow(2, ((pad.pitch || 0) + (pad.fine || 0) / 100) / 12);
+            const g = off.createGain();
+            g.gain.value = clamp(pad.volume * dbToLin(pad.gainDb) * (vel / 127) * 0.72, 0, 1.5);
+            src.connect(g);
+            g.connect(lim);
+            const stOff = clamp(pad.trimStart, 0, 0.96) * b.duration;
+            const enOff = clamp(pad.trimEnd, pad.trimStart + 0.02, 1.0) * b.duration;
+            src.start(t0, stOff, Math.max(0.02, enOff - stOff));
+          }
+        }
+      }
+
+      const rendered = await off.startRendering();
+      const wavBlob = encodeWav24(rendered);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `LP-Beatstation-${bpm}BPM-24bit-48kHz.wav`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (st) st.textContent = `WAV 24-bit exportado (${(wavBlob.size / 1024 / 1024).toFixed(2)} MB)`;
+      showToast("WAV 24-bit @ 48kHz baixado!");
+    } catch (_) {
+      if (st) st.textContent = "Falha ao exportar WAV offline.";
+      showToast("Erro ao exportar WAV 24-bit.");
+    }
+  }
+
+  // =========================================================================
+  // 9. TRIAL TIMER, AUTO-DPI & BACK BUTTON INTERCEPTION (100% PRESERVED)
+  // =========================================================================
   function startAttempt() {
     if (isGloballyLocked().locked) return;
     if (state.phase === "COOLDOWN" || state.phase === "EXHAUSTED") return;
@@ -885,7 +1608,6 @@
     }
   }, 1000);
 
-  // ---------- Auto-DPI + Landscape Rotation + Back Button Interception ----------
   function applyAutoViewport() {
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -893,7 +1615,7 @@
     overlay.style.setProperty("--vp-h", `${Math.round(vh)}px`);
     if (scaleMode === "auto") {
       const minSide = Math.min(vw, vh);
-      const autoScale = minSide < 380 ? 0.9 : minSide > 760 ? 1.06 : 1;
+      const autoScale = minSide < 380 ? 0.92 : minSide > 760 ? 1.04 : 1;
       chassis.style.setProperty("--mpx-scale", String(autoScale));
     } else {
       chassis.style.setProperty("--mpx-scale", scaleMode);
@@ -953,12 +1675,150 @@
   }
 
   window.addEventListener("popstate", () => {
-    if (overlay.classList.contains("open")) {
-      closeStudio({ fromHistory: true });
-    }
+    if (overlay.classList.contains("open")) closeStudio({ fromHistory: true });
   });
 
-  // ---------- Rendering ----------
+  // =========================================================================
+  // 10. WAVEFORM DRAWING HELPERS (REAL PCM PEAK / RMS)
+  // =========================================================================
+  function drawPcmWave(canvas, pcm, color, trimStart = 0, trimEnd = 1, zoom = 1, pan = 0, slices = []) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!pcm || pcm.length < 4) return;
+    const total = pcm.length;
+    const spanNorm = 1 / Math.max(1, zoom);
+    const maxPan = Math.max(0, 1 - spanNorm);
+    const viewStartNorm = (pan / 100) * maxPan;
+    const viewEndNorm = Math.min(1, viewStartNorm + spanNorm);
+
+    const startIdx = Math.floor(viewStartNorm * total);
+    const endIdx = Math.max(startIdx + 1, Math.floor(viewEndNorm * total));
+    const samplesPerPx = Math.max(1, (endIdx - startIdx) / w);
+    const midY = h * 0.5;
+
+    // Subtle center line
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(w, midY);
+    ctx.stroke();
+
+    // Dimmed region outside trim
+    if (trimStart > viewStartNorm || trimEnd < viewEndNorm) {
+      ctx.fillStyle = "rgba(0,0,0,0.48)";
+      const sx = ((trimStart - viewStartNorm) / spanNorm) * w;
+      const ex = ((trimEnd - viewStartNorm) / spanNorm) * w;
+      if (sx > 0) ctx.fillRect(0, 0, sx, h);
+      if (ex < w) ctx.fillRect(ex, 0, w - ex, h);
+    }
+
+    // Peak envelope
+    ctx.fillStyle = color + "48";
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const a = Math.floor(startIdx + x * samplesPerPx);
+      const b = Math.min(total, Math.ceil(a + samplesPerPx));
+      let pk = 0;
+      const step = Math.max(1, Math.floor((b - a) / 8));
+      for (let i = a; i < b; i += step) {
+        const v = Math.abs(pcm[i]);
+        if (v > pk) pk = v;
+      }
+      const py = pk * (h * 0.44);
+      if (x === 0) ctx.moveTo(x, midY - py); else ctx.lineTo(x, midY - py);
+    }
+    for (let x = w - 1; x >= 0; x--) {
+      const a = Math.floor(startIdx + x * samplesPerPx);
+      const b = Math.min(total, Math.ceil(a + samplesPerPx));
+      let pk = 0;
+      const step = Math.max(1, Math.floor((b - a) / 8));
+      for (let i = a; i < b; i += step) {
+        const v = Math.abs(pcm[i]);
+        if (v > pk) pk = v;
+      }
+      const py = pk * (h * 0.44);
+      ctx.lineTo(x, midY + py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp RMS core
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, h > 80 ? 1.5 : 1.1);
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const a = Math.floor(startIdx + x * samplesPerPx);
+      const b = Math.min(total, Math.ceil(a + samplesPerPx));
+      let sum = 0, cnt = 0;
+      const step = Math.max(1, Math.floor((b - a) / 6));
+      for (let i = a; i < b; i += step) { sum += pcm[i] * pcm[i]; cnt++; }
+      const rms = cnt ? Math.sqrt(sum / cnt) : 0;
+      const py = rms * (h * 0.46);
+      ctx.moveTo(x, midY - py);
+      ctx.lineTo(x, midY + py);
+    }
+    ctx.stroke();
+
+    // Slice markers
+    if (slices && slices.length) {
+      ctx.strokeStyle = "#FFD600";
+      ctx.lineWidth = 1.2;
+      slices.forEach((sn) => {
+        if (sn >= viewStartNorm && sn <= viewEndNorm) {
+          const sx = ((sn - viewStartNorm) / spanNorm) * w;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, h);
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Draggable START / END lines on editor canvas
+    if (h > 80) {
+      const sx = ((trimStart - viewStartNorm) / spanNorm) * w;
+      const ex = ((trimEnd - viewStartNorm) / spanNorm) * w;
+      if (sx >= 0 && sx <= w) {
+        ctx.strokeStyle = "#00E676"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        ctx.fillStyle = "#00E676"; ctx.fillRect(sx, 0, 10, 14);
+      }
+      if (ex >= 0 && ex <= w) {
+        ctx.strokeStyle = "#FF9800"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ex, 0); ctx.lineTo(ex, h); ctx.stroke();
+        ctx.fillStyle = "#FF9800"; ctx.fillRect(ex - 10, 0, 10, 14);
+      }
+    }
+  }
+
+  function getZoomWindow() {
+    const span = 1 / Math.max(1, waveZoom);
+    const start = (wavePan / 100) * Math.max(0, 1 - span);
+    return { start, span };
+  }
+
+  function snapToZeroCross(pcm, normPos) {
+    const idx = clamp(Math.floor(normPos * pcm.length), 1, pcm.length - 2);
+    const win = Math.min(256, pcm.length >> 3);
+    let best = idx, bestAbs = Math.abs(pcm[idx]);
+    for (let i = Math.max(1, idx - win); i < Math.min(pcm.length - 1, idx + win); i++) {
+      if ((pcm[i - 1] <= 0 && pcm[i] >= 0) || (pcm[i - 1] >= 0 && pcm[i] <= 0)) {
+        return i / pcm.length;
+      }
+      const a = Math.abs(pcm[i]);
+      if (a < bestAbs) { bestAbs = a; best = i; }
+    }
+    return best / pcm.length;
+  }
+
+  // =========================================================================
+  // 11. RENDER FUNCTIONS FOR ALL 6 APK TABS
+  // =========================================================================
   function renderTimerUI() {
     const lockInfo = isGloballyLocked();
     const tLabel = `T${Math.min(3, state.attemptIndex + 1)}/3`;
@@ -990,12 +1850,12 @@
     if (noticeBar && !noticeHidden) noticeBar.style.display = "flex";
     if (noticeText) {
       if (state.phase === "ACTIVE") {
-        noticeText.textContent = `DEMO ATIVA — TENTATIVA ${state.attemptIndex + 1}/3 • TEMPO RESTANTE: ${timeText} • ID: ${state.clientId}`;
+        noticeText.textContent = `DEMO ATIVA — TENTATIVA ${state.attemptIndex + 1}/3 • RESTANTE: ${timeText} • ID: ${state.clientId}`;
         if (noticeStart) noticeStart.style.display = "none";
       } else if (state.phase === "READY") {
         const mins = Math.round((getDurations()[state.attemptIndex] || 900) / 60);
-        noticeText.textContent = `PRONTO PARA TESTAR (${mins}m) — O TEMPO SÓ INICIA AO CLICAR EM INICIAR OU NOS PADS! • ID: ${state.clientId}`;
-        if (noticeStart) { noticeStart.style.display = "inline-flex"; noticeStart.textContent = `▶ INICIAR TESTE (${mins}m)`; }
+        noticeText.textContent = `PRONTO (${mins}m) — O TEMPO SÓ INICIA AO CLICAR EM INICIAR OU NOS PADS! • ID: ${state.clientId}`;
+        if (noticeStart) { noticeStart.style.display = "inline-flex"; noticeStart.textContent = `▶ INICIAR (${mins}m)`; }
       } else if (state.phase === "COOLDOWN") {
         noticeText.textContent = `INTERVALO ENTRE TENTATIVAS • LIBERA EM ${timeText} • ID: ${state.clientId}`;
         if (noticeStart) noticeStart.style.display = "none";
@@ -1038,68 +1898,68 @@
     const bar = $("mpxBankRow");
     if (!bar) return;
     bar.innerHTML = "";
-    BANKS.forEach((letter, idx) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `mpx-bank-btn${idx === currentBank ? " active" : ""}`;
-      b.textContent = letter;
-      b.addEventListener("click", () => {
-        currentBank = idx;
-        renderPadGrid();
+    BANKS.forEach((b, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mpx-bank-btn" + (i === currentBank ? " active" : "");
+      btn.textContent = b;
+      btn.addEventListener("click", () => {
+        currentBank = i;
         renderBanks();
+        renderPadGrid();
+        renderLeftDrawer();
         renderSampleEditor();
       });
-      bar.appendChild(b);
+      bar.appendChild(btn);
     });
   }
 
   function renderModeBanner() {
     const banner = $("mpxModeBanner");
-    const text = $("mpxModeText");
+    const txt = $("mpxModeText");
     const actions = $("mpxModeActions");
-    if (!banner || !text || !actions) return;
+    if (!banner || !txt || !actions) return;
     actions.innerHTML = "";
-    if (padEditMode) {
-      banner.classList.add("open");
-      const label = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`;
-      text.textContent = swapSourceIdx !== null
-        ? `TROCAR: toque em outro pad para trocar com ${BANKS[currentBank]}${String(swapSourceIdx + 1).padStart(2, "0")}`
-        : `PAD EDIT [${label}]: toque em 2 pads para trocar ou use as ações →`;
-      const mk = (lbl, cls, fn) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = `mpx-chip ${cls}`; b.textContent = lbl;
-        b.addEventListener("click", fn); actions.appendChild(b);
-      };
-      mk("COPIAR", "cyan", () => { clipboardPad = clonePad(getPad()); showToast(`Pad ${label} copiado!`); });
-      mk("COLAR", "amber", () => {
-        if (!clipboardPad) { showToast("Copie um pad antes."); return; }
-        pushUndo(); banks[currentBank][selectedPadIndex] = clonePad(clipboardPad);
-        renderPadGrid(); renderSampleEditor(); showToast(`Colado em ${label}!`);
-      });
-      mk("RENOMEAR", "", () => {
-        const nn = prompt("Novo nome do pad:", getPad().name);
-        if (nn !== null && nn.trim()) { pushUndo(); getPad().name = nn.trim().slice(0, 14).toUpperCase(); renderPadGrid(); renderSampleEditor(); }
-      });
-      mk("EDITAR SAMPLE", "violet", () => switchTab("SAMPLE"));
-      mk("LIMPAR", "red-outline", () => {
-        pushUndo(); const p = getPad(); p.name = "VAZIO"; p.type = "empty"; p.buffer = null;
-        p.bars = [0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12];
-        renderPadGrid(); renderSampleEditor();
-      });
-    } else if (trkMuteMode) {
-      banner.classList.add("open");
-      text.textContent = "TRK MUTE — Ligue/desligue canais:";
-      mixerChannels.forEach((ch) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = `mpx-chip${ch.mute ? " red" : " cyan on"}`;
-        b.textContent = `${ch.name}: ${ch.mute ? "MUTE" : "ON"}`;
-        b.addEventListener("click", () => { ch.mute = !ch.mute; renderModeBanner(); renderMixer(); });
-        actions.appendChild(b);
-      });
-    } else {
+    if (!padEditMode && !trkMuteMode) {
       banner.classList.remove("open");
+      return;
     }
+    banner.classList.add("open");
+    if (trkMuteMode) {
+      txt.textContent = "TRACK MUTE • TOQUE NO PAD PARA MUTAR/DESMUTAR";
+      return;
+    }
+    txt.textContent = swapSourceIdx !== null
+      ? `MODO EDIÇÃO • TROCAR [${BANKS[currentBank]}${String(swapSourceIdx + 1).padStart(2, "0")}] → TOQUE NO DESTINO`
+      : `MODO EDIÇÃO • PAD [${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}]`;
+
+    const mkBtn = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mpx-chip cyan"; b.textContent = label;
+      b.addEventListener("click", fn);
+      actions.appendChild(b);
+    };
+    mkBtn("⇄ TROCAR", () => { swapSourceIdx = selectedPadIndex; renderModeBanner(); });
+    mkBtn("⎘ COPIAR", () => {
+      const p = getPad();
+      clipboardPad = { ...p, fx: { ...p.fx }, slices: p.slices.slice(), pcm: p.pcm.slice(), buffer: null };
+      showToast(`Copiado: ${p.name}`);
+    });
+    mkBtn("⎙ COLAR", () => {
+      if (!clipboardPad) return showToast("Copie um pad primeiro.");
+      pushUndo();
+      banks[currentBank][selectedPadIndex] = {
+        ...clipboardPad,
+        id: `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`,
+        fx: { ...clipboardPad.fx },
+        slices: clipboardPad.slices.slice(),
+        pcm: clipboardPad.pcm.slice(),
+        buffer: null
+      };
+      renderPadGrid(); renderLeftDrawer(); renderSampleEditor();
+      showToast("Pad colado (cópia independente)!");
+    });
+    mkBtn("✕ FECHAR", () => { padEditMode = false; swapSourceIdx = null; $("mpxChipEdit")?.classList.remove("on"); renderModeBanner(); });
   }
 
   function renderPadGrid() {
@@ -1107,435 +1967,538 @@
     if (!grid) return;
     grid.className = `mpx-pad-grid ${LAYOUTS[layoutIdx]}`;
     grid.innerHTML = "";
-    const bankLetter = BANKS[currentBank];
-    MPC_RENDER_ORDER.forEach((idx) => {
-      const pad = banks[currentBank][idx];
-      const padKey = `${currentBank}-${idx}`;
-      const el = document.createElement("div");
-      el.className = "mpx-pad";
-      if (idx === selectedPadIndex) el.classList.add("selected");
-      if (pad.type === "empty" && !pad.buffer) el.classList.add("empty");
-      if (mutedPads.has(padKey)) el.classList.add("muted");
-      if (padEditMode && swapSourceIdx === idx) el.classList.add("swap-src");
-      el.dataset.idx = String(idx);
-      el.style.setProperty("--pc", pad.color);
+    const list = banks[currentBank];
+
+    MPC_RENDER_ORDER.forEach((padIdx) => {
+      const pad = list[padIdx];
+      const code = `${BANKS[currentBank]}${String(padIdx + 1).padStart(2, "0")}`;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "mpx-pad" +
+        (padIdx === selectedPadIndex ? " selected" : "") +
+        (pad.muted ? " muted" : "") +
+        (pad.type === "empty" ? " empty" : "");
+      el.dataset.idx = String(padIdx);
+      el.style.setProperty("--pad-color", pad.color);
 
       const top = document.createElement("div");
       top.className = "mpx-pad-top";
-      const code = document.createElement("span");
-      code.className = "mpx-pad-code";
-      code.textContent = `${bankLetter}${String(idx + 1).padStart(2, "0")}`;
-      const right = document.createElement("span");
-      right.className = "mpx-pad-meta";
-      if (pad.playMode === "loop" || pad.loop) {
-        const lp = document.createElement("span");
-        lp.className = "mpx-pad-lp";
-        lp.textContent = "LP ";
-        right.appendChild(lp);
-      }
-      right.appendChild(document.createTextNode(pitch16Mode ? `${idx - 7 >= 0 ? "+" : ""}${idx - 7}` : (pad.note || "C5")));
-      top.append(code, right);
+      const cd = document.createElement("span");
+      cd.className = "mpx-pad-code";
+      cd.textContent = code;
+      const meta = document.createElement("span");
+      meta.className = "mpx-pad-meta";
+      meta.textContent = pitch16Mode ? `${padIdx - 7 >= 0 ? "+" : ""}${padIdx - 7}st` : (pad.muted ? "MUTE" : pad.note);
+      top.append(cd, meta);
 
-      const wave = document.createElement("div");
-      wave.className = "mpx-pad-wave";
-      (pad.bars || []).forEach((h) => {
-        const bar = document.createElement("i");
-        bar.style.height = `${Math.round(Math.max(12, Math.min(96, h * 100)))}%`;
-        wave.appendChild(bar);
-      });
+      const nm = document.createElement("div");
+      nm.className = "mpx-pad-name";
+      nm.textContent = pad.name;
 
-      const name = document.createElement("div");
-      name.className = "mpx-pad-name";
-      name.textContent = pad.name;
+      const cv = document.createElement("canvas");
+      cv.className = "mpx-pad-wave";
+      cv.width = 128;
+      cv.height = 28;
+      if (pad.type !== "empty") drawPcmWave(cv, pad.pcm, pad.color, pad.trimStart, pad.trimEnd);
 
-      el.append(top, wave, name);
+      el.append(top, nm, cv);
 
       el.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
         if (padEditMode) {
-          if (swapSourceIdx === null) {
-            swapSourceIdx = idx; selectedPadIndex = idx;
-          } else if (swapSourceIdx === idx) {
-            swapSourceIdx = null;
-          } else {
+          if (swapSourceIdx !== null && swapSourceIdx !== padIdx) {
             pushUndo();
-            const tmp = banks[currentBank][swapSourceIdx];
-            banks[currentBank][swapSourceIdx] = banks[currentBank][idx];
-            banks[currentBank][idx] = tmp;
-            swapSourceIdx = null; selectedPadIndex = idx;
+            const tmp = list[swapSourceIdx];
+            list[swapSourceIdx] = list[padIdx];
+            list[padIdx] = tmp;
+            swapSourceIdx = null;
+            selectedPadIndex = padIdx;
+            renderPadGrid(); renderModeBanner();
             showToast("Pads trocados!");
+          } else {
+            selectedPadIndex = padIdx;
+            updatePadSelectionIndicators();
+            renderModeBanner();
           }
-          renderPadGrid(); renderModeBanner(); renderSampleEditor();
           return;
         }
-        selectedPadIndex = idx;
-        if (padMuteMode) {
-          if (mutedPads.has(padKey)) mutedPads.delete(padKey);
-          else mutedPads.add(padKey);
+        if (trkMuteMode || padMuteMode) {
+          pad.muted = !pad.muted;
           renderPadGrid();
           return;
         }
-        if (!selOnlyMode) {
-          const r = el.getBoundingClientRect();
-          const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-          const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
-          const vel = pad3dMode ? 0.45 + (1 - ny) * 0.75 : 1;
-          const pOff = (pitch16Mode ? idx - 7 : 0) + (pad3dMode ? Math.round((nx - 0.5) * 6) : 0);
-          triggerPad(currentBank, idx, pOff, vel, true);
-        }
+        selectedPadIndex = padIdx;
         updatePadSelectionIndicators();
-        renderSampleEditor();
+        renderLeftDrawer();
+        if (rightDrawerOpen) renderDrawer();
+        if (selOnlyMode) return;
+
+        let vel = 1.0;
+        if (pad3dMode) {
+          const r = el.getBoundingClientRect();
+          vel = clamp(1.15 - ((e.clientY - r.top) / Math.max(1, r.height)) * 0.75, 0.35, 1.15);
+        }
+        const extraSemis = pitch16Mode ? (padIdx - 7) : 0;
+        const target = pitch16Mode ? 0 : padIdx;
+        triggerPad(currentBank, target, extraSemis, vel, true);
       });
 
-      el.addEventListener("pointerup", () => {
-        if (pad.playMode === "gate" && !latchMode) stopPadVoice(padKey);
-      });
-      el.addEventListener("pointercancel", () => {
-        if (pad.playMode === "gate" && !latchMode) stopPadVoice(padKey);
-      });
       el.addEventListener("pointerenter", (e) => {
-        if (slideEnabled && e.buttons > 0 && !padEditMode && !selOnlyMode && !padMuteMode) {
-          selectedPadIndex = idx;
-          triggerPad(currentBank, idx, pitch16Mode ? idx - 7 : 0, 1, true);
-          updatePadSelectionIndicators();
-        }
+        if (!slideEnabled || e.buttons !== 1 || selOnlyMode || padEditMode) return;
+        selectedPadIndex = padIdx;
+        updatePadSelectionIndicators();
+        triggerPad(currentBank, padIdx, pitch16Mode ? (padIdx - 7) : 0, 0.9, false);
       });
 
       grid.appendChild(el);
     });
-    updatePadSelectionIndicators();
   }
 
   function updatePadSelectionIndicators() {
-    document.querySelectorAll(".mpx-pad").forEach((el) => {
+    document.querySelectorAll("#mpxPadGrid .mpx-pad").forEach((el) => {
       el.classList.toggle("selected", Number(el.dataset.idx) === selectedPadIndex);
     });
-    const label = `[${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}]`;
-    const stripLbl = $("mpxStripPadLabel"); if (stripLbl) stripLbl.textContent = label;
-    const mixLbl = $("mpxDrawerPadTitle"); if (mixLbl) mixLbl.textContent = `${label} ${getPad().name}`;
-  }
-
-  function renderPatternBar() {
-    const bar = $("mpxPatternBar");
-    if (!bar) return;
-    bar.innerHTML = "";
-    for (let i = 0; i < 4; i++) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `mpx-chip${i === currentPattern ? " cyan on" : ""}`;
-      b.textContent = `P${i + 1}`;
-      b.addEventListener("click", () => { currentPattern = i; renderPatternBar(); renderSeqGrid(); });
-      bar.appendChild(b);
+    const drawerTitle = $("mpxDrawerPadTitle");
+    if (drawerTitle) {
+      const p = getPad();
+      drawerTitle.textContent = `[${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}] ${p.name}`;
     }
   }
 
-  function renderSeqGrid() {
-    renderPatternBar();
-    const grid = $("mpxSeqGrid");
+  function renderLeftDrawer() {
+    const ld = $("mpxLeftDrawer");
+    if (ld) ld.classList.toggle("collapsed", !leftDrawerOpen);
+    $("mpxChipLeftDrawer")?.classList.toggle("on", leftDrawerOpen);
+
+    const pad = getPad();
+    const ttl = $("mpxLdPadTitle");
+    if (ttl) ttl.textContent = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")} • ${pad.name}`;
+    drawPcmWave($("mpxLdWaveCanvas"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd);
+
+    document.querySelectorAll("#mpxQLinkTabs button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.qmode === qlinkMode);
+    });
+    const grid = $("mpxQLinksGrid");
     if (!grid) return;
     grid.innerHTML = "";
-    const pat = patterns[currentPattern];
-    SEQ_DEFS.forEach((def, rIdx) => {
-      const rEl = document.createElement("div");
-      rEl.className = "mpx-seq-row";
-      const lbl = document.createElement("span");
-      lbl.className = "mpx-seq-label";
-      lbl.style.color = def.color;
-      lbl.textContent = def.label;
-      const steps = document.createElement("div");
-      steps.className = "mpx-seq-steps";
-      for (let s = 0; s < 16; s++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `mpx-step${pat[rIdx][s] ? " on" : ""}${s % 4 === 0 ? " beat" : ""}`;
-        btn.dataset.step = String(s);
-        btn.style.setProperty("--sc", def.color);
-        btn.addEventListener("click", () => {
-          pat[rIdx][s] = pat[rIdx][s] ? 0 : 1;
-          btn.classList.toggle("on", !!pat[rIdx][s]);
-          if (pat[rIdx][s]) triggerPad(0, def.padIdx, 0, 1, true);
-        });
-        steps.appendChild(btn);
-      }
-      rEl.append(lbl, steps);
-      grid.appendChild(rEl);
-    });
-  }
 
-  function highlightSeqPlayhead(step) {
-    document.querySelectorAll(".mpx-step").forEach((el) => {
-      el.classList.toggle("playhead", Number(el.dataset.step) === step);
-    });
-  }
+    const defs = qlinkMode === "PAD" ? [
+      { l: "LEVEL", v: `${Math.round(pad.volume * 100)}%`, min: 0, max: 1.4, step: 0.02, val: pad.volume, fn: (x) => { pad.volume = x; } },
+      { l: "TUNE",  v: `${pad.pitch}st`, min: -24, max: 24, step: 1, val: pad.pitch, fn: (x) => { pad.pitch = x; } },
+      { l: "CUT",   v: pad.fx.cut >= 1000 ? `${(pad.fx.cut / 1000).toFixed(1)}k` : `${Math.round(pad.fx.cut)}`, min: 120, max: 18000, step: 40, val: pad.fx.cut, fn: (x) => { pad.fx.cut = x; } },
+      { l: "PAN",   v: Math.abs(pad.pan) < 0.05 ? "C" : (pad.pan < 0 ? `L${Math.round(-pad.pan * 100)}` : `R${Math.round(pad.pan * 100)}`), min: -1, max: 1, step: 0.05, val: pad.pan, fn: (x) => { pad.pan = x; } }
+    ] : qlinkMode === "PROG" ? [
+      { l: "START", v: `${Math.round(pad.trimStart * 100)}%`, min: 0, max: 90, step: 1, val: pad.trimStart * 100, fn: (x) => { pad.trimStart = Math.min(pad.trimEnd - 0.02, x / 100); renderSampleEditor(); } },
+      { l: "END",   v: `${Math.round(pad.trimEnd * 100)}%`, min: 10, max: 100, step: 1, val: pad.trimEnd * 100, fn: (x) => { pad.trimEnd = Math.max(pad.trimStart + 0.02, x / 100); renderSampleEditor(); } },
+      { l: "DECAY", v: `${Math.round(pad.decayMs)}ms`, min: 60, max: 3000, step: 20, val: pad.decayMs, fn: (x) => { pad.decayMs = x; } },
+      { l: "DRIVE", v: `${Math.round(pad.fx.od * 100)}%`, min: 0, max: 1, step: 0.02, val: pad.fx.od, fn: (x) => { pad.fx.od = x; } }
+    ] : qlinkMode === "MIXER" ? [
+      { l: "DRUM",  v: `${Math.round(mixerChannels[0].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[0].gain, fn: (x) => { mixerChannels[0].gain = x; updateBusGains(); } },
+      { l: "808",   v: `${Math.round(mixerChannels[1].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[1].gain, fn: (x) => { mixerChannels[1].gain = x; updateBusGains(); } },
+      { l: "VOX",   v: `${Math.round(mixerChannels[4].gain * 100)}%`, min: 0, max: 1.4, step: 0.02, val: mixerChannels[4].gain, fn: (x) => { mixerChannels[4].gain = x; updateBusGains(); } },
+      { l: "MSTR",  v: `${Math.round(masterVol * 100)}%`, min: 0, max: 1.4, step: 0.02, val: masterVol, fn: (x) => { masterVol = x; if (masterGain) masterGain.gain.value = x; updateTransportUI(); } }
+    ] : [
+      { l: "LPF",   v: fxState.cutoff >= 1000 ? `${(fxState.cutoff / 1000).toFixed(1)}k` : `${Math.round(fxState.cutoff)}`, min: 120, max: 18000, step: 40, val: fxState.cutoff, fn: (x) => { fxState.cutoff = x; updateMasterFilterNodes(); } },
+      { l: "DELAY", v: `${Math.round(fxState.delayMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.delayMix, fn: (x) => { fxState.delayMix = x; if (delayWet) delayWet.gain.value = x; } },
+      { l: "VERB",  v: `${Math.round(fxState.reverbMix * 100)}%`, min: 0, max: 0.85, step: 0.02, val: fxState.reverbMix, fn: (x) => { fxState.reverbMix = x; if (reverbWet) reverbWet.gain.value = x; } },
+      { l: "CRUSH", v: `${Math.round(fxState.crush * 100)}%`, min: 0, max: 1, step: 0.02, val: fxState.crush, fn: (x) => { fxState.crush = x; if (masterCrush) masterCrush.curve = makeCrushCurve(x); } }
+    ];
 
-  // ---------- Sample Waveform Chopper (Zoom 1x..64x + Draggable Handles) ----------
-  function getZoomWindow() {
-    const span = 1 / waveZoom;
-    const maxStart = Math.max(0, 1 - span);
-    const start = maxStart * (wavePan / 100);
-    return { start, end: start + span, span };
-  }
-
-  function renderSampleEditor() {
-    const pad = getPad();
-    const t = $("mpxSampleTitle"); if (t) t.textContent = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")} • ${pad.name}`;
-    const vEl = $("mpxSampleVol"); const vLbl = $("mpxSampleVolVal");
-    if (vEl) vEl.value = String(pad.volume); if (vLbl) vLbl.textContent = `${Math.round(pad.volume * 100)}%`;
-    const pEl = $("mpxSamplePitch"); const pLbl = $("mpxSamplePitchVal");
-    if (pEl) pEl.value = String(pad.pitch); if (pLbl) pLbl.textContent = `${pad.pitch > 0 ? "+" : ""}${pad.pitch} st`;
-    const panEl = $("mpxSamplePan"); const panLbl = $("mpxSamplePanVal");
-    if (panEl) panEl.value = String(pad.pan || 0);
-    if (panLbl) panLbl.textContent = Math.abs(pad.pan || 0) < 0.05 ? "C" : (pad.pan < 0 ? `L${Math.round(-pad.pan * 100)}` : `R${Math.round(pad.pan * 100)}`);
-    const sEl = $("mpxSampleStart"); const sLbl = $("mpxSampleStartVal");
-    if (sEl) sEl.value = String((pad.trimStart * 100).toFixed(1)); if (sLbl) sLbl.textContent = `${Math.round(pad.trimStart * 100)}%`;
-    const eEl = $("mpxSampleEnd"); const eLbl = $("mpxSampleEndVal");
-    if (eEl) eEl.value = String((pad.trimEnd * 100).toFixed(1)); if (eLbl) eLbl.textContent = `${Math.round(pad.trimEnd * 100)}%`;
-    const pm = $("mpxSamplePlayMode"); if (pm) pm.value = pad.playMode || (pad.loop ? "loop" : "oneshot");
-    const ck = $("mpxSampleChoke"); if (ck) ck.value = String(pad.choke || 0);
-    const cl = $("mpxSampleColor"); if (cl && /^#[0-9a-f]{6}$/i.test(pad.color)) cl.value = pad.color;
-    const zLbl = $("mpxWaveZoomLbl"); if (zLbl) zLbl.textContent = `ZOOM ${waveZoom}×`;
-    document.querySelectorAll("#mpxZoomBar [data-zoom]").forEach((b) => {
-      b.classList.toggle("on", Number(b.dataset.zoom) === waveZoom);
-    });
-
-    const c = $("mpxWaveCanvas");
-    if (!c) return;
-    const g = c.getContext("2d");
-    if (!g) return;
-    const w = c.width, h = c.height;
-    g.fillStyle = "#0A0D12";
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = "#161D28"; g.lineWidth = 1;
-    for (let x = 0; x < w; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-
-    const zw = getZoomWindow();
-    g.fillStyle = pad.color || "#00E5FF";
-    if (pad.buffer) {
-      const data = pad.buffer.getChannelData(0);
-      const sIdx = Math.floor(zw.start * data.length);
-      const eIdx = Math.min(data.length, Math.ceil(zw.end * data.length));
-      const len = Math.max(1, eIdx - sIdx);
-      const spp = Math.max(1, len / w);
-      g.globalAlpha = 0.88;
-      for (let x = 0; x < w; x += 2) {
-        let peak = 0;
-        const base = sIdx + Math.floor(x * spp);
-        const step = Math.max(1, Math.floor(spp / 10));
-        for (let i = 0; i < spp && base + i < data.length; i += step) {
-          const v = Math.abs(data[base + i]);
-          if (v > peak) peak = v;
-        }
-        const bh = Math.max(3, peak * (h - 18));
-        g.fillRect(x, (h - bh) / 2, 1.6, bh);
-      }
-      g.globalAlpha = 1;
-    } else {
-      const bars = pad.bars || [];
-      const bw = Math.max(8, (w - 48) / Math.max(1, bars.length) - 6);
-      g.globalAlpha = 0.8;
-      bars.forEach((v, i) => {
-        const bh = Math.max(8, v * (h - 28));
-        g.fillRect(24 + i * (bw + 6), (h - bh) / 2, bw, bh);
+    defs.forEach((d) => {
+      const cell = document.createElement("div");
+      cell.className = "mpx-qlink-cell";
+      const top = document.createElement("div");
+      top.className = "mpx-qlink-top";
+      const s1 = document.createElement("span"); s1.textContent = d.l;
+      const s2 = document.createElement("strong"); s2.textContent = d.v;
+      top.append(s1, s2);
+      const inp = document.createElement("input");
+      inp.type = "range";
+      inp.min = String(d.min); inp.max = String(d.max); inp.step = String(d.step); inp.value = String(d.val);
+      inp.addEventListener("input", () => {
+        d.fn(parseFloat(inp.value));
+        renderLeftDrawer();
       });
-      g.globalAlpha = 1;
-    }
-
-    const toX = (norm) => ((norm - zw.start) / zw.span) * w;
-    const sx = toX(pad.trimStart);
-    const ex = toX(pad.trimEnd);
-    g.fillStyle = "rgba(0,0,0,0.52)";
-    if (sx > 0) g.fillRect(0, 0, sx, h);
-    if (ex < w) g.fillRect(ex, 0, w - ex, h);
-    if (sx >= -4 && sx <= w + 4) {
-      g.strokeStyle = "#00E676"; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, h); g.stroke();
-      g.fillStyle = "#00E676"; g.fillRect(Math.max(0, sx - 2), 0, 14, 14);
-    }
-    if (ex >= -4 && ex <= w + 4) {
-      g.strokeStyle = "#FF9800"; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(ex, 0); g.lineTo(ex, h); g.stroke();
-      g.fillStyle = "#FF9800"; g.fillRect(Math.min(w - 14, ex - 12), 0, 14, 14);
-    }
-  }
-
-  function reverseSelectedPad() {
-    const pad = getPad();
-    if (!pad.buffer) {
-      pad.bars = (pad.bars || []).slice().reverse();
-      renderSampleEditor(); renderPadGrid();
-      showToast("Forma invertida (prévia)!");
-      return;
-    }
-    const ctx = ensureAudio();
-    const copy = ctx.createBuffer(pad.buffer.numberOfChannels, pad.buffer.length, pad.buffer.sampleRate);
-    for (let c = 0; c < pad.buffer.numberOfChannels; c++) {
-      const src = pad.buffer.getChannelData(c);
-      const dst = copy.getChannelData(c);
-      for (let i = 0; i < src.length; i++) dst[i] = src[src.length - 1 - i];
-    }
-    pad.buffer = copy;
-    pad.bars = computeBarsFromBuffer(copy);
-    renderSampleEditor(); renderPadGrid();
-    showToast("Sample invertido (REVERSE)!");
-  }
-
-  function normalizeSelectedPad() {
-    const pad = getPad();
-    if (!pad.buffer) { pad.volume = 1.0; renderSampleEditor(); showToast("Volume normalizado 100%!"); return; }
-    let peak = 0;
-    for (let c = 0; c < pad.buffer.numberOfChannels; c++) {
-      const d = pad.buffer.getChannelData(c);
-      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
-    }
-    if (peak > 0.001) {
-      const gain = 0.96 / peak;
-      for (let c = 0; c < pad.buffer.numberOfChannels; c++) {
-        const d = pad.buffer.getChannelData(c);
-        for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * gain));
-      }
-      pad.bars = computeBarsFromBuffer(pad.buffer);
-      renderSampleEditor(); renderPadGrid();
-      showToast("Áudio normalizado!");
-    }
-  }
-
-  // ---------- Mixer + 808 Piano ----------
-  function renderMixer() {
-    const row = $("mpxMixerGrid");
-    if (!row) return;
-    row.innerHTML = "";
-    mixerChannels.forEach((ch, idx) => {
-      const card = document.createElement("div");
-      card.className = "mpx-mix-ch";
-      card.innerHTML = `
-        <div class="mpx-mix-title">${ch.name}</div>
-        <div class="mpx-vu-bar"><i class="mpx-vu-fill" id="mpxVu${idx}"></i></div>
-        <div class="mpx-mix-btns">
-          <button type="button" class="mpx-mix-mute${ch.mute ? " on" : ""}" data-m="${idx}">M</button>
-          <button type="button" class="mpx-mix-mute solo${ch.solo ? " on" : ""}" data-s="${idx}">S</button>
-        </div>
-        <input type="range" class="mpx-mix-fader" min="0" max="1.2" step="0.02" value="${ch.gain}" aria-label="Volume ${ch.name}" />
-        <input type="range" class="mpx-mix-pan" min="-1" max="1" step="0.05" value="${ch.pan}" aria-label="Pan ${ch.name}" />
-        <div class="mpx-mix-val">${Math.round(ch.gain * 100)}%</div>
-      `;
-      card.querySelector("[data-m]").addEventListener("click", () => { ch.mute = !ch.mute; renderMixer(); });
-      card.querySelector("[data-s]").addEventListener("click", () => { ch.solo = !ch.solo; renderMixer(); });
-      card.querySelector(".mpx-mix-fader").addEventListener("input", (e) => {
-        ch.gain = parseFloat(e.target.value);
-        if (chNodes[idx]) chNodes[idx].gain.gain.value = ch.gain;
-        card.querySelector(".mpx-mix-val").textContent = `${Math.round(ch.gain * 100)}%`;
-      });
-      card.querySelector(".mpx-mix-pan").addEventListener("input", (e) => {
-        ch.pan = parseFloat(e.target.value);
-        if (chNodes[idx] && chNodes[idx].panner) chNodes[idx].panner.pan.value = ch.pan;
-      });
-      row.appendChild(card);
-    });
-    const mCard = document.createElement("div");
-    mCard.className = "mpx-mix-ch master";
-    mCard.innerHTML = `
-      <div class="mpx-mix-title">MASTER</div>
-      <div class="mpx-vu-bar"><i class="mpx-vu-fill" id="mpxVuMaster"></i></div>
-      <span class="mpx-mix-mute master-tag">LIMIT</span>
-      <input type="range" class="mpx-mix-fader" min="0" max="1.3" step="0.02" value="${masterVol}" aria-label="Volume Master" />
-      <div class="mpx-mix-val">${Math.round(masterVol * 100)}%</div>
-    `;
-    mCard.querySelector(".mpx-mix-fader").addEventListener("input", (e) => {
-      masterVol = parseFloat(e.target.value);
-      if (masterGain) masterGain.gain.value = masterVol;
-      mCard.querySelector(".mpx-mix-val").textContent = `${Math.round(masterVol * 100)}%`;
-      const topVol = $("mpxMasterPct"); if (topVol) topVol.textContent = `${Math.round(masterVol * 100)}%`;
-    });
-    row.appendChild(mCard);
-  }
-
-  function render808Keyboard() {
-    const host = $("mpx808Keys");
-    if (!host) return;
-    host.innerHTML = "";
-    const lbl = $("mpx808OctLbl"); if (lbl) lbl.textContent = `C${synth808Oct}`;
-    const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B","C+"];
-    names.forEach((n, i) => {
-      const k = document.createElement("button");
-      k.type = "button";
-      k.className = `mpx-pkey${n.includes("#") ? " black" : ""}`;
-      k.textContent = n;
-      k.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        k.classList.add("active");
-        play808Note((synth808Oct + 1) * 12 + i);
-      });
-      k.addEventListener("pointerup", () => k.classList.remove("active"));
-      k.addEventListener("pointercancel", () => k.classList.remove("active"));
-      k.addEventListener("pointerleave", () => k.classList.remove("active"));
-      host.appendChild(k);
+      cell.append(top, inp);
+      grid.appendChild(cell);
     });
   }
 
   function renderDrawer() {
-    const drawer = $("mpxRightDrawer");
-    if (!drawer) return;
-    drawer.classList.toggle("open", rightDrawerOpen);
+    const dr = $("mpxRightDrawer");
+    if (dr) dr.classList.toggle("open", rightDrawerOpen);
+    updatePadSelectionIndicators();
     const list = $("mpxLibraryList");
     if (!list) return;
     list.innerHTML = "";
-    if (loadedLibrary.length === 0) {
-      const emp = document.createElement("div");
-      emp.className = "mpx-lib-empty";
-      emp.textContent = "Nenhum sample importado ainda. Toque em '+ Áudios do Celular' para carregar MP3/WAV/OGG/M4A 100% local.";
-      list.appendChild(emp);
-      return;
-    }
     loadedLibrary.forEach((item) => {
       const row = document.createElement("div");
       row.className = "mpx-lib-item";
       const nm = document.createElement("span");
       nm.textContent = item.name;
-      const playB = document.createElement("button");
-      playB.type = "button"; playB.className = "play-mini"; playB.textContent = "▶";
-      playB.addEventListener("click", () => {
+      nm.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      const playB = document.createElement("strong");
+      playB.textContent = "▶";
+      playB.style.cssText = "cursor:pointer;padding:2px 6px;";
+      playB.addEventListener("click", (ev) => {
+        ev.stopPropagation();
         if (!ensureStartedByUserGesture()) return;
         const ctx = ensureAudio();
-        if (!ctx || !masterFilter) return;
-        const src = ctx.createBufferSource();
-        src.buffer = item.buffer;
-        src.connect(masterFilter);
-        src.start();
+        if (!ctx) return;
+        const b = ctx.createBuffer(1, item.pcm.length, item.sampleRate || TARGET_SR);
+        b.getChannelData(0).set(item.pcm);
+        const s = ctx.createBufferSource(); s.buffer = b;
+        s.connect(masterGain); s.start();
       });
-      const send = document.createElement("button");
-      send.type = "button";
-      send.textContent = `→ ${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`;
-      send.addEventListener("click", () => {
+      const send = document.createElement("strong");
+      send.textContent = "LOAD";
+      send.style.cursor = "pointer";
+      row.addEventListener("click", () => {
         pushUndo();
         const pad = getPad();
-        pad.name = item.name.slice(0, 13).toUpperCase();
+        pad.name = item.name.replace(/\.[^.]+$/, "").slice(0, 14).toUpperCase();
         pad.type = "sample";
-        pad.buffer = item.buffer;
-        pad.bars = item.bars;
+        pad.pcm = item.pcm.slice();
+        pad.sampleRate = item.sampleRate || TARGET_SR;
+        pad.buffer = null;
         pad.trimStart = 0; pad.trimEnd = 1;
-        renderPadGrid(); renderSampleEditor();
-        showToast(`Enviado para ${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`);
+        pad.slices = [];
+        renderPadGrid(); renderLeftDrawer(); renderSampleEditor();
+        showToast(`Carregado em ${pad.id}: ${pad.name}`);
       });
       row.append(nm, playB, send);
       list.appendChild(row);
     });
   }
 
+  function renderSeqGrid() {
+    const mat = $("mpxSeqGrid");
+    const velLane = $("mpxVelocityLane");
+    const arr = $("mpxArrangerGrid");
+    if (!mat) return;
+
+    mat.style.display = arrangerMode ? "none" : "flex";
+    if (velLane) velLane.style.display = arrangerMode ? "none" : "grid";
+    if (arr) arr.style.display = arrangerMode ? "flex" : "none";
+    $("mpxArrangerToggleBtn")?.classList.toggle("on", arrangerMode);
+    $("mpxLanePage0")?.classList.toggle("on", gridPage === 0);
+    $("mpxLanePage1")?.classList.toggle("on", gridPage === 1);
+
+    if (arrangerMode) { renderArranger(); return; }
+
+    mat.innerHTML = "";
+    const ruler = document.createElement("div");
+    ruler.className = "mpx-seq-ruler";
+    const sp0 = document.createElement("span"); sp0.textContent = "";
+    ruler.appendChild(sp0);
+    for (let s = 0; s < 16; s++) {
+      const sp = document.createElement("span");
+      sp.dataset.step = String(s);
+      sp.textContent = String(s + 1);
+      if (s % 4 === 0) sp.classList.add("beat");
+      if (s === seqStep) sp.classList.add("now");
+      ruler.appendChild(sp);
+    }
+    mat.appendChild(ruler);
+
+    const pat = patterns[currentPattern];
+    const startPad = gridPage * 8;
+    for (let r = 0; r < 8; r++) {
+      const padIdx = startPad + r;
+      const pad = banks[currentBank][padIdx];
+      const keyInfo = PIANO_NOTES_16[(padIdx) % 16];
+      const row = document.createElement("div");
+      row.className = "mpx-seq-row";
+
+      const trk = document.createElement("button");
+      trk.type = "button";
+      trk.className = "mpx-seq-track" + (padIdx === selectedPadIndex ? " sel" : "");
+      const nm = document.createElement("span");
+      nm.className = "mpx-seq-track-name";
+      nm.textContent = `${BANKS[currentBank]}${String(padIdx + 1).padStart(2, "0")} ${pad.name}`;
+      const pk = document.createElement("span");
+      pk.className = "mpx-seq-key" + (keyInfo.b ? " black" : "");
+      pk.textContent = keyInfo.n;
+      trk.append(nm, pk);
+      trk.addEventListener("click", () => {
+        selectedPadIndex = padIdx;
+        triggerPad(currentBank, padIdx, 0, 1, true);
+        renderSeqGrid();
+      });
+      row.appendChild(trk);
+
+      for (let s = 0; s < 16; s++) {
+        const vel = pat[padIdx][s];
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.dataset.step = String(s);
+        cell.className = "mpx-seq-cell" +
+          (s % 4 === 0 ? " beat" : "") +
+          (vel > 0 ? " on" : "") +
+          (s === seqStep ? " playhead" : "");
+        cell.style.setProperty("--cell-color", pad.color);
+        if (vel > 0) cell.style.opacity = String(0.45 + (vel / 127) * 0.55);
+        cell.addEventListener("click", () => {
+          if (gridTool === "ERASE") pat[padIdx][s] = 0;
+          else if (gridTool === "SELECT") { selectedPadIndex = padIdx; renderVelocityLane(); }
+          else pat[padIdx][s] = pat[padIdx][s] > 0 ? 0 : (s % 4 === 0 ? 120 : 96);
+          if (pat[padIdx][s] > 0) triggerPad(currentBank, padIdx, 0, pat[padIdx][s] / 127, true);
+          renderSeqGrid();
+        });
+        row.appendChild(cell);
+      }
+      mat.appendChild(row);
+    }
+    renderVelocityLane();
+  }
+
+  function renderVelocityLane() {
+    const lbl = $("mpxVelPadLabel");
+    const bars = $("mpxVelBars");
+    if (!bars) return;
+    if (lbl) lbl.textContent = `VEL • ${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`;
+    bars.innerHTML = "";
+    const row = patterns[currentPattern][selectedPadIndex];
+    const pad = getPad();
+
+    for (let s = 0; s < 16; s++) {
+      const vel = row[s];
+      const b = document.createElement("div");
+      b.className = "mpx-vel-bar" + (vel > 0 ? "" : " inactive");
+      const fill = document.createElement("i");
+      fill.style.height = `${vel > 0 ? Math.round((vel / 127) * 100) : 18}%`;
+      fill.style.background = pad.color;
+      b.appendChild(fill);
+      const setVel = (clientY) => {
+        const rect = b.getBoundingClientRect();
+        const norm = clamp(1 - (clientY - rect.top) / Math.max(1, rect.height), 0.12, 1);
+        row[s] = Math.round(norm * 127);
+        fill.style.height = `${Math.round(norm * 100)}%`;
+        b.classList.remove("inactive");
+      };
+      b.addEventListener("pointerdown", (e) => {
+        b.setPointerCapture(e.pointerId);
+        setVel(e.clientY);
+      });
+      b.addEventListener("pointermove", (e) => { if (e.buttons === 1) setVel(e.clientY); });
+      b.addEventListener("pointerup", () => renderSeqGrid());
+      bars.appendChild(b);
+    }
+  }
+
+  function renderArranger() {
+    const arr = $("mpxArrangerGrid");
+    if (!arr) return;
+    arr.innerHTML = "";
+    const labels = ["P1 FUNK", "P2 TRAP", "P3 HOUSE", "P4 USER"];
+    const colors = ["#FF9800", "#E040FB", "#00E5FF", "#76FF03"];
+    for (let r = 0; r < 4; r++) {
+      const row = document.createElement("div");
+      row.className = "mpx-arr-row";
+      const lb = document.createElement("button");
+      lb.type = "button";
+      lb.className = "mpx-arr-label";
+      lb.textContent = labels[r];
+      lb.style.borderColor = r === currentPattern ? colors[r] : "";
+      lb.addEventListener("click", () => { currentPattern = r; renderArranger(); });
+      row.appendChild(lb);
+      for (let c = 0; c < 8; c++) {
+        const clip = document.createElement("button");
+        clip.type = "button";
+        clip.className = "mpx-arr-clip" + (arrangerBars[r][c] ? " on" : "");
+        clip.style.setProperty("--clip-color", colors[r]);
+        clip.textContent = arrangerBars[r][c] ? `BAR ${c + 1}` : "+";
+        if (c === activeBar && isPlayingSeq) clip.style.outline = "2px solid #fff";
+        clip.addEventListener("click", () => {
+          arrangerBars[r][c] = arrangerBars[r][c] ? 0 : 1;
+          renderArranger();
+        });
+        row.appendChild(clip);
+      }
+      arr.appendChild(row);
+    }
+  }
+
+  function renderSampleEditor() {
+    const pad = getPad();
+    const code = `${BANKS[currentBank]}${String(selectedPadIndex + 1).padStart(2, "0")}`;
+    if ($("mpxSampleTitle")) $("mpxSampleTitle").textContent = code;
+    if ($("mpxSampleNameTag")) $("mpxSampleNameTag").textContent = pad.name;
+    if ($("mpxWaveZoomLbl")) $("mpxWaveZoomLbl").textContent = `${waveZoom}×`;
+    $("mpxSampleLoopToggle")?.classList.toggle("on", pad.playMode === "loop" || pad.loop);
+    $("mpxSampleSnapBtn")?.classList.toggle("on", snapZeroCross);
+    $("mpxSampleKeyLockBtn")?.classList.toggle("on", pad.keyLock);
+    if ($("mpxSampleKeyLockBtn")) $("mpxSampleKeyLockBtn").textContent = pad.keyLock ? "KEY LOCK: ON" : "KEY LOCK: OFF";
+    $("mpxSampleMonoBtn")?.classList.toggle("on", pad.monoRetrigger);
+    if ($("mpxSampleMonoBtn")) $("mpxSampleMonoBtn").textContent = pad.monoRetrigger ? "MONO RETRIG: ON" : "MONO RETRIG: OFF";
+
+    document.querySelectorAll("#mpxZoomBar [data-zoom]").forEach((b) => {
+      b.classList.toggle("on", Number(b.dataset.zoom) === waveZoom);
+    });
+    document.querySelectorAll("#mpxSampleSubtabs button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.stab === sampleSubTab);
+    });
+    document.querySelectorAll(".mpx-spanel").forEach((p) => {
+      p.classList.toggle("active", p.dataset.spanel === sampleSubTab);
+    });
+
+    // Waveforms
+    drawPcmWave($("mpxWaveMinimap"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd, 1, 0, pad.slices);
+    drawPcmWave($("mpxWaveCanvas"), pad.pcm, pad.color, pad.trimStart, pad.trimEnd, waveZoom, wavePan, pad.slices);
+
+    const durSec = pad.pcm.length / (pad.sampleRate || TARGET_SR);
+    if ($("mpxWaveTimeReadout")) {
+      $("mpxWaveTimeReadout").textContent = `START: ${(pad.trimStart * durSec).toFixed(3)}s • END: ${(pad.trimEnd * durSec).toFixed(3)}s • ${(durSec).toFixed(2)}s @ ${pad.sampleRate / 1000}kHz`;
+    }
+
+    // Sync sliders
+    const sv = (id, v) => { const e = $(id); if (e) e.value = String(v); };
+    const st = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+    sv("mpxSampleStart", Math.round(pad.trimStart * 1000) / 10); st("mpxSampleStartVal", `${Math.round(pad.trimStart * 100)}%`);
+    sv("mpxSampleEnd", Math.round(pad.trimEnd * 1000) / 10); st("mpxSampleEndVal", `${Math.round(pad.trimEnd * 100)}%`);
+    sv("mpxSampleFadeIn", pad.fadeInMs); st("mpxSampleFadeInVal", `${Math.round(pad.fadeInMs)}ms`);
+    sv("mpxSampleFadeOut", pad.fadeOutMs); st("mpxSampleFadeOutVal", `${Math.round(pad.fadeOutMs)}ms`);
+    sv("mpxSamplePlayMode", pad.playMode);
+
+    sv("mpxSamplePitch", pad.pitch); st("mpxSamplePitchVal", `${pad.pitch > 0 ? "+" : ""}${pad.pitch} st`);
+    sv("mpxSampleFine", pad.fine); st("mpxSampleFineVal", `${pad.fine > 0 ? "+" : ""}${pad.fine} ct`);
+    sv("mpxSampleOrigBpm", pad.origBpm); st("mpxSampleOrigBpmVal", `${Math.round(pad.origBpm)}`);
+    sv("mpxSampleStretch", pad.stretch); st("mpxSampleStretchVal", `${Math.round(pad.stretch)}%`);
+
+    sv("mpxPadOd", pad.fx.od); st("mpxPadOdVal", `${Math.round(pad.fx.od * 100)}%`);
+    sv("mpxPadDel", pad.fx.del); st("mpxPadDelVal", `${Math.round(pad.fx.del * 100)}%`);
+    sv("mpxPadDelFb", pad.fx.delFb); st("mpxPadDelFbVal", `${Math.round(pad.fx.delFb * 100)}%`);
+    sv("mpxPadEcho", pad.fx.echo); st("mpxPadEchoVal", `${Math.round(pad.fx.echo * 100)}%`);
+    sv("mpxPadRev", pad.fx.rev); st("mpxPadRevVal", `${Math.round(pad.fx.rev * 100)}%`);
+    sv("mpxPadCho", pad.fx.cho); st("mpxPadChoVal", `${Math.round(pad.fx.cho * 100)}%`);
+    sv("mpxPadCmp", pad.fx.cmp); st("mpxPadCmpVal", `${Math.round(pad.fx.cmp * 100)}%`);
+    sv("mpxPadCut", pad.fx.cut); st("mpxPadCutVal", pad.fx.cut >= 1000 ? `${(pad.fx.cut / 1000).toFixed(1)}k` : `${Math.round(pad.fx.cut)}`);
+    sv("mpxPadRes", pad.fx.res); st("mpxPadResVal", `${Math.round(pad.fx.res * 100)}%`);
+
+    sv("mpxSampleVol", pad.volume); st("mpxSampleVolVal", `${Math.round(pad.volume * 100)}%`);
+    sv("mpxSampleGainDb", pad.gainDb); st("mpxSampleGainDbVal", `${pad.gainDb > 0 ? "+" : ""}${pad.gainDb} dB`);
+    sv("mpxSamplePan", pad.pan); st("mpxSamplePanVal", Math.abs(pad.pan) < 0.05 ? "C" : (pad.pan < 0 ? `L${Math.round(-pad.pan * 100)}` : `R${Math.round(pad.pan * 100)}`));
+    sv("mpxSampleDecay", pad.decayMs); st("mpxSampleDecayVal", `${Math.round(pad.decayMs)}ms`);
+    sv("mpxSampleChoke", pad.choke);
+    sv("mpxSampleColor", pad.color);
+  }
+
+  function renderMixer() {
+    document.querySelectorAll("#mpxMixerSubtabs button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.mtab === mixerSubTab);
+    });
+    document.querySelectorAll(".mpx-mpanel").forEach((p) => {
+      p.classList.toggle("active", p.dataset.mpanel === mixerSubTab);
+    });
+    $("mpxMixModeBusBtn")?.classList.toggle("on", mixerMode === "BUS");
+    $("mpxMixModePadBtn")?.classList.toggle("on", mixerMode === "PAD");
+
+    const grid = $("mpxMixerGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    const items = mixerMode === "BUS"
+      ? mixerChannels.map((c, idx) => ({
+          title: c.name, val: c.gain, pan: c.pan, mute: c.mute, solo: c.solo, vuId: `mpxVu${idx}`, isMaster: false,
+          onGain: (v) => { c.gain = v; updateBusGains(); },
+          onPan: (v) => { c.pan = v; updateBusGains(); },
+          onMute: () => { c.mute = !c.mute; updateBusGains(); renderMixer(); },
+          onSolo: () => { c.solo = !c.solo; updateBusGains(); renderMixer(); }
+        }))
+      : banks[currentBank].map((p, idx) => ({
+          title: `${BANKS[currentBank]}${String(idx + 1).padStart(2, "0")}`, val: p.volume, pan: p.pan, mute: p.muted, solo: false, vuId: `mpxVuPad${idx}`, isMaster: false,
+          onGain: (v) => { p.volume = v; },
+          onPan: (v) => { p.pan = v; },
+          onMute: () => { p.muted = !p.muted; renderMixer(); renderPadGrid(); },
+          onSolo: () => { selectedPadIndex = idx; triggerPad(currentBank, idx, 0, 1, true); }
+        }));
+
+    // Append Master strip at the end in BUS mode
+    if (mixerMode === "BUS") {
+      items.push({
+        title: "MASTER", val: masterVol, pan: 0, mute: false, solo: false, vuId: "mpxVuMaster", isMaster: true,
+        onGain: (v) => { masterVol = v; if (masterGain) masterGain.gain.value = v; updateTransportUI(); },
+        onPan: () => {}, onMute: () => {}, onSolo: () => {}
+      });
+    }
+
+    items.forEach((it) => {
+      const strip = document.createElement("div");
+      strip.className = "mpx-vstrip" + (it.isMaster ? " master" : "");
+      const ttl = document.createElement("div"); ttl.className = "mpx-vstrip-title"; ttl.textContent = it.title;
+      const ms = document.createElement("div"); ms.className = "mpx-vstrip-ms";
+      if (!it.isMaster) {
+        const mb = document.createElement("button"); mb.type = "button"; mb.className = "m" + (it.mute ? " on" : ""); mb.textContent = "M";
+        mb.addEventListener("click", it.onMute);
+        const sb = document.createElement("button"); sb.type = "button"; sb.className = "s" + (it.solo ? " on" : ""); sb.textContent = mixerMode === "PAD" ? "▶" : "S";
+        sb.addEventListener("click", it.onSolo);
+        ms.append(mb, sb);
+      } else {
+        const lb = document.createElement("button"); lb.type = "button"; lb.className = "s on"; lb.textContent = "LIM"; lb.style.width = "38px";
+        ms.append(lb);
+      }
+
+      const fa = document.createElement("div"); fa.className = "mpx-vstrip-fader-area";
+      const vu = document.createElement("div"); vu.className = "mpx-vvu";
+      const vuFill = document.createElement("i"); vuFill.id = it.vuId;
+      vu.appendChild(vuFill);
+      const fw = document.createElement("div"); fw.className = "mpx-vfader-wrap";
+      const rng = document.createElement("input"); rng.type = "range"; rng.min = "0"; rng.max = "1.4"; rng.step = "0.02"; rng.value = String(it.val);
+      const vl = document.createElement("div"); vl.className = "mpx-vstrip-val"; vl.textContent = `${Math.round(it.val * 100)}%`;
+      rng.addEventListener("input", () => {
+        const v = parseFloat(rng.value);
+        it.onGain(v);
+        vl.textContent = `${Math.round(v * 100)}%`;
+      });
+      fw.appendChild(rng);
+      fa.append(vu, fw);
+
+      strip.append(ttl, ms, fa);
+      if (!it.isMaster) {
+        const pan = document.createElement("input"); pan.type = "range"; pan.className = "mpx-vstrip-pan"; pan.min = "-1"; pan.max = "1"; pan.step = "0.05"; pan.value = String(it.pan);
+        pan.addEventListener("input", () => it.onPan(parseFloat(pan.value)));
+        strip.appendChild(pan);
+      }
+      strip.appendChild(vl);
+      grid.appendChild(strip);
+    });
+  }
+
+  function render808Keyboard() {
+    const octLbl = $("mpx808OctLbl");
+    if (octLbl) octLbl.textContent = `C${synth808Oct}`;
+    $("mpx808SubBtn")?.classList.toggle("on", synth808Sub);
+    const box = $("mpx808Keys");
+    if (!box) return;
+    box.innerHTML = "";
+    const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C+"];
+    names.forEach((nm, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mpx-key " + (nm.includes("#") ? "black" : "white");
+      btn.textContent = nm;
+      btn.addEventListener("pointerdown", () => trigger808Note(idx, btn));
+      box.appendChild(btn);
+    });
+  }
+
   function updateTransportUI() {
-    const bpmVal = $("mpxBpmVal"); if (bpmVal) bpmVal.textContent = String(Math.round(bpm));
-    const playBtn = $("mpxPlayBtn"); if (playBtn) playBtn.classList.toggle("active", isPlayingSeq);
-    const clkBtn = $("mpxClkBtn"); if (clkBtn) clkBtn.classList.toggle("active", metroEnabled);
-    const recBtn = $("mpxRecBtn"); if (recBtn) recBtn.classList.toggle("active", isRecording && !isOverdub);
-    const ovdBtn = $("mpxOvdBtn"); if (ovdBtn) ovdBtn.classList.toggle("active", isRecording && isOverdub);
-    const topDot = $("mpxTopRecDot"); if (topDot) topDot.classList.toggle("recording", isRecording);
-    const topVol = $("mpxMasterPct"); if (topVol) topVol.textContent = `${Math.round(masterVol * 100)}%`;
+    if ($("mpxBpmVal")) $("mpxBpmVal").textContent = String(Math.round(bpm));
+    $("mpxPlayBtn")?.classList.toggle("active", isPlayingSeq);
+    $("mpxSeqPlayBtn")?.classList.toggle("on", isPlayingSeq);
+    $("mpxClkBtn")?.classList.toggle("active", metroEnabled);
+    $("mpxRecBtn")?.classList.toggle("active", isRecording && !isOverdub);
+    $("mpxOvdBtn")?.classList.toggle("active", isRecording && isOverdub);
+    $("mpxTopRecDot")?.classList.toggle("recording", isRecording);
+    if ($("mpxMasterPct")) $("mpxMasterPct").textContent = `${Math.round(masterVol * 100)}%`;
+    if ($("mpxMasterVolVal")) $("mpxMasterVolVal").textContent = `${Math.round(masterVol * 100)}%`;
+    if ($("mpxMasterVolSlider")) $("mpxMasterVolSlider").value = String(masterVol);
   }
 
   function switchTab(tab) {
     activeTab = tab;
     document.querySelectorAll(".mpx-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".mpx-view").forEach((v) => v.classList.toggle("active", v.dataset.view === tab));
+    if (tab === "MAIN") { renderLeftDrawer(); renderPadGrid(); }
     if (tab === "SAMPLE") renderSampleEditor();
     if (tab === "MIXER") { renderMixer(); render808Keyboard(); }
     if (tab === "GRID") renderSeqGrid();
@@ -1545,6 +2508,7 @@
     chassis.classList.toggle("light-theme", lightTheme);
     chassis.classList.toggle("leds-off", !ledsEnabled);
     renderBanks();
+    renderLeftDrawer();
     renderPadGrid();
     renderModeBanner();
     renderSeqGrid();
@@ -1557,7 +2521,9 @@
     switchTab(activeTab);
   }
 
-  // ---------- Audio Import ----------
+  // =========================================================================
+  // 12. AUDIO IMPORT & STEM / SLICE ENGINE
+  // =========================================================================
   async function importFilesToBank(files, sendSequential) {
     const ctx = ensureAudio();
     if (!ctx || !files || files.length === 0) return;
@@ -1567,51 +2533,75 @@
       try {
         const arr = await file.arrayBuffer();
         const buf = await ctx.decodeAudioData(arr.slice(0));
+        const pcm = buf.getChannelData(0).slice();
         const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 18);
-        const bars = computeBarsFromBuffer(buf);
-        loadedLibrary.unshift({ name: cleanName, buffer: buf, bars });
+        loadedLibrary.unshift({ name: cleanName, category: "USER", pcm, sampleRate: buf.sampleRate, buffer: null });
         if (sendSequential) {
           const pad = banks[currentBank][targetPad];
           pad.name = cleanName.slice(0, 13).toUpperCase();
           pad.type = "sample";
-          pad.buffer = buf;
-          pad.bars = bars;
+          pad.pcm = pcm.slice();
+          pad.sampleRate = buf.sampleRate;
+          pad.buffer = null;
           pad.trimStart = 0; pad.trimEnd = 1;
+          pad.slices = [];
           targetPad = (targetPad + 1) % 16;
         }
       } catch (_) {
         showToast(`Não foi possível ler: ${file.name}`);
       }
     }
-    renderPadGrid(); renderDrawer(); renderSampleEditor();
+    renderPadGrid(); renderLeftDrawer(); renderDrawer(); renderSampleEditor();
     showToast(`${files.length} áudio(s) carregado(s) localmente!`);
   }
 
-  // ---------- Live Meter + VU + CPU/RAM Animation ----------
+  function auditionStemBand(stem) {
+    if (!ensureStartedByUserGesture()) { renderTimerUI(); return; }
+    const ctx = ensureAudio();
+    const pad = getPad();
+    const buf = getOrBuildAudioBuffer(pad);
+    if (!ctx || !buf) return;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    if (stem === "BASS") { flt.type = "lowpass"; flt.frequency.value = 180; flt.Q.value = 1.2; }
+    else if (stem === "VOCALS") { flt.type = "bandpass"; flt.frequency.value = 1400; flt.Q.value = 1.4; }
+    else if (stem === "DRUMS") { flt.type = "highpass"; flt.frequency.value = 320; flt.Q.value = 0.8; }
+    else { flt.type = "bandpass"; flt.frequency.value = 3600; flt.Q.value = 1.1; }
+    src.connect(flt);
+    flt.connect(masterGain);
+    const st = clamp(pad.trimStart, 0, 0.96) * buf.duration;
+    const en = clamp(pad.trimEnd, pad.trimStart + 0.02, 1.0) * buf.duration;
+    src.start(0, st, Math.max(0.03, en - st));
+    showToast(`Prévia EQ Stem: ${stem}`);
+  }
+
+  // =========================================================================
+  // 13. LIVE VU METERS & TELEMETRY (60 FPS)
+  // =========================================================================
   function animateMeters() {
     if (overlay.classList.contains("open")) {
       let masterLvl = 0;
-      if (masterAnalyser && masterAnalyserData && (activeVoices.size > 0 || !trackAudio.paused || isPlayingSeq)) {
+      if (masterAnalyser && masterAnalyserData && (activeVoices.length > 0 || !trackAudio.paused || isPlayingSeq)) {
         masterAnalyser.getByteFrequencyData(masterAnalyserData);
         let sum = 0;
         for (let i = 0; i < masterAnalyserData.length; i++) sum += masterAnalyserData[i];
-        masterLvl = Math.min(1, (sum / masterAnalyserData.length) / 135);
+        masterLvl = Math.min(1, (sum / masterAnalyserData.length) / 132);
       }
       const leds = $("mpxAudioLeds");
       if (leds) {
         const lit = Math.round(masterLvl * leds.children.length);
         for (let i = 0; i < leds.children.length; i++) leds.children[i].classList.toggle("lit", i < lit);
       }
-      const cpu = $("mpxCpuBar"); if (cpu) cpu.style.width = `${Math.min(92, 12 + activeVoices.size * 7 + (isPlayingSeq ? 14 : 0))}%`;
+      const cpu = $("mpxCpuBar"); if (cpu) cpu.style.width = `${Math.min(92, 12 + activeVoices.length * 6 + (isPlayingSeq ? 12 : 0))}%`;
       const ram = $("mpxRamBar"); if (ram) ram.style.width = `${Math.min(88, 22 + loadedLibrary.length * 4)}%`;
 
-      if (activeTab === "MIXER") {
+      if (activeTab === "MIXER" && mixerSubTab === "CONSOLE" && mixerMode === "BUS") {
         chNodes.forEach((cn, i) => {
           const el = $(`mpxVu${i}`);
           if (!el || !cn) return;
           cn.analyser.getByteFrequencyData(cn.data);
           let s = 0; for (let k = 0; k < cn.data.length; k++) s += cn.data[k];
-          el.style.height = `${Math.min(100, Math.round((s / cn.data.length) / 1.3))}%`;
+          el.style.height = `${Math.min(100, Math.round((s / cn.data.length) / 1.25))}%`;
         });
         const mEl = $("mpxVuMaster");
         if (mEl) mEl.style.height = `${Math.round(masterLvl * 100)}%`;
@@ -1621,7 +2611,9 @@
   }
   requestAnimationFrame(animateMeters);
 
-  // ---------- Wire Events ----------
+  // =========================================================================
+  // 14. EVENT WIRING (EVERY SINGLE v37 DOM ID)
+  // =========================================================================
   $("demoOpenStudioBtn")?.addEventListener("click", openStudio);
   $("demoPreviewCopyId")?.addEventListener("click", copyId);
   document.querySelectorAll('a[href="#demo"]').forEach((a) => {
@@ -1632,15 +2624,8 @@
   $("mpxLockCloseX")?.addEventListener("click", () => closeStudio());
   $("mpxLockExitBtn")?.addEventListener("click", () => closeStudio());
   $("mpxRotateBtn")?.addEventListener("click", () => overlay.classList.toggle("force-rotate"));
-  $("mpxNoticeCloseBtn")?.addEventListener("click", () => {
-    noticeHidden = true;
-    const n = $("mpxNoticeBar"); if (n) n.style.display = "none";
-  });
-  $("mpxTrialBtn")?.addEventListener("click", () => {
-    noticeHidden = false;
-    const n = $("mpxNoticeBar"); if (n) n.style.display = n.style.display === "none" ? "flex" : "none";
-    copyId();
-  });
+  $("mpxNoticeCloseBtn")?.addEventListener("click", () => { noticeHidden = true; if ($("mpxNoticeBar")) $("mpxNoticeBar").style.display = "none"; });
+  $("mpxTrialBtn")?.addEventListener("click", () => { noticeHidden = false; if ($("mpxNoticeBar")) $("mpxNoticeBar").style.display = "flex"; copyId(); });
   $("mpxNoticeCopyBtn")?.addEventListener("click", copyId);
   $("mpxNoticeStartBtn")?.addEventListener("click", startAttempt);
   $("mpxLockCopyId")?.addEventListener("click", copyId);
@@ -1657,19 +2642,19 @@
     });
   });
 
-  $("mpxMasterQuickBtn")?.addEventListener("click", () => switchTab("MIXER"));
+  $("mpxMasterQuickBtn")?.addEventListener("click", () => { mixerSubTab = "CONSOLE"; switchTab("MIXER"); });
 
   // BPM + Tap Tempo
-  $("mpxBpmMinus")?.addEventListener("click", () => {
-    bpm = Math.max(60, bpm - 1);
-    if (delayNode) delayNode.delayTime.value = Math.min(1.2, (60 / bpm) * 0.75);
+  const updateBpmNodes = () => {
+    if (delayNodeL && delayNodeR) {
+      const beatSec = 60 / Math.max(60, bpm);
+      delayNodeL.delayTime.value = clamp(beatSec * 0.75, 0.05, 1.4);
+      delayNodeR.delayTime.value = clamp(beatSec * 0.5, 0.05, 1.4);
+    }
     updateTransportUI();
-  });
-  $("mpxBpmPlus")?.addEventListener("click", () => {
-    bpm = Math.min(200, bpm + 1);
-    if (delayNode) delayNode.delayTime.value = Math.min(1.2, (60 / bpm) * 0.75);
-    updateTransportUI();
-  });
+  };
+  $("mpxBpmMinus")?.addEventListener("click", () => { bpm = Math.max(60, bpm - 1); updateBpmNodes(); });
+  $("mpxBpmPlus")?.addEventListener("click", () => { bpm = Math.min(200, bpm + 1); updateBpmNodes(); });
   $("mpxTapTempoBtn")?.addEventListener("click", () => {
     const now = performance.now();
     tapTimes = tapTimes.filter((t) => now - t < 2200);
@@ -1677,9 +2662,8 @@
     if (tapTimes.length >= 2) {
       let sum = 0;
       for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
-      bpm = Math.max(60, Math.min(200, Math.round(60000 / (sum / (tapTimes.length - 1)))));
-      if (delayNode) delayNode.delayTime.value = Math.min(1.2, (60 / bpm) * 0.75);
-      updateTransportUI();
+      bpm = clamp(Math.round(60000 / (sum / (tapTimes.length - 1))), 60, 200);
+      updateBpmNodes();
       showToast(`BPM: ${bpm}`);
     }
   });
@@ -1694,12 +2678,10 @@
   });
   $("mpxStopAllBtn")?.addEventListener("click", () => stopAllAudio(true));
   $("mpxClkBtn")?.addEventListener("click", () => { metroEnabled = !metroEnabled; updateTransportUI(); });
-  $("mpxThemeBtn")?.addEventListener("click", () => {
+  $("mpxThemeBtn")?.addEventListener("click", (e) => {
     lightTheme = !lightTheme;
     chassis.classList.toggle("light-theme", lightTheme);
-    const label = lightTheme ? "☀ DIA" : "🌙 NOITE";
-    const t1 = $("mpxThemeBtn"); if (t1) t1.textContent = label;
-    const t2 = $("mpxChipTheme"); if (t2) t2.textContent = label;
+    e.currentTarget.textContent = lightTheme ? "☀" : "🌙";
   });
 
   // 6 Main Tabs
@@ -1707,7 +2689,13 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  // MAIN Chips
+  // MAIN Toolbar Chips
+  $("mpxChipLeftDrawer")?.addEventListener("click", () => { leftDrawerOpen = !leftDrawerOpen; renderLeftDrawer(); });
+  $("mpxLdEditSampleBtn")?.addEventListener("click", () => switchTab("SAMPLE"));
+  document.querySelectorAll("#mpxQLinkTabs button").forEach((b) => {
+    b.addEventListener("click", () => { qlinkMode = b.dataset.qmode; renderLeftDrawer(); });
+  });
+
   $("mpxChipEdit")?.addEventListener("click", (e) => {
     padEditMode = !padEditMode; trkMuteMode = false; swapSourceIdx = null;
     e.currentTarget.classList.toggle("on", padEditMode);
@@ -1728,24 +2716,21 @@
   $("mpxChipClear")?.addEventListener("click", () => {
     if (!confirm(`Limpar todos os pads do Banco ${BANKS[currentBank]}?`)) return;
     pushUndo();
-    banks[currentBank].forEach((p) => {
-      p.name = "VAZIO"; p.type = "empty"; p.buffer = null;
-      p.bars = [0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12];
-    });
-    renderPadGrid(); showToast(`Banco ${BANKS[currentBank]} limpo.`);
+    banks[currentBank].forEach((_, i) => { banks[currentBank][i] = createPad(null, currentBank, i); });
+    renderPadGrid(); renderLeftDrawer(); renderSampleEditor();
+    showToast(`Banco ${BANKS[currentBank]} limpo.`);
   });
   $("mpxChipColors")?.addEventListener("click", () => {
     pushUndo();
     const pad = getPad();
     pad.color = EXTRA_COLORS[(EXTRA_COLORS.indexOf(pad.color) + 1) % EXTRA_COLORS.length];
-    renderPadGrid(); renderSampleEditor();
+    renderPadGrid(); renderLeftDrawer(); renderSampleEditor();
   });
   $("mpxChipLeds")?.addEventListener("click", (e) => {
     ledsEnabled = !ledsEnabled;
     chassis.classList.toggle("leds-off", !ledsEnabled);
     e.currentTarget.classList.toggle("on", ledsEnabled);
   });
-  $("mpxChipTheme")?.addEventListener("click", () => $("mpxThemeBtn")?.click());
   $("mpxChipLayout")?.addEventListener("click", (e) => {
     layoutIdx = (layoutIdx + 1) % LAYOUTS.length;
     e.currentTarget.textContent = LAYOUT_LABELS[layoutIdx];
@@ -1761,55 +2746,124 @@
   $("mpxChipPitch16")?.addEventListener("click", (e) => { pitch16Mode = !pitch16Mode; e.currentTarget.classList.toggle("on", pitch16Mode); renderPadGrid(); });
   $("mpxChipPerform")?.addEventListener("click", () => switchTab("PERFORM"));
   $("mpxChipPadMute")?.addEventListener("click", (e) => { padMuteMode = !padMuteMode; e.currentTarget.classList.toggle("on", padMuteMode); });
-  $("mpxChipLatch")?.addEventListener("click", (e) => { latchMode = !latchMode; e.currentTarget.classList.toggle("on", latchMode); });
+  $("mpxChipLatch")?.addEventListener("click", (e) => {
+    latchMode = !latchMode;
+    e.currentTarget.classList.toggle("on", latchMode);
+    getPad().loop = latchMode;
+    getPad().playMode = latchMode ? "loop" : "oneshot";
+  });
 
-  // 3 Vertical Touch Strips
-  function wireTouchStrip(id, thumbId, onMove, onRelease) {
-    const el = $(id), thumb = $(thumbId);
-    if (!el || !thumb) return;
+  // Mini XYFX Pad inside Left Drawer
+  const miniXyPad = $("mpxMiniXyPad"), miniXyDot = $("mpxMiniXyDot");
+  if (miniXyPad && miniXyDot) {
     let down = false;
-    const handle = (clientY) => {
-      const r = el.getBoundingClientRect();
-      const norm = Math.max(0, Math.min(1, (clientY - r.top) / Math.max(1, r.height)));
-      thumb.style.top = `${Math.round(norm * 88 + 4)}%`;
-      onMove(1 - norm);
-    };
-    el.addEventListener("pointerdown", (e) => {
-      ensureStartedByUserGesture();
-      down = true; el.setPointerCapture(e.pointerId); handle(e.clientY);
-    });
-    el.addEventListener("pointermove", (e) => { if (down) handle(e.clientY); });
-    el.addEventListener("pointerup", () => { down = false; if (onRelease) onRelease(); });
-    el.addEventListener("pointercancel", () => { down = false; if (onRelease) onRelease(); });
-  }
-  wireTouchStrip("mpxStripRpt", "mpxThumbRpt",
-    (val) => {
-      repeatDiv = val > 0.72 ? 8 : val > 0.42 ? 4 : 2;
-      const lbl = $("mpxStripRptLbl");
-      if (lbl) lbl.textContent = repeatDiv === 8 ? "1/32" : repeatDiv === 4 ? "1/16" : "1/8";
-      if (!repeatTimer && canMakeSound()) {
-        repeatTimer = setInterval(() => triggerPad(currentBank, selectedPadIndex, 0, 1, false), (60 / Math.max(60, bpm) / repeatDiv) * 1000);
+    const upd = (e) => {
+      const r = miniXyPad.getBoundingClientRect();
+      const nx = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+      const ny = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+      miniXyDot.style.left = `${Math.round(nx * 100)}%`;
+      miniXyDot.style.top = `${Math.round(ny * 100)}%`;
+      if (masterFilterA && audioCtx) {
+        const hz = 150 + Math.pow(nx, 2) * 17850;
+        masterFilterA.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.015);
+        masterFilterA.Q.setTargetAtTime(0.6 + (1 - ny) * 10, audioCtx.currentTime, 0.015);
+        if ($("mpxMiniXyVal")) $("mpxMiniXyVal").textContent = hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}Hz`;
       }
-    },
-    () => { if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; } }
-  );
-  wireTouchStrip("mpxStripPitch", "mpxThumbPitch",
-    (val) => {
-      stripPitchSemis = Math.round((val - 0.5) * 24);
-      const lbl = $("mpxStripPitchLbl"); if (lbl) lbl.textContent = `${stripPitchSemis > 0 ? "+" : ""}${stripPitchSemis} st`;
-    },
-    () => {
-      stripPitchSemis = 0;
-      const t = $("mpxThumbPitch"); if (t) t.style.top = "50%";
-      const lbl = $("mpxStripPitchLbl"); if (lbl) lbl.textContent = "0 st";
-    }
-  );
-  wireTouchStrip("mpxStripXy", "mpxThumbXy",
-    (val) => { if (masterFilter) masterFilter.frequency.value = 180 + Math.pow(val, 2) * 17800; },
-    () => { if (masterFilter) masterFilter.frequency.value = fxState.cutoff; const t = $("mpxThumbXy"); if (t) t.style.top = "50%"; }
-  );
+    };
+    miniXyPad.addEventListener("pointerdown", (e) => { ensureStartedByUserGesture(); down = true; miniXyPad.setPointerCapture(e.pointerId); upd(e); });
+    miniXyPad.addEventListener("pointermove", (e) => { if (down) upd(e); });
+    miniXyPad.addEventListener("pointerup", () => { down = false; updateMasterFilterNodes(); if ($("mpxMiniXyVal")) $("mpxMiniXyVal").textContent = "LPF"; });
+    miniXyPad.addEventListener("pointercancel", () => { down = false; updateMasterFilterNodes(); });
+  }
 
-  // Sample Import & Editor
+  // Unified Vertical Touch Strip (RPT / PITCH / XYFX)
+  document.querySelectorAll("#mpxStripModes button").forEach((b) => {
+    b.addEventListener("click", () => {
+      stripMode = b.dataset.strip;
+      document.querySelectorAll("#mpxStripModes button").forEach((x) => x.classList.toggle("on", x === b));
+      const strip = $("mpxUnifiedStrip");
+      if (strip) strip.className = "mpx-strip-single " + (stripMode === "RPT" ? "orange" : stripMode === "PITCH" ? "cyan" : "magenta");
+      if ($("mpxStripBotLbl")) $("mpxStripBotLbl").textContent = stripMode === "RPT" ? "NOTE RPT" : stripMode === "PITCH" ? "PITCH" : "XYFX";
+      if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = stripMode === "RPT" ? "1/16" : stripMode === "PITCH" ? "0 st" : "LPF";
+      if ($("mpxStripThumb")) $("mpxStripThumb").style.top = "50%";
+    });
+  });
+
+  const uStrip = $("mpxUnifiedStrip"), uThumb = $("mpxStripThumb");
+  if (uStrip && uThumb) {
+    let down = false;
+    const apply = (clientY) => {
+      const r = uStrip.getBoundingClientRect();
+      const norm = clamp((clientY - r.top) / Math.max(1, r.height), 0, 1);
+      uThumb.style.top = `${Math.round(norm * 88 + 4)}%`;
+      const val = 1 - norm;
+      if (stripMode === "RPT") {
+        const div = val > 0.72 ? 8 : val > 0.42 ? 4 : 2;
+        if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = div === 8 ? "1/32" : div === 4 ? "1/16" : "1/8";
+        if (div !== repeatDiv && repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+        repeatDiv = div;
+        if (!repeatTimer && canMakeSound()) {
+          repeatTimer = setInterval(() => triggerPad(currentBank, selectedPadIndex, 0, 1, false), (60 / Math.max(60, bpm) / repeatDiv) * 1000);
+        }
+      } else if (stripMode === "PITCH") {
+        stripPitchSemis = Math.round((val - 0.5) * 24);
+        if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = `${stripPitchSemis > 0 ? "+" : ""}${stripPitchSemis} st`;
+      } else {
+        const hz = 160 + Math.pow(val, 2) * 17840;
+        if (masterFilterA && audioCtx) masterFilterA.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.015);
+        if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`;
+      }
+    };
+    uStrip.addEventListener("pointerdown", (e) => { ensureStartedByUserGesture(); down = true; uStrip.setPointerCapture(e.pointerId); apply(e.clientY); });
+    uStrip.addEventListener("pointermove", (e) => { if (down) apply(e.clientY); });
+    const release = () => {
+      down = false;
+      if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+      if (stripMode === "PITCH") { stripPitchSemis = 0; uThumb.style.top = "50%"; if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "0 st"; }
+      if (stripMode === "XYFX") { updateMasterFilterNodes(); uThumb.style.top = "50%"; if ($("mpxStripTopLbl")) $("mpxStripTopLbl").textContent = "LPF"; }
+    };
+    uStrip.addEventListener("pointerup", release);
+    uStrip.addEventListener("pointercancel", release);
+  }
+
+  // GRID Controls
+  document.querySelectorAll("[data-gtool]").forEach((b) => {
+    b.addEventListener("click", () => {
+      gridTool = b.dataset.gtool;
+      document.querySelectorAll("[data-gtool]").forEach((x) => x.classList.toggle("on", x === b));
+    });
+  });
+  $("mpxArrangerToggleBtn")?.addEventListener("click", () => { arrangerMode = !arrangerMode; renderSeqGrid(); });
+  $("mpxLanePage0")?.addEventListener("click", () => { gridPage = 0; renderSeqGrid(); });
+  $("mpxLanePage1")?.addEventListener("click", () => { gridPage = 1; renderSeqGrid(); });
+  $("mpxQuantizeBtn")?.addEventListener("click", (e) => {
+    quantizeIdx = (quantizeIdx + 1) % QUANTIZE_MODES.length;
+    e.currentTarget.textContent = `Q: ${QUANTIZE_MODES[quantizeIdx]}`;
+  });
+  $("mpxSwingRange")?.addEventListener("input", (e) => {
+    swingPct = parseInt(e.target.value, 10) || 54;
+    if ($("mpxSwingVal")) $("mpxSwingVal").textContent = `${swingPct}%`;
+  });
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.preset;
+      if (k === "random") {
+        const p = emptyPattern();
+        [0, 2, 3, 4, 7, 8, 12].forEach((idx) => {
+          for (let s = 0; s < 16; s++) p[idx][s] = Math.random() < (idx === 4 ? 0.55 : idx === 0 ? 0.3 : 0.16) ? 105 : 0;
+        });
+        patterns[currentPattern] = p;
+      } else if (SEQ_PRESETS[k]) {
+        patterns[currentPattern] = makePresetPattern(SEQ_PRESETS[k]);
+      }
+      renderSeqGrid();
+      showToast(`Padrão ${k.toUpperCase()} carregado!`);
+    });
+  });
+  $("mpxSeqPlayBtn")?.addEventListener("click", toggleSeq);
+  $("mpxSeqClearBtn")?.addEventListener("click", () => { patterns[currentPattern] = emptyPattern(); renderSeqGrid(); });
+
+  // SAMPLE Editor Controls (5 Sub-tabs)
   const sampleInput = $("mpxSampleImportInput");
   $("mpxImportSamplesBtn")?.addEventListener("click", () => sampleInput?.click());
   $("mpxDrawerImportBtn")?.addEventListener("click", () => sampleInput?.click());
@@ -1818,62 +2872,46 @@
     e.target.value = "";
   });
 
+  $("mpxSamplePrevPad")?.addEventListener("click", () => { selectedPadIndex = (selectedPadIndex + 15) % 16; renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); });
+  $("mpxSampleNextPad")?.addEventListener("click", () => { selectedPadIndex = (selectedPadIndex + 1) % 16; renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); });
   $("mpxSamplePreviewBtn")?.addEventListener("click", () => triggerPad(currentBank, selectedPadIndex, 0, 1, true));
-  $("mpxSampleReverseBtn")?.addEventListener("click", reverseSelectedPad);
-  $("mpxSampleNormBtn")?.addEventListener("click", normalizeSelectedPad);
+  $("mpxSampleStopBtn")?.addEventListener("click", () => stopAllAudio(false));
+  $("mpxSampleLoopToggle")?.addEventListener("click", () => {
+    const p = getPad(); p.loop = !p.loop; p.playMode = p.loop ? "loop" : "oneshot"; renderSampleEditor();
+  });
+  $("mpxSampleSnapBtn")?.addEventListener("click", () => { snapZeroCross = !snapZeroCross; renderSampleEditor(); });
+  document.querySelectorAll("#mpxZoomBar [data-zoom]").forEach((b) => {
+    b.addEventListener("click", () => { waveZoom = Number(b.dataset.zoom) || 1; renderSampleEditor(); });
+  });
+  $("mpxWavePan")?.addEventListener("input", (e) => { wavePan = parseFloat(e.target.value) || 0; renderSampleEditor(); });
   $("mpxSampleRenameBtn")?.addEventListener("click", () => {
     const nn = prompt("Novo nome do pad:", getPad().name);
-    if (nn !== null && nn.trim()) { pushUndo(); getPad().name = nn.trim().slice(0, 14).toUpperCase(); renderPadGrid(); renderSampleEditor(); }
+    if (nn !== null && nn.trim()) { pushUndo(); getPad().name = nn.trim().slice(0, 14).toUpperCase(); renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); }
   });
   $("mpxSampleReplaceBtn")?.addEventListener("click", () => $("mpxReplaceOneInput")?.click());
   $("mpxReplaceOneInput")?.addEventListener("change", (e) => {
     if (e.target.files?.length) importFilesToBank([e.target.files[0]], true);
     e.target.value = "";
   });
-  document.querySelectorAll("#mpxZoomBar [data-zoom]").forEach((b) => {
-    b.addEventListener("click", () => { waveZoom = Number(b.dataset.zoom) || 1; renderSampleEditor(); });
+  document.querySelectorAll("#mpxSampleSubtabs button").forEach((b) => {
+    b.addEventListener("click", () => { sampleSubTab = b.dataset.stab; renderSampleEditor(); });
   });
-  $("mpxWavePan")?.addEventListener("input", (e) => { wavePan = parseFloat(e.target.value) || 0; renderSampleEditor(); });
-  $("mpxSampleVol")?.addEventListener("input", (e) => {
-    getPad().volume = parseFloat(e.target.value);
-    const l = $("mpxSampleVolVal"); if (l) l.textContent = `${Math.round(getPad().volume * 100)}%`;
-  });
-  $("mpxSamplePitch")?.addEventListener("input", (e) => {
-    getPad().pitch = parseInt(e.target.value, 10) || 0;
-    const l = $("mpxSamplePitchVal"); if (l) l.textContent = `${getPad().pitch > 0 ? "+" : ""}${getPad().pitch} st`;
-  });
-  $("mpxSamplePan")?.addEventListener("input", (e) => {
-    const p = parseFloat(e.target.value) || 0; getPad().pan = p;
-    const l = $("mpxSamplePanVal"); if (l) l.textContent = Math.abs(p) < 0.05 ? "C" : (p < 0 ? `L${Math.round(-p * 100)}` : `R${Math.round(p * 100)}`);
-  });
-  $("mpxSampleStart")?.addEventListener("input", (e) => {
-    const pad = getPad(); pad.trimStart = Math.min(pad.trimEnd - 0.02, parseFloat(e.target.value) / 100);
-    renderSampleEditor();
-  });
-  $("mpxSampleEnd")?.addEventListener("input", (e) => {
-    const pad = getPad(); pad.trimEnd = Math.max(pad.trimStart + 0.02, parseFloat(e.target.value) / 100);
-    renderSampleEditor();
-  });
-  $("mpxSamplePlayMode")?.addEventListener("change", (e) => {
-    const pad = getPad(); pad.playMode = e.target.value; pad.loop = e.target.value === "loop";
-    renderPadGrid();
-  });
-  $("mpxSampleChoke")?.addEventListener("change", (e) => { getPad().choke = parseInt(e.target.value, 10) || 0; });
-  $("mpxSampleColor")?.addEventListener("input", (e) => { getPad().color = e.target.value; renderPadGrid(); renderSampleEditor(); });
 
-  // Draggable Trim Handles directly on Waveform Canvas
+  // Draggable handles on Waveform Canvas
   const waveCanvas = $("mpxWaveCanvas");
   if (waveCanvas) {
     let dragHandle = null;
-    const normFromEvent = (e) => {
+    const normFrom = (e) => {
       const r = waveCanvas.getBoundingClientRect();
       const zw = getZoomWindow();
-      const local = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-      return Math.max(0, Math.min(1, zw.start + local * zw.span));
+      const local = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+      let n = clamp(zw.start + local * zw.span, 0, 1);
+      if (snapZeroCross) n = snapToZeroCross(getPad().pcm, n);
+      return n;
     };
     waveCanvas.addEventListener("pointerdown", (e) => {
       const pad = getPad();
-      const n = normFromEvent(e);
+      const n = normFrom(e);
       dragHandle = Math.abs(n - pad.trimStart) <= Math.abs(n - pad.trimEnd) ? "start" : "end";
       waveCanvas.setPointerCapture(e.pointerId);
       if (dragHandle === "start") pad.trimStart = Math.min(pad.trimEnd - 0.02, n);
@@ -1883,140 +2921,230 @@
     waveCanvas.addEventListener("pointermove", (e) => {
       if (!dragHandle) return;
       const pad = getPad();
-      const n = normFromEvent(e);
+      const n = normFrom(e);
       if (dragHandle === "start") pad.trimStart = Math.min(pad.trimEnd - 0.02, n);
       else pad.trimEnd = Math.max(pad.trimStart + 0.02, n);
       renderSampleEditor();
     });
-    waveCanvas.addEventListener("pointerup", () => { dragHandle = null; });
+    waveCanvas.addEventListener("pointerup", () => { dragHandle = null; renderPadGrid(); renderLeftDrawer(); });
     waveCanvas.addEventListener("pointercancel", () => { dragHandle = null; });
   }
 
-  // GRID controls
-  $("mpxSeqPlayBtn")?.addEventListener("click", toggleSeq);
-  $("mpxSeqClearBtn")?.addEventListener("click", () => { patterns[currentPattern].forEach((r) => r.fill(0)); renderSeqGrid(); });
-  $("mpxSwingRange")?.addEventListener("input", (e) => {
-    swingPct = parseInt(e.target.value, 10) || 0;
-    const l = $("mpxSwingVal"); if (l) l.textContent = `${swingPct}%`;
+  // Sub-tab 1: CUT / LOOP
+  $("mpxSampleStart")?.addEventListener("input", (e) => {
+    const p = getPad(); let n = parseFloat(e.target.value) / 100;
+    if (snapZeroCross) n = snapToZeroCross(p.pcm, n);
+    p.trimStart = Math.min(p.trimEnd - 0.02, n);
+    renderSampleEditor();
   });
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const k = btn.dataset.preset;
-      if (k === "random") {
-        patterns[currentPattern] = SEQ_DEFS.map((_, ri) => Array.from({ length: 16 }, (__, s) => (Math.random() < (ri === 4 ? 0.55 : ri === 0 ? 0.3 : 0.18) ? 1 : 0)));
-      } else if (PRESETS[k]) {
-        patterns[currentPattern] = PRESETS[k].map((r) => r.slice());
-      }
-      renderSeqGrid();
-      showToast(`Padrão ${k.toUpperCase()} carregado!`);
-    });
+  $("mpxSampleEnd")?.addEventListener("input", (e) => {
+    const p = getPad(); let n = parseFloat(e.target.value) / 100;
+    if (snapZeroCross) n = snapToZeroCross(p.pcm, n);
+    p.trimEnd = Math.max(p.trimStart + 0.02, n);
+    renderSampleEditor();
+  });
+  $("mpxSampleFadeIn")?.addEventListener("input", (e) => { getPad().fadeInMs = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  $("mpxSampleFadeOut")?.addEventListener("input", (e) => { getPad().fadeOutMs = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  $("mpxSamplePlayMode")?.addEventListener("change", (e) => { const p = getPad(); p.playMode = e.target.value; p.loop = e.target.value === "loop"; renderSampleEditor(); });
+  $("mpxSampleCropBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    if (!p.pcm || p.pcm.length < 32) return;
+    pushUndo();
+    const s = Math.floor(p.trimStart * p.pcm.length);
+    const e = Math.max(s + 32, Math.floor(p.trimEnd * p.pcm.length));
+    p.pcm = p.pcm.slice(s, e);
+    p.buffer = null; p.trimStart = 0; p.trimEnd = 1;
+    renderSampleEditor(); renderPadGrid(); renderLeftDrawer();
+    showToast("Região cortada!");
+  });
+  $("mpxSampleTrimBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    const thr = 0.025;
+    let s = 0, e = p.pcm.length - 1;
+    while (s < e && Math.abs(p.pcm[s]) < thr) s++;
+    while (e > s && Math.abs(p.pcm[e]) < thr) e--;
+    p.trimStart = s / p.pcm.length;
+    p.trimEnd = Math.max(p.trimStart + 0.02, e / p.pcm.length);
+    renderSampleEditor();
+    showToast("Auto-Trim aplicado!");
+  });
+  $("mpxSampleReverseBtn")?.addEventListener("click", () => {
+    const p = getPad(); pushUndo();
+    p.pcm = p.pcm.slice().reverse(); p.buffer = null;
+    renderSampleEditor(); renderPadGrid(); renderLeftDrawer();
+    showToast("Áudio invertido (Reverse)!");
+  });
+  $("mpxSampleNormBtn")?.addEventListener("click", () => {
+    const p = getPad(); pushUndo();
+    p.pcm = normalizePcm(p.pcm.slice(), 0.86); p.buffer = null;
+    renderSampleEditor(); renderPadGrid(); renderLeftDrawer();
+    showToast("Normalizado em 0.86!");
   });
 
-  // MIXER Air FX + 808 Controls
+  // Sub-tab 2: PITCH / BPM
+  $("mpxSamplePitch")?.addEventListener("input", (e) => { getPad().pitch = parseInt(e.target.value, 10) || 0; renderSampleEditor(); });
+  $("mpxSampleFine")?.addEventListener("input", (e) => { getPad().fine = parseInt(e.target.value, 10) || 0; renderSampleEditor(); });
+  $("mpxSampleOrigBpm")?.addEventListener("input", (e) => { getPad().origBpm = parseInt(e.target.value, 10) || 130; renderSampleEditor(); });
+  $("mpxSampleStretch")?.addEventListener("input", (e) => { getPad().stretch = parseInt(e.target.value, 10) || 100; renderSampleEditor(); });
+  $("mpxSampleKeyLockBtn")?.addEventListener("click", () => { getPad().keyLock = !getPad().keyLock; renderSampleEditor(); });
+  $("mpxSampleResetPitchBtn")?.addEventListener("click", () => { const p = getPad(); p.pitch = 0; p.fine = 0; p.stretch = 100; renderSampleEditor(); });
+
+  // Sub-tab 3: FX RACK (per-pad isolated DSP)
+  const bindPadFx = (id, key) => {
+    $(id)?.addEventListener("input", (e) => { getPad().fx[key] = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  };
+  bindPadFx("mpxPadOd", "od");
+  bindPadFx("mpxPadDel", "del");
+  bindPadFx("mpxPadDelFb", "delFb");
+  bindPadFx("mpxPadEcho", "echo");
+  bindPadFx("mpxPadRev", "rev");
+  bindPadFx("mpxPadCho", "cho");
+  bindPadFx("mpxPadCmp", "cmp");
+  bindPadFx("mpxPadCut", "cut");
+  bindPadFx("mpxPadRes", "res");
+  $("mpxPadResetFxBtn")?.addEventListener("click", () => {
+    getPad().fx = { od: 0, del: 0, delFb: 0.35, echo: 0, rev: 0, cho: 0, cmp: 0, cut: 18000, res: 0.2 };
+    renderSampleEditor();
+    showToast("FX do pad resetado!");
+  });
+
+  // Sub-tab 4: GAIN / PAN
+  $("mpxSampleVol")?.addEventListener("input", (e) => { getPad().volume = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  $("mpxSampleGainDb")?.addEventListener("input", (e) => { getPad().gainDb = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  $("mpxSamplePan")?.addEventListener("input", (e) => { getPad().pan = parseFloat(e.target.value) || 0; renderSampleEditor(); });
+  $("mpxSampleDecay")?.addEventListener("input", (e) => { getPad().decayMs = parseFloat(e.target.value) || 1200; renderSampleEditor(); });
+  $("mpxSampleChoke")?.addEventListener("change", (e) => { getPad().choke = parseInt(e.target.value, 10) || 0; });
+  $("mpxSampleColor")?.addEventListener("input", (e) => { getPad().color = e.target.value; renderPadGrid(); renderLeftDrawer(); renderSampleEditor(); });
+  $("mpxSampleMonoBtn")?.addEventListener("click", () => { getPad().monoRetrigger = !getPad().monoRetrigger; renderSampleEditor(); });
+
+  // Sub-tab 5: STEMS / SLICE
+  document.querySelectorAll("[data-stem]").forEach((b) => {
+    b.addEventListener("click", () => auditionStemBand(b.dataset.stem));
+  });
+  document.querySelectorAll("[data-slice]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const n = parseInt(b.dataset.slice, 10) || 4;
+      const p = getPad();
+      p.slices = [];
+      for (let i = 1; i < n; i++) p.slices.push(i / n);
+      renderSampleEditor();
+      showToast(`${n} fatias criadas!`);
+    });
+  });
+  $("mpxSliceToPadsBtn")?.addEventListener("click", () => {
+    const p = getPad();
+    if (!p.slices.length) return showToast("Crie fatias (SLICE 4/8/16) primeiro.");
+    pushUndo();
+    const bounds = [0, ...p.slices, 1];
+    for (let i = 0; i < bounds.length - 1 && i < 16; i++) {
+      const s = Math.floor(bounds[i] * p.pcm.length);
+      const e = Math.max(s + 32, Math.floor(bounds[i + 1] * p.pcm.length));
+      const dst = banks[currentBank][i];
+      dst.name = `SLICE ${i + 1}`;
+      dst.type = "sample";
+      dst.pcm = p.pcm.slice(s, e);
+      dst.sampleRate = p.sampleRate;
+      dst.buffer = null;
+      dst.color = p.color;
+      dst.trimStart = 0; dst.trimEnd = 1; dst.slices = [];
+    }
+    renderPadGrid(); renderLeftDrawer();
+    showToast(`${bounds.length - 1} fatias enviadas para os pads!`);
+  });
+  $("mpxSliceClearBtn")?.addEventListener("click", () => { getPad().slices = []; renderSampleEditor(); });
+
+  // MIXER Controls (3 Sub-tabs)
+  document.querySelectorAll("#mpxMixerSubtabs button").forEach((b) => {
+    b.addEventListener("click", () => { mixerSubTab = b.dataset.mtab; renderMixer(); });
+  });
+  $("mpxMixModeBusBtn")?.addEventListener("click", () => { mixerMode = "BUS"; renderMixer(); });
+  $("mpxMixModePadBtn")?.addEventListener("click", () => { mixerMode = "PAD"; renderMixer(); });
+  document.querySelectorAll("#mpxVintageRow [data-vintage]").forEach((b) => {
+    b.addEventListener("click", () => { ensureAudio(); applyVintageMode(b.dataset.vintage); showToast(`Unidade: ${b.dataset.vintage}`); });
+  });
+  document.querySelectorAll("#mpxSynthModeRow [data-smode]").forEach((b) => {
+    b.addEventListener("click", () => {
+      synthMode = b.dataset.smode;
+      document.querySelectorAll("#mpxSynthModeRow [data-smode]").forEach((x) => x.classList.toggle("on", x === b));
+    });
+  });
+  $("mpx808OctDown")?.addEventListener("click", () => { synth808Oct = Math.max(0, synth808Oct - 1); render808Keyboard(); });
+  $("mpx808OctUp")?.addEventListener("click", () => { synth808Oct = Math.min(4, synth808Oct + 1); render808Keyboard(); });
+  $("mpx808SubBtn")?.addEventListener("click", () => { synth808Sub = !synth808Sub; render808Keyboard(); });
+  $("mpx808Glide")?.addEventListener("input", (e) => { synthCfg.glide = parseFloat(e.target.value); if ($("mpx808GlideVal")) $("mpx808GlideVal").textContent = `${Math.round(synthCfg.glide)}ms`; });
+  $("mpx808Punch")?.addEventListener("input", (e) => { synthCfg.punch = parseFloat(e.target.value); if ($("mpx808PunchVal")) $("mpx808PunchVal").textContent = `${Math.round(synthCfg.punch * 100)}%`; });
+  $("mpx808Dec")?.addEventListener("input", (e) => { synthCfg.decay = parseFloat(e.target.value); if ($("mpx808DecVal")) $("mpx808DecVal").textContent = `${Math.round(synthCfg.decay)}ms`; });
+  $("mpx808Drv")?.addEventListener("input", (e) => { synthCfg.drive = parseFloat(e.target.value); if ($("mpx808DrvVal")) $("mpx808DrvVal").textContent = `${Math.round(synthCfg.drive * 100)}%`; });
+  $("mpx808Cut")?.addEventListener("input", (e) => { synthCfg.cutoff = parseFloat(e.target.value); if ($("mpx808CutVal")) $("mpx808CutVal").textContent = synthCfg.cutoff >= 1000 ? `${(synthCfg.cutoff / 1000).toFixed(1)}k` : `${Math.round(synthCfg.cutoff)}`; });
+
+  // MASTER Racks
+  document.querySelectorAll("#mpxMasterFilterType [data-ftype]").forEach((b) => {
+    b.addEventListener("click", () => {
+      fxState.filterType = b.dataset.ftype;
+      document.querySelectorAll("#mpxMasterFilterType [data-ftype]").forEach((x) => x.classList.toggle("on", x === b));
+      updateMasterFilterNodes();
+    });
+  });
+  $("mpxFilter24Btn")?.addEventListener("click", (e) => {
+    fxState.filter24 = !fxState.filter24;
+    e.currentTarget.classList.toggle("on", fxState.filter24);
+    updateMasterFilterNodes();
+  });
   $("mpxFxCut")?.addEventListener("input", (e) => {
-    fxState.cutoff = parseFloat(e.target.value);
-    if (masterFilter) masterFilter.frequency.value = fxState.cutoff;
-    const l = $("mpxFxCutVal"); if (l) l.textContent = fxState.cutoff >= 1000 ? `${(fxState.cutoff / 1000).toFixed(1)} kHz` : `${Math.round(fxState.cutoff)} Hz`;
+    fxState.cutoff = parseFloat(e.target.value); updateMasterFilterNodes();
+    if ($("mpxFxCutVal")) $("mpxFxCutVal").textContent = fxState.cutoff >= 1000 ? `${(fxState.cutoff / 1000).toFixed(1)} kHz` : `${Math.round(fxState.cutoff)} Hz`;
   });
   $("mpxFxRes")?.addEventListener("input", (e) => {
-    fxState.reso = parseFloat(e.target.value);
-    if (masterFilter) masterFilter.Q.value = fxState.reso;
-    const l = $("mpxFxResVal"); if (l) l.textContent = `${Math.round((fxState.reso / 16) * 100)}%`;
+    fxState.reso = parseFloat(e.target.value); updateMasterFilterNodes();
+    if ($("mpxFxResVal")) $("mpxFxResVal").textContent = `${Math.round(fxState.reso * 100)}%`;
+  });
+  $("mpxFxSc")?.addEventListener("input", (e) => {
+    fxState.sidechain = parseFloat(e.target.value);
+    if ($("mpxFxScVal")) $("mpxFxScVal").textContent = `${Math.round(fxState.sidechain * 100)}%`;
   });
   $("mpxFxDel")?.addEventListener("input", (e) => {
-    fxState.delayMix = parseFloat(e.target.value);
-    if (delayWet) delayWet.gain.value = fxState.delayMix;
-    const l = $("mpxFxDelVal"); if (l) l.textContent = `${Math.round((fxState.delayMix / 0.8) * 100)}%`;
+    fxState.delayMix = parseFloat(e.target.value); if (delayWet) delayWet.gain.value = fxState.delayMix;
+    if ($("mpxFxDelVal")) $("mpxFxDelVal").textContent = `${Math.round((fxState.delayMix / 0.85) * 100)}%`;
   });
   $("mpxFxFb")?.addEventListener("input", (e) => {
     fxState.delayFb = parseFloat(e.target.value);
-    if (delayFeedback) delayFeedback.gain.value = fxState.delayFb;
-    const l = $("mpxFxFbVal"); if (l) l.textContent = `${Math.round(fxState.delayFb * 100)}%`;
+    if (delayFbL) delayFbL.gain.value = fxState.delayFb;
+    if (delayFbR) delayFbR.gain.value = fxState.delayFb;
+    if ($("mpxFxFbVal")) $("mpxFxFbVal").textContent = `${Math.round(fxState.delayFb * 100)}%`;
   });
   $("mpxFxRev")?.addEventListener("input", (e) => {
-    fxState.reverbMix = parseFloat(e.target.value);
-    if (reverbWet) reverbWet.gain.value = fxState.reverbMix;
-    const l = $("mpxFxRevVal"); if (l) l.textContent = `${Math.round((fxState.reverbMix / 0.85) * 100)}%`;
+    fxState.reverbMix = parseFloat(e.target.value); if (reverbWet) reverbWet.gain.value = fxState.reverbMix;
+    if ($("mpxFxRevVal")) $("mpxFxRevVal").textContent = `${Math.round((fxState.reverbMix / 0.85) * 100)}%`;
+  });
+  $("mpxFxCrush")?.addEventListener("input", (e) => {
+    fxState.crush = parseFloat(e.target.value);
+    if (masterCrush) masterCrush.curve = makeCrushCurve(fxState.crush);
+    if ($("mpxFxCrushVal")) $("mpxFxCrushVal").textContent = `${Math.round(fxState.crush * 100)}%`;
   });
   $("mpxFxDrv")?.addEventListener("input", (e) => {
     fxState.drive = parseFloat(e.target.value);
     if (masterDrive) masterDrive.curve = makeDriveCurve(fxState.drive);
-    const l = $("mpxFxDrvVal"); if (l) l.textContent = `${Math.round(fxState.drive * 100)}%`;
+    if ($("mpxFxDrvVal")) $("mpxFxDrvVal").textContent = `${Math.round(fxState.drive * 100)}%`;
   });
-  $("mpx808OctDown")?.addEventListener("click", () => { synth808Oct = Math.max(0, synth808Oct - 1); render808Keyboard(); });
-  $("mpx808OctUp")?.addEventListener("click", () => { synth808Oct = Math.min(4, synth808Oct + 1); render808Keyboard(); });
-  $("mpx808SubBtn")?.addEventListener("click", (e) => { synth808Sub = !synth808Sub; e.currentTarget.classList.toggle("on", synth808Sub); });
-
-  // FILES Backing Track + Recorder + Restore Factory
-  const trackInput = $("mpxTrackInput");
-  $("mpxTrackLoadBtn")?.addEventListener("click", () => trackInput?.click());
-  trackInput?.addEventListener("change", (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl);
-    trackObjectUrl = URL.createObjectURL(f);
-    trackAudio.src = trackObjectUrl;
-    const n = $("mpxTrackName"); if (n) n.textContent = f.name;
-    showToast("Faixa carregada do celular!");
+  $("mpxFxCeil")?.addEventListener("input", (e) => {
+    fxState.ceiling = parseFloat(e.target.value);
+    if (masterLimiter) masterLimiter.curve = makeSoftLimiterCurve(fxState.ceiling);
+    if ($("mpxFxCeilVal")) $("mpxFxCeilVal").textContent = fxState.ceiling.toFixed(2);
   });
-  $("mpxTrackPlayBtn")?.addEventListener("click", () => {
-    if (!ensureStartedByUserGesture()) return;
-    if (!trackAudio.src) { showToast("Carregue uma faixa do celular primeiro."); return; }
-    const ctx = ensureAudio();
-    if (ctx && !trackSourceNode) {
-      try {
-        trackSourceNode = ctx.createMediaElementSource(trackAudio);
-        trackGainNode = ctx.createGain();
-        trackGainNode.gain.value = 0.85;
-        trackSourceNode.connect(trackGainNode);
-        trackGainNode.connect(masterFilter);
-      } catch (_) {}
-    }
-    if (trackAudio.paused) trackAudio.play().catch(() => {});
-    else trackAudio.pause();
-  });
-  $("mpxTrackStopBtn")?.addEventListener("click", () => { trackAudio.pause(); trackAudio.currentTime = 0; });
-  $("mpxTrackLoopBtn")?.addEventListener("click", (e) => { trackAudio.loop = !trackAudio.loop; e.currentTarget.classList.toggle("on", trackAudio.loop); });
-  $("mpxTrackVol")?.addEventListener("input", (e) => {
-    const v = parseFloat(e.target.value);
-    if (trackGainNode) trackGainNode.gain.value = v; else trackAudio.volume = Math.min(1, v);
-    const l = $("mpxTrackVolVal"); if (l) l.textContent = `${Math.round(v * 100)}%`;
-  });
-  $("mpxTrackRate")?.addEventListener("input", (e) => {
-    const r = parseFloat(e.target.value); trackAudio.playbackRate = r;
-    const l = $("mpxTrackRateVal"); if (l) l.textContent = `${r.toFixed(2)}×`;
-  });
-  trackAudio.addEventListener("timeupdate", () => {
-    const t = $("mpxTrackTime"); if (t) t.textContent = `${fmtMMSS(trackAudio.currentTime)} / ${fmtMMSS(trackAudio.duration || 0)}`;
-    const s = $("mpxTrackSeek"); if (s && trackAudio.duration) s.value = String(Math.round((trackAudio.currentTime / trackAudio.duration) * 1000));
-  });
-  $("mpxTrackSeek")?.addEventListener("input", (e) => {
-    if (trackAudio.duration) trackAudio.currentTime = (parseInt(e.target.value, 10) / 1000) * trackAudio.duration;
-  });
-  $("mpxFilesRecBtn")?.addEventListener("click", () => toggleRecording(false));
-  $("mpxDownloadRecBtn")?.addEventListener("click", () => {
-    if (!recBlobUrl) return;
-    const a = document.createElement("a");
-    a.href = recBlobUrl;
-    a.download = `LP-Beatstation-Demo-${state.clientId}.webm`;
-    a.click();
-  });
-  $("mpxRestoreFactoryBtn")?.addEventListener("click", () => {
-    if (!confirm("Restaurar os 16 pads de fábrica do Banco A?")) return;
-    pushUndo();
-    banks[0] = createFactoryBankA();
-    currentBank = 0; renderBanks(); renderPadGrid(); renderSampleEditor();
-    showToast("Banco A restaurado!");
+  $("mpxMasterVolSlider")?.addEventListener("input", (e) => {
+    masterVol = parseFloat(e.target.value);
+    if (masterGain) masterGain.gain.value = masterVol;
+    updateTransportUI();
   });
 
-  // PERFORM (XY FX 6 modes + Hold + DJ Macros)
+  // PERFORM (XYFX 6 Modes + Hold + 4 DJ Macros)
   const XY_CORNERS = {
-    lowpass: ["ABERTO + RES","CUTOFF MÁX","SUB GRAVE","LOWPASS"],
-    highpass: ["AGUDOS + RES","CORTE TOTAL","SOM CHEIO","HIGHPASS"],
-    bandpass: ["FOCO + RES","MÉDIO ALTO","MÉDIO GRAVE","BANDPASS"],
-    delay: ["FEEDBK MÁX","ECO LONGO","SECO","DELAY MIX"],
-    reverb: ["SALÃO LONGO","ESPACIAL","SECO","REVERB MIX"],
-    crush: ["DRIVE MÁX","LO-FI SUJO","LIMPO","SATURAÇÃO"]
+    lowpass:    ["ABERTO + RES", "CUTOFF MÁX", "SUB GRAVE", "HP/LP SWEEP"],
+    beatrepeat: ["ROLL 1/32", "ROLL 1/16", "ROLL 1/4", "ROLL 1/8"],
+    tapestop:   ["STOP RÁPIDO", "FREIO SUAVE", "NORMAL", "TAPE BRAKE"],
+    delay:      ["FEEDBK MÁX", "ECO LONGO", "SECO", "DELAY MIX"],
+    reverb:     ["SALÃO LONGO", "ESPACIAL", "SECO", "REVERB MIX"],
+    crush:      ["CRUSH + DRV", "LO-FI SUJO", "LIMPO", "BITCRUSH"]
   };
   document.querySelectorAll("#mpxXyModeBar [data-fx]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2034,57 +3162,77 @@
   const xyPad = $("mpxXyPad"), xyDot = $("mpxXyDot");
   if (xyPad && xyDot) {
     let down = false;
+    let xyRollTimer = null;
+    const stopXyRoll = () => { if (xyRollTimer) { clearInterval(xyRollTimer); xyRollTimer = null; } };
     const applyXy = (nx, ny) => {
       xyDot.style.left = `${Math.round(nx * 100)}%`;
       xyDot.style.top = `${Math.round(ny * 100)}%`;
       const ro = $("mpxXyReadout");
-      if (!masterFilter) return;
-      if (xyFxMode === "lowpass" || xyFxMode === "highpass" || xyFxMode === "bandpass") {
-        masterFilter.type = xyFxMode;
-        const hz = 120 + Math.pow(nx, 2) * 17800;
-        const q = 0.6 + (1 - ny) * 12;
-        masterFilter.frequency.value = hz; masterFilter.Q.value = q;
+      if (!audioCtx) return;
+      if (xyFxMode === "lowpass") {
+        masterFilterA.type = ny < 0.3 ? "highpass" : "lowpass";
+        const hz = 120 + Math.pow(nx, 2) * 17880;
+        masterFilterA.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.015);
+        masterFilterA.Q.setTargetAtTime(0.6 + (1 - ny) * 12, audioCtx.currentTime, 0.015);
         if (ro) ro.textContent = `${Math.round(hz)} Hz • RES: ${Math.round((1 - ny) * 100)}%`;
+      } else if (xyFxMode === "beatrepeat") {
+        const div = nx > 0.72 ? 8 : nx > 0.42 ? 4 : 2;
+        stopXyRoll();
+        xyRollTimer = setInterval(() => triggerPad(currentBank, selectedPadIndex, 0, 0.85 + (1 - ny) * 0.25, false), (60 / Math.max(60, bpm) / div) * 1000);
+        if (ro) ro.textContent = `BEAT RPT: 1/${div * 4}`;
+      } else if (xyFxMode === "tapestop") {
+        const rate = clamp(1 - nx * 0.82, 0.18, 1);
+        if (!trackAudio.paused) trackAudio.playbackRate = rate;
+        masterFilterA.frequency.setTargetAtTime(220 + rate * 17780, audioCtx.currentTime, 0.06);
+        if (ro) ro.textContent = `TAPE SPEED: ${Math.round(rate * 100)}%`;
       } else if (xyFxMode === "delay") {
-        if (delayWet) delayWet.gain.value = nx * 0.8;
-        if (delayFeedback) delayFeedback.gain.value = (1 - ny) * 0.82;
+        if (delayWet) delayWet.gain.value = nx * 0.85;
+        if (delayFbL) delayFbL.gain.value = (1 - ny) * 0.82;
+        if (delayFbR) delayFbR.gain.value = (1 - ny) * 0.82;
         if (ro) ro.textContent = `DELAY: ${Math.round(nx * 100)}% • FB: ${Math.round((1 - ny) * 100)}%`;
       } else if (xyFxMode === "reverb") {
         if (reverbWet) reverbWet.gain.value = nx * 0.88;
         if (ro) ro.textContent = `REVERB: ${Math.round(nx * 100)}%`;
       } else if (xyFxMode === "crush") {
-        if (masterDrive) masterDrive.curve = makeDriveCurve(nx);
-        if (ro) ro.textContent = `DRIVE: ${Math.round(nx * 100)}%`;
+        if (masterCrush) masterCrush.curve = makeCrushCurve(nx);
+        if (masterDrive) masterDrive.curve = makeDriveCurve(1 - ny);
+        if (ro) ro.textContent = `CRUSH: ${Math.round(nx * 100)}% • DRV: ${Math.round((1 - ny) * 100)}%`;
       }
     };
     const resetXy = () => {
-      if (masterFilter) { masterFilter.type = "lowpass"; masterFilter.frequency.value = fxState.cutoff; masterFilter.Q.value = fxState.reso; }
+      stopXyRoll();
+      updateMasterFilterNodes();
       if (delayWet) delayWet.gain.value = fxState.delayMix;
+      if (delayFbL) delayFbL.gain.value = fxState.delayFb;
+      if (delayFbR) delayFbR.gain.value = fxState.delayFb;
       if (reverbWet) reverbWet.gain.value = fxState.reverbMix;
+      if (masterCrush) masterCrush.curve = makeCrushCurve(fxState.crush);
       if (masterDrive) masterDrive.curve = makeDriveCurve(fxState.drive);
+      trackAudio.playbackRate = parseFloat($("mpxTrackRate")?.value || "1");
     };
     xyPad.addEventListener("pointerdown", (e) => {
-      ensureStartedByUserGesture();
+      ensureStartedByUserGesture(); ensureAudio();
       down = true; xyPad.setPointerCapture(e.pointerId);
       const r = xyPad.getBoundingClientRect();
-      applyXy(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+      applyXy(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1));
     });
     xyPad.addEventListener("pointermove", (e) => {
       if (!down) return;
       const r = xyPad.getBoundingClientRect();
-      applyXy(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+      applyXy(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1));
     });
-    xyPad.addEventListener("pointerup", () => { down = false; if (!xyHold) resetXy(); });
-    xyPad.addEventListener("pointercancel", () => { down = false; if (!xyHold) resetXy(); });
+    xyPad.addEventListener("pointerup", () => { down = false; stopXyRoll(); if (!xyHold) resetXy(); });
+    xyPad.addEventListener("pointercancel", () => { down = false; stopXyRoll(); if (!xyHold) resetXy(); });
   }
 
-  // DJ Macros
+  // 4 DJ Macros
   const bindHold = (id, onDown, onUp) => {
     const el = $(id); if (!el) return;
     el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.classList.add("active"); onDown(); });
-    el.addEventListener("pointerup", () => { el.classList.remove("active"); onUp(); });
-    el.addEventListener("pointercancel", () => { el.classList.remove("active"); onUp(); });
-    el.addEventListener("pointerleave", () => { el.classList.remove("active"); onUp(); });
+    const up = () => { el.classList.remove("active"); onUp(); };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerleave", up);
   };
   bindHold("mpxMacroRoll",
     () => {
@@ -2095,24 +3243,127 @@
     () => { if (macroTimer) { clearInterval(macroTimer); macroTimer = null; } }
   );
   bindHold("mpxMacroFilter",
-    () => { ensureAudio(); if (masterFilter) masterFilter.frequency.setTargetAtTime(240, audioCtx.currentTime, 0.08); },
-    () => { if (masterFilter) masterFilter.frequency.setTargetAtTime(fxState.cutoff, audioCtx.currentTime, 0.08); }
+    () => { ensureAudio(); if (masterFilterA) masterFilterA.frequency.setTargetAtTime(240, audioCtx.currentTime, 0.08); },
+    () => updateMasterFilterNodes()
   );
   bindHold("mpxMacroTape",
     () => {
+      ensureAudio();
       if (!trackAudio.paused) trackAudio.playbackRate = 0.35;
-      if (masterFilter) masterFilter.frequency.setTargetAtTime(320, audioCtx.currentTime, 0.14);
+      if (masterFilterA) masterFilterA.frequency.setTargetAtTime(320, audioCtx.currentTime, 0.14);
     },
     () => {
-      const r = parseFloat($("mpxTrackRate")?.value || "1");
-      trackAudio.playbackRate = r;
-      if (masterFilter) masterFilter.frequency.setTargetAtTime(fxState.cutoff, audioCtx.currentTime, 0.05);
+      trackAudio.playbackRate = parseFloat($("mpxTrackRate")?.value || "1");
+      updateMasterFilterNodes();
     }
   );
   bindHold("mpxMacroEcho",
-    () => { ensureAudio(); if (delayWet) delayWet.gain.value = 0.72; if (delayFeedback) delayFeedback.gain.value = 0.8; },
-    () => { if (delayWet) delayWet.gain.value = fxState.delayMix; if (delayFeedback) delayFeedback.gain.value = fxState.delayFb; }
+    () => {
+      ensureAudio();
+      if (delayWet) delayWet.gain.value = 0.78;
+      if (delayFbL) delayFbL.gain.value = 0.84;
+      if (delayFbR) delayFbR.gain.value = 0.84;
+    },
+    () => {
+      if (delayWet) delayWet.gain.value = fxState.delayMix;
+      if (delayFbL) delayFbL.gain.value = fxState.delayFb;
+      if (delayFbR) delayFbR.gain.value = fxState.delayFb;
+    }
   );
+
+  // FILES Backing Track + WAV 24-bit Export + Recorder + Session + Restore Factory
+  const trackInput = $("mpxTrackInput");
+  $("mpxTrackLoadBtn")?.addEventListener("click", () => trackInput?.click());
+  trackInput?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl);
+    trackObjectUrl = URL.createObjectURL(f);
+    trackAudio.src = trackObjectUrl;
+    if ($("mpxTrackName")) $("mpxTrackName").textContent = f.name;
+    showToast("Faixa carregada do celular!");
+  });
+  $("mpxTrackPlayBtn")?.addEventListener("click", () => {
+    if (!ensureStartedByUserGesture()) return;
+    if (!trackAudio.src) return showToast("Carregue uma faixa do celular primeiro.");
+    const ctx = ensureAudio();
+    if (ctx && !trackSourceNode) {
+      try {
+        trackSourceNode = ctx.createMediaElementSource(trackAudio);
+        trackGainNode = ctx.createGain();
+        trackGainNode.gain.value = 0.85;
+        trackSourceNode.connect(trackGainNode);
+        trackGainNode.connect(chNodes[7]?.gain || sidechainGain);
+      } catch (_) {}
+    }
+    if (trackAudio.paused) trackAudio.play().catch(() => {}); else trackAudio.pause();
+  });
+  $("mpxTrackStopBtn")?.addEventListener("click", () => { trackAudio.pause(); trackAudio.currentTime = 0; });
+  $("mpxTrackLoopBtn")?.addEventListener("click", (e) => { trackAudio.loop = !trackAudio.loop; e.currentTarget.classList.toggle("on", trackAudio.loop); });
+  $("mpxTrackVol")?.addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    if (trackGainNode) trackGainNode.gain.value = v; else trackAudio.volume = Math.min(1, v);
+    if ($("mpxTrackVolVal")) $("mpxTrackVolVal").textContent = `${Math.round(v * 100)}%`;
+  });
+  $("mpxTrackRate")?.addEventListener("input", (e) => {
+    const r = parseFloat(e.target.value); trackAudio.playbackRate = r;
+    if ($("mpxTrackRateVal")) $("mpxTrackRateVal").textContent = `${r.toFixed(2)}×`;
+  });
+  trackAudio.addEventListener("timeupdate", () => {
+    if ($("mpxTrackTime")) $("mpxTrackTime").textContent = `${fmtMMSS(trackAudio.currentTime)} / ${fmtMMSS(trackAudio.duration || 0)}`;
+    if ($("mpxTrackSeek") && trackAudio.duration) $("mpxTrackSeek").value = String(Math.round((trackAudio.currentTime / trackAudio.duration) * 1000));
+  });
+  $("mpxTrackSeek")?.addEventListener("input", (e) => {
+    if (trackAudio.duration) trackAudio.currentTime = (parseInt(e.target.value, 10) / 1000) * trackAudio.duration;
+  });
+
+  $("mpxExportWavBtn")?.addEventListener("click", exportOfflineWav24);
+  $("mpxFilesRecBtn")?.addEventListener("click", () => toggleRecording(false));
+  $("mpxDownloadRecBtn")?.addEventListener("click", () => {
+    if (!recBlobUrl) return;
+    const a = document.createElement("a");
+    a.href = recBlobUrl;
+    a.download = `LP-Beatstation-Live-${state.clientId}.webm`;
+    a.click();
+  });
+
+  $("mpxSaveSessionBtn")?.addEventListener("click", () => {
+    try {
+      const payload = { bpm, swingPct, masterVol, vintageMode, fxState, patterns, arrangerBars };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      showToast("Sessão salva neste navegador!");
+    } catch (_) {
+      showToast("Não foi possível salvar a sessão.");
+    }
+  });
+  $("mpxLoadSessionBtn")?.addEventListener("click", () => {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return showToast("Nenhuma sessão salva encontrada.");
+      const data = JSON.parse(raw);
+      if (data.bpm) bpm = data.bpm;
+      if (data.swingPct) swingPct = data.swingPct;
+      if (typeof data.masterVol === "number") masterVol = data.masterVol;
+      if (data.vintageMode) applyVintageMode(data.vintageMode);
+      if (data.fxState) Object.assign(fxState, data.fxState);
+      if (Array.isArray(data.patterns)) data.patterns.forEach((p, i) => { if (patterns[i]) patterns[i] = p; });
+      if (Array.isArray(data.arrangerBars)) data.arrangerBars.forEach((r, i) => { if (arrangerBars[i]) arrangerBars[i] = r; });
+      updateMasterFilterNodes();
+      renderAll();
+      showToast("Sessão carregada!");
+    } catch (_) {
+      showToast("Erro ao carregar sessão.");
+    }
+  });
+  $("mpxRestoreFactoryBtn")?.addEventListener("click", () => {
+    if (!confirm("Restaurar os pads de fábrica dos Bancos A e B?")) return;
+    pushUndo();
+    banks[0] = createFactoryBank(0);
+    banks[1] = createFactoryBank(1);
+    currentBank = 0;
+    renderAll();
+    showToast("Bancos A e B restaurados!");
+  });
 
   // Desktop Keyboard Shortcuts
   const KEY_TO_PAD = {
@@ -2135,10 +3386,13 @@
       selectedPadIndex = padIdx;
       triggerPad(currentBank, padIdx, pitch16Mode ? padIdx - 7 : 0, 1, true);
       updatePadSelectionIndicators();
+      renderLeftDrawer();
     }
   });
 
-  // ---------- Remote Controller Hook (called by app.js every 60s) ----------
+  // =========================================================================
+  // 15. REMOTE ADMIN CONTROLLER HOOK (called by app.js every 60s)
+  // =========================================================================
   window.LP_WEB_DEMO_CONTROLLER = {
     applyConfig(cfg) {
       if (!cfg) return;
