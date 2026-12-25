@@ -46,7 +46,7 @@
   "webDemo": {
     "enabled": true,
     "lockedMessage": "A demonstração interativa está temporariamente indisponível para manutenção. Baixe o aplicativo oficial para continuar produzindo!",
-    "globalResetVersion": 1,
+    "globalResetVersion": 5,
     "attemptDurationsSec": [
       900,
       600,
