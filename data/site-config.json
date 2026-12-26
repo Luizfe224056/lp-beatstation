@@ -39,7 +39,14 @@
     "extraLinks": [
       {
         "label": "LP BEATSTATION STUDIO",
-        "url": "https:\/\/www.mediafire.com\/file\/t0uc0fn4g147mgg\/LPBeatstationStudio_v33.0_EXTERNO.apk\/file"
+        "url": "https:\/\/www.mediafire.com\/file\/t0uc0fn4g147mgg\/LPBeatstationStudio_v33.0_EXTERNO.apk\/file",
+        "category": "MIRROR"
+      },
+      {
+        "label": "LP STEMS STUDIO",
+        "url": "https:\/\/www.mediafire.com\/file\/f65o2zzezezt38l\/LPStemsStudio_v4.5_TURBO+(1).apk\/file",
+        "category": "APP",
+        "ctaLabel": "BAIXAR LP STEMS STUDIO"
       }
     ]
   },
