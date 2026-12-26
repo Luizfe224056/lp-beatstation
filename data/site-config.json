@@ -1,9 +1,9 @@
 {
   "appName": "LP Beatstation Studio",
   "tagline": "Estação de Produção Musical e Sampler Profissional para Android",
-  "version": "33.0",
-  "versionCode": 33,
-  "updatedAt": "2026-12-25",
+  "version": "36.0",
+  "versionCode": 36,
+  "updatedAt": "2026-12-26",
   "minAndroid": "Android 7.0+",
   "architecture": "Modo Paisagem • Auto-DPI",
   "engineSpec": "DSP 44.1 \/ 48 kHz • Saída Dupla Bluetooth",
@@ -11,16 +11,16 @@
   "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
   "banner": {
     "enabled": true,
-    "badge": "NOVIDADE",
-    "text": "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "badge": "ATUALIZAÇÃO v36.0",
+    "text": "Nova versão v36.0 disponível! LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
-    "linkUrl": "#download"
+    "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
   },
   "updateAlert": {
     "enabled": true,
-    "title": "Nova atualização disponível!",
-    "message": "Confira as novidades mais recentes do LP Beatstation Studio.",
-    "publishedAt": "2026-12-25T06:59:49Z"
+    "title": "Nova atualização v36.0 disponível!",
+    "message": "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "publishedAt": "2026-12-26T16:25:15Z"
   },
   "contacts": {
     "primaryEmail": "lpbeatstation@gmail.com",
@@ -34,7 +34,7 @@
   },
   "downloads": {
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/31rauqwu2siud23\/LPBeatstationStudio_v36.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
@@ -125,9 +125,7 @@
     }
   ],
   "changelog": [
-    "Saída Dupla Bluetooth aprimorada e sem travamentos: monitoramento no alto-falante do celular sincronizado em paralelo ao áudio Bluetooth sem cortes.",
-    "Editor de Skin aprimorado: ajuste fino de imagem perfeitamente alinhado aos 16 pads com pré-visualização em tempo real e exportação em .ZIP.",
-    "Compatibilidade atualizada para Android moderno com carregamento mais rápido e menor uso de memória.",
-    "Proteção reforçada de licenças e projetos salvos localmente no dispositivo."
+    "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "Novidades: Remoção completa de limites de duração nos pads (vozes e músicas completas de 4+ minutos tocam inteiras), edição individual de BPM por pad isolada do Master, salvamento de cortes e FX 100% preservados, e estabilidade aprimorada na Saída Dupla Bluetooth."
   ]
 }
