@@ -12,7 +12,7 @@
   "banner": {
     "enabled": true,
     "badge": "NOVIDADE",
-    "text": "Versão 33.0 disponível com Saída Dupla Bluetooth aprimorada!",
+    "text": "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
     "linkUrl": "#download"
   },
@@ -34,7 +34,7 @@
   },
   "downloads": {
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/t0uc0fn4g147mgg\/LPBeatstationStudio_v33.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/www.mediafire.com\/file\/31rauqwu2siud23\/LPBeatstationStudio_v36.0_EXTERNO.apk\/file",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
