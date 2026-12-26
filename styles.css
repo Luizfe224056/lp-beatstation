@@ -74,6 +74,10 @@ a {
   padding: 0 20px;
 }
 
+.hidden {
+  display: none !important;
+}
+
 /* ---------- Header / Navbar ---------- */
 .navbar {
   position: sticky;
@@ -383,6 +387,12 @@ a {
   border-color: rgba(224, 64, 251, 0.35);
   color: var(--magenta);
   background: var(--magenta-dim);
+}
+
+.led-pill.emerald {
+  border-color: rgba(0, 230, 118, 0.38);
+  color: var(--emerald);
+  background: var(--emerald-dim);
 }
 
 .hero h1 {
@@ -756,6 +766,78 @@ a {
 
 .download-list li {
   margin-bottom: 6px;
+}
+
+.other-apps-block {
+  margin-top: 28px;
+  padding: 26px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(165deg, rgba(224, 64, 251, 0.08) 0%, #101521 52%, #0b0f18 100%);
+  border: 1px solid rgba(224, 64, 251, 0.34);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
+}
+
+.other-apps-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.other-apps-head h3 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.other-apps-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}
+
+.other-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.other-app-card {
+  background: linear-gradient(160deg, #161d2b 0%, #0d121c 100%);
+  border: 1px solid rgba(224, 64, 251, 0.28);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.other-app-card:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.other-app-card h4 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.other-app-desc {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  flex: 1 1 auto;
+}
+
+.btn-magenta {
+  background: linear-gradient(135deg, #e040fb 0%, #aa00ff 100%);
+  color: #ffffff;
 }
 
 .changelog-box {
@@ -1753,6 +1835,7 @@ a {
   .features-grid,
   .gallery-grid,
   .download-grid,
+  .other-apps-grid,
   .support-grid,
   .plans-grid {
     grid-template-columns: 1fr;

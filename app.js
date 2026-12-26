@@ -134,7 +134,11 @@
 
   function resolveExternalApkUrl(cfg) {
     const extras = Array.isArray(cfg?.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-    const validExtra = extras.find((item) => item && item.url && /^https?:\/\//i.test(String(item.url).trim()));
+    const validExtra = extras.find((item) => {
+      if (!item || !item.url || !/^https?:\/\//i.test(String(item.url).trim())) return false;
+      const cat = String(item.category || "MIRROR").trim().toUpperCase();
+      return cat !== "APP";
+    });
     if (validExtra) {
       return { url: safeUrl(validExtra.url, "#download"), label: String(validExtra.label || "Download Externo") };
     }
@@ -293,42 +297,92 @@
     document.querySelectorAll('[data-cfg-href="playStoreUrl"]').forEach((el) => el.setAttribute("href", playUrl));
     document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", extPrimary.url));
 
-    // Extra external downloads (e.g., MediaFire) — rendered as prominent buttons AND cards!
+    // Extra external links: separate APK mirrors (#downloadGrid) from Other Apps (#otherAppsBlock)
     const extraBox = document.getElementById("extraDownloads");
     const dlGrid = document.getElementById("downloadGrid");
+    const otherAppsBlock = document.getElementById("otherAppsBlock");
+    const otherAppsGrid = document.getElementById("otherAppsGrid");
+
     if (dlGrid) {
       dlGrid.querySelectorAll(".extra-dl-card").forEach((el) => el.remove());
     }
     if (extraBox) {
       extraBox.innerHTML = "";
-      const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-      extras.forEach((item) => {
-        if (!item || !item.url || !item.label) return;
-        const safeHref = safeUrl(item.url, "#download");
+    }
+    if (otherAppsGrid) {
+      otherAppsGrid.innerHTML = "";
+    }
 
-        if (dlGrid) {
-          const card = document.createElement("div");
-          card.className = "download-card extra-dl-card";
+    const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
+    const mirrorItems = [];
+    const appItems = [];
+
+    extras.forEach((item) => {
+      if (!item || !item.url || !item.label) return;
+      const cat = String(item.category || "MIRROR").trim().toUpperCase();
+      if (cat === "APP") {
+        appItems.push(item);
+      } else {
+        mirrorItems.push(item);
+      }
+    });
+
+    if (dlGrid) {
+      mirrorItems.forEach((item) => {
+        const safeHref = safeUrl(item.url, "#download");
+        const card = document.createElement("div");
+        card.className = "download-card extra-dl-card";
+        const pill = document.createElement("span");
+        pill.className = "led-pill emerald";
+        pill.style.alignSelf = "flex-start";
+        pill.textContent = String(item.badge || "").trim() || "Download Externo Oficial";
+        const h3 = document.createElement("h3");
+        h3.textContent = String(item.label);
+        const p = document.createElement("p");
+        p.style.color = "var(--text-secondary)";
+        p.style.margin = "0 0 12px";
+        p.textContent = String(item.description || "").trim() ||
+          "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
+        const a = document.createElement("a");
+        a.href = safeHref;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.className = "btn btn-amber";
+        a.textContent = String(item.ctaLabel || "").trim() || `⬇ Baixar (${item.label})`;
+        card.append(pill, h3, p, a);
+        dlGrid.appendChild(card);
+      });
+    }
+
+    if (otherAppsBlock && otherAppsGrid) {
+      if (appItems.length > 0) {
+        otherAppsBlock.classList.remove("hidden");
+        appItems.forEach((item) => {
+          const safeHref = safeUrl(item.url, "#download");
+          const card = document.createElement("article");
+          card.className = "other-app-card";
           const pill = document.createElement("span");
-          pill.className = "led-pill emerald";
+          pill.className = "led-pill magenta";
           pill.style.alignSelf = "flex-start";
-          pill.textContent = "Download Externo Oficial";
-          const h3 = document.createElement("h3");
-          h3.textContent = String(item.label);
-          const p = document.createElement("p");
-          p.style.color = "var(--text-secondary)";
-          p.style.margin = "0 0 12px";
-          p.textContent = "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
+          pill.textContent = String(item.badge || "").trim() || "NOVO APP";
+          const h4 = document.createElement("h4");
+          h4.textContent = String(item.label);
+          const desc = document.createElement("p");
+          desc.className = "other-app-desc";
+          desc.textContent = String(item.description || "").trim() ||
+            "Aplicativo ou projeto externo oficial publicado pelo desenvolvedor.";
           const a = document.createElement("a");
           a.href = safeHref;
           a.target = "_blank";
           a.rel = "noopener";
-          a.className = "btn btn-amber";
-          a.textContent = `⬇ Baixar (${item.label})`;
-          card.append(pill, h3, p, a);
-          dlGrid.appendChild(card);
-        }
-      });
+          a.className = "btn btn-magenta";
+          a.textContent = String(item.ctaLabel || "").trim() || "Acessar / Baixar";
+          card.append(pill, h4, desc, a);
+          otherAppsGrid.appendChild(card);
+        });
+      } else {
+        otherAppsBlock.classList.add("hidden");
+      }
     }
 
     // Banner
