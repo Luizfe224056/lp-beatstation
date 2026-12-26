@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-25T17:59:54.886Z",
-  "date": "2026-12-25",
+  "generatedAt": "2026-12-26T03:09:05.631Z",
+  "date": "2026-12-26",
   "version": "33.0",
   "siteUrl": "https://luizfe224056.github.io/lp-beatstation",
-  "themeOfDay": "128 Pads, Pitch 16 Melódico e Deslize",
+  "themeOfDay": "Separação de Stems, Grid 16 Passos e Kits .ZIP",
   "agents": [
     {
       "id": "01",
       "name": "Agente 01 — SEO & Sitemap Keeper",
       "mode": "auto",
       "modeLabel": "Auto 100% Grátis",
-      "output": "sitemap.xml atualizado com <lastmod>2026-12-25</lastmod> (URL base: https://luizfe224056.github.io/lp-beatstation)."
+      "output": "sitemap.xml atualizado com <lastmod>2026-12-26</lastmod> (URL base: https://luizfe224056.github.io/lp-beatstation)."
     },
     {
       "id": "02",
@@ -24,35 +24,35 @@
       "name": "Agente 03 — Roteirista YouTube Shorts (25s)",
       "mode": "copy",
       "modeLabel": "Roteiro Diário Pronto",
-      "output": "[0-3s GANCHO] \"Transforme UM único vocal ou 808 em 16 tons diferentes na grade inteira!\"\n[3-15s DEMO] Grave a tela em modo paisagem usando o recurso: 128 Pads, Pitch 16 Melódico e Deslize.\n[15-22s PROVA] Mostre o áudio limpo e a frase: \"8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\"\n[22-25s CTA] \"Link grátis no comentário fixado — LP Beatstation Studio!\"\n\nTags: #pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical"
+      "output": "[0-3s GANCHO] \"Isole vocal e bateria direto no celular e mande o Kit .ZIP pronto para outro DJ!\"\n[3-15s DEMO] Grave a tela em modo paisagem usando o recurso: Separação de Stems, Grid 16 Passos e Kits .ZIP.\n[15-22s PROVA] Mostre o áudio limpo e a frase: \"SLICE 4/8/16 com Zero-Cross, separação de Stems, Sequenciador 16-Step, Bounce WAV 24-bit e Kits .ZIP.\"\n[22-25s CTA] \"Link grátis no comentário fixado — LP Beatstation Studio!\"\n\nTags: #stems #remixer #djset #kitsgratis #wav24bit #beatmakerbrasil #baile"
     },
     {
       "id": "04",
       "name": "Agente 04 — Criador TikTok & Reels",
       "mode": "copy",
       "modeLabel": "Legenda Viral Pronta",
-      "output": "Transforme UM único vocal ou 808 em 16 tons diferentes na grade inteira!\n\n8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nE o melhor: o Banco A é grátis com até 3 áudios seus direto do celular!\n\n👇 Comente \"PADS\" que eu mando o link direto ou acesse na bio:\nhttps://luizfe224056.github.io/lp-beatstation\n\n#pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical"
+      "output": "Isole vocal e bateria direto no celular e mande o Kit .ZIP pronto para outro DJ!\n\nSLICE 4/8/16 com Zero-Cross, separação de Stems, Sequenciador 16-Step, Bounce WAV 24-bit e Kits .ZIP.\nE o melhor: o Banco A é grátis com até 3 áudios seus direto do celular!\n\n👇 Comente \"PADS\" que eu mando o link direto ou acesse na bio:\nhttps://luizfe224056.github.io/lp-beatstation\n\n#stems #remixer #djset #kitsgratis #wav24bit #beatmakerbrasil #baile"
     },
     {
       "id": "05",
       "name": "Agente 05 — Especialista em Carrossel Instagram",
       "mode": "copy",
       "modeLabel": "5 Slides Prontos",
-      "output": "Slide 1 (Capa): 128 Pads, Pitch 16 Melódico e Deslize direto no Android 🎛️\nSlide 2 (Dor): App de pad travando ou atrasando no Bluetooth acaba com o show.\nSlide 3 (Solução): 8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nSlide 4 (Extra): 128 Pads, Zoom 64×, 808 Synth, Stems e Bounce WAV 24-bit.\nSlide 5 (CTA): Teste grátis o Banco A hoje → https://luizfe224056.github.io/lp-beatstation"
+      "output": "Slide 1 (Capa): Separação de Stems, Grid 16 Passos e Kits .ZIP direto no Android 🎛️\nSlide 2 (Dor): App de pad travando ou atrasando no Bluetooth acaba com o show.\nSlide 3 (Solução): SLICE 4/8/16 com Zero-Cross, separação de Stems, Sequenciador 16-Step, Bounce WAV 24-bit e Kits .ZIP.\nSlide 4 (Extra): 128 Pads, Zoom 64×, 808 Synth, Stems e Bounce WAV 24-bit.\nSlide 5 (CTA): Teste grátis o Banco A hoje → https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "06",
       "name": "Agente 06 — Comunidades & Fóruns (Reddit / Discord)",
       "mode": "copy",
       "modeLabel": "Post Educativo (Anti-Spam)",
-      "output": "Título: Fiz um sampler standalone para Android focado em palco (128 Pads, Pitch 16 Melódico e Deslize)\n\nFala galera! Queria compartilhar uma dica técnica que implementei no LP Beatstation Studio (v33.0): 8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nO Banco A (+3 áudios próprios) é grátis pra quem quiser testar e me dar feedback real de latência no aparelho de vocês: https://luizfe224056.github.io/lp-beatstation"
+      "output": "Título: Fiz um sampler standalone para Android focado em palco (Separação de Stems, Grid 16 Passos e Kits .ZIP)\n\nFala galera! Queria compartilhar uma dica técnica que implementei no LP Beatstation Studio (v33.0): SLICE 4/8/16 com Zero-Cross, separação de Stems, Sequenciador 16-Step, Bounce WAV 24-bit e Kits .ZIP.\nO Banco A (+3 áudios próprios) é grátis pra quem quiser testar e me dar feedback real de latência no aparelho de vocês: https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "07",
       "name": "Agente 07 — Broadcast WhatsApp & Telegram",
       "mode": "api",
       "modeLabel": "Pronto + Bot Opcional",
-      "output": "🔥 *LP Beatstation Studio v33.0 (Android)*\n\nHoje o destaque é: *128 Pads, Pitch 16 Melódico e Deslize*\n8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\n\n✅ Banco A grátis (+3 áudios seus)\n✅ 128 Pads, Zoom 64×, 808 Synth, Stems e WAV 24-bit\n\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n\n[Status Bot Telegram]: Pronto para copiar (opcional: configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID para disparo automático 100% grátis)."
+      "output": "🔥 *LP Beatstation Studio v33.0 (Android)*\n\nHoje o destaque é: *Separação de Stems, Grid 16 Passos e Kits .ZIP*\nSLICE 4/8/16 com Zero-Cross, separação de Stems, Sequenciador 16-Step, Bounce WAV 24-bit e Kits .ZIP.\n\n✅ Banco A grátis (+3 áudios seus)\n✅ 128 Pads, Zoom 64×, 808 Synth, Stems e WAV 24-bit\n\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n\n[Status Bot Telegram]: Pronto para copiar (opcional: configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID para disparo automático 100% grátis)."
     },
     {
       "id": "08",
@@ -66,14 +66,14 @@
       "name": "Agente 09 — Cluster de Hashtags (PT / EN / ES)",
       "mode": "auto",
       "modeLabel": "Rotação Diária",
-      "output": "PT-BR:\n#pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical\n\nEN:\n#808synth #pitchplay #liveperformance #beatpad #electronicmusic #producerlife\n\nES:\n#pads #djenvivo #bajo808 #musicaurbana #remix"
+      "output": "PT-BR:\n#stems #remixer #djset #kitsgratis #wav24bit #beatmakerbrasil #baile\n\nEN:\n#stemseparation #remix #zipkits #wavexport #sequencer #indieproducer\n\nES:\n#stems #acapella #djset #kitsdeaudio #secuenciador"
     },
     {
       "id": "10",
       "name": "Agente 10 — Pitch para DJs & Criadores (Parceria R$0)",
       "mode": "copy",
       "modeLabel": "DM Personalizada",
-      "output": "Salve [NOME]! Acompanho seus vídeos de [ESTILO] e curti demais sua pegada.\nSou criador do LP Beatstation Studio (sampler Android 128 pads com 128 Pads, Pitch 16 Melódico e Deslize).\nPosso liberar uma chave VIP anual grátis pra você testar no seu setup e, se curtir de verdade, gravar um review sincero? Link: https://luizfe224056.github.io/lp-beatstation"
+      "output": "Salve [NOME]! Acompanho seus vídeos de [ESTILO] e curti demais sua pegada.\nSou criador do LP Beatstation Studio (sampler Android 128 pads com Separação de Stems, Grid 16 Passos e Kits .ZIP).\nPosso liberar uma chave VIP anual grátis pra você testar no seu setup e, se curtir de verdade, gravar um review sincero? Link: https://luizfe224056.github.io/lp-beatstation"
     }
   ]
 }
