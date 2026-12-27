@@ -1,12 +1,24 @@
 {
-  "executedAt": "2026-12-27T10:15:51.677Z",
+  "executedAt": "2026-12-27T10:23:03.252Z",
   "date": "2026-12-27",
   "theme": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
   "mediaBase": "https://raw.githubusercontent.com/Luizfe224056/lp-beatstation/main/automation/generated",
   "results": {
     "buffer": {
-      "status": "skipped",
-      "note": "BUFFER_API_KEY nao configurada."
+      "status": "partial",
+      "published": [
+        {
+          "channel": "Lp BeatStation Studio",
+          "service": "facebook",
+          "type": "post",
+          "id": "6b30e701e1a66c0620b350ea"
+        }
+      ],
+      "errors": [
+        "instagram (lp_beatstation) feed: Instagram personal profile channels require notification scheduling. Use notification scheduling instead.",
+        "instagram (lp_beatstation) reel: Instagram personal profile channels require notification scheduling. Use notification scheduling instead."
+      ],
+      "note": "1 publicacao(oes) enviada(s) via Buffer (shareNow)."
     },
     "telegram": {
       "status": "skipped",
@@ -14,7 +26,7 @@
     },
     "facebookPage": {
       "status": "skipped",
-      "note": "META_ACCESS_TOKEN / FB_PAGE_ID nao configurados."
+      "note": "Ja publicado via Buffer."
     },
     "instagramFeed": {
       "status": "skipped",
