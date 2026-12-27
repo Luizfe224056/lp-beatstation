@@ -3,47 +3,55 @@
   "tagline": "Estação de Produção Musical e Sampler Profissional para Android",
   "version": "39.0",
   "versionCode": 39,
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-26",
   "minAndroid": "Android 7.0+",
   "architecture": "Modo Paisagem • Auto-DPI",
-  "engineSpec": "DSP 44.1 \/ 48 kHz • Saída Dupla Bluetooth",
-  "siteUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/",
-  "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
+  "engineSpec": "DSP 44.1 / 48 kHz • +3.5 dB Master • Saída Dupla BT",
+  "siteUrl": "https://luizfe224056.github.io/lp-beatstation/",
+  "agentsUrl": "https://luizfe224056.github.io/lp-beatstation/agentes.html",
   "banner": {
     "enabled": true,
-    "badge": "ATUALIZAÇÃO v39.0",
-    "text": "Nova versão v39.0 disponível! LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
-    "linkText": "Baixar agora",
-    "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
+    "badge": "NOVIDADE v39.0",
+    "text": "LP Beatstation Studio v39.0 disponível: Agulha em tempo real nos pads, contagem 10s por stem e som +3.5 dB master!",
+    "linkText": "Baixar v39.0",
+    "linkUrl": "#download"
   },
   "updateAlert": {
     "enabled": true,
     "title": "Nova atualização v39.0 disponível!",
-    "message": "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
+    "message": "Agulha em tempo real nos pads, contagem regressiva de 10s por stem, ordem de execução e som +3.5 dB master.",
     "publishedAt": "2026-12-27T07:01:39Z"
   },
   "contacts": {
     "primaryEmail": "lpbeatstation@gmail.com",
     "secondaryEmail": "luuiz.amorim@gmail.com",
     "whatsappNumber": "+55 21 993038280",
-    "whatsappUrl": "https:\/\/wa.me\/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio.",
-    "instagramUrl": "https:\/\/www.instagram.com\/lp_beatstation?knvt=cGNkcDNpYjNwOWV4",
-    "telegramUrl": "https:\/\/t.me\/+VmmB8G7A1DBkMDdh",
+    "whatsappUrl": "https://wa.me/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio.",
+    "instagramUrl": "https://www.instagram.com/lp_beatstation?knvt=cGNkcDNpYjNwOWV4",
+    "telegramUrl": "https://t.me/+VmmB8G7A1DBkMDdh",
     "youtubeUrl": "",
     "tiktokUrl": ""
   },
   "downloads": {
-    "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/uu8yddgh4nbd2gt\/LPBeatstationStudio_v39.0_EXTERNO.apk\/file",
-    "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
+    "playStoreUrl": "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt",
+    "directApkUrl": "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk",
+    "releaseNotesUrl": "https://github.com/Luizfe224056/lp-beatstation/releases/tag/latest",
     "extraLinks": [
       {
-        "label": "LP STEMS STUDIO",
-        "url": "https:\/\/www.mediafire.com\/file\/f65o2zzezezt38l\/LPStemsStudio_v4.5_TURBO+(1).apk\/file",
+        "label": "Espelho MediaFire (v39.0)",
+        "url": "https://www.mediafire.com/file/uu8yddgh4nbd2gt/LPBeatstationStudio_v39.0_EXTERNO.apk/file",
+        "category": "MIRROR",
+        "badge": "Espelho Rápido • v39.0",
+        "description": "Download alternativo direto pelo MediaFire (LPBeatstationStudio_v39.0_EXTERNO.apk) caso prefira baixar fora do GitHub Releases.",
+        "ctaLabel": "⬇ Baixar no MediaFire"
+      },
+      {
+        "label": "LP Stems Studio (Auxiliar)",
+        "url": "https://www.mediafire.com/file/f65o2zzezezt38l/LPStemsStudio_v4.5_TURBO+(1).apk/file",
         "category": "APP",
-        "badge": "NOVO APP",
-        "description": "LP STEMS STUDIO é o ecossistema definitivo de produção e separação de stems para DJs, produtores musicais e engenheiros de som. Desenvolvido para Android com motor de áudio nativo de 48kHz de altíssima fidelidade, o aplicativo oferece separação neural avançada de até 10 stems por faixa (Vocal, Bateria, Baixo, Melodia, Guitarras e muito mais) com pureza de estúdio.\nConta com um console inspirado em hardware profissional, mixer completo com faders de volume, equalização de 3 bandas, efeitos de Reverb, Delay, Drive e Compressor, além de um editor DAW integrado com afinação cromática, Auto-Tune inteligente, detecção de BPM\/Key (Camelot) e exportação Lossless (WAV 24-bit e pacotes ZIP em lote). Leve suas mixagens para o próximo nível com desempenho incomparável, processamento em segundo plano e total autonomia profissional.",
-        "ctaLabel": "BAIXAR LP STEMS STUDIO"
+        "badge": "APP COMPLEMENTAR • v4.5 TURBO",
+        "description": "Aplicativo auxiliar para DJs e produtores extraírem áudios, separarem stems (Vocal, Bateria, Baixo e Melodia), fatiarem trechos automaticamente e exportarem samples em WAV 24-bit ou .ZIP para usar no LP Beatstation Studio.",
+        "ctaLabel": "⬇ Baixar LP Stems Studio"
       }
     ]
   },
@@ -51,11 +59,7 @@
     "enabled": true,
     "lockedMessage": "A demonstração interativa está temporariamente indisponível para manutenção. Baixe o aplicativo oficial para continuar produzindo!",
     "globalResetVersion": 5,
-    "attemptDurationsSec": [
-      900,
-      600,
-      300
-    ],
+    "attemptDurationsSec": [900, 600, 300],
     "cooldownSec": 900,
     "clientOverrides": [
       {
@@ -66,7 +70,7 @@
       }
     ]
   },
-  "shareMessage": "Testei o LP Beatstation Studio no Android: 128 pads 3D, Waveform Zoom 64x, 808 synth, Saída Dupla Bluetooth e WAV 24-bit! Baixe aqui:",
+  "shareMessage": "Testei o LP Beatstation Studio v39.0 no Android: agulha em tempo real nos 128 pads, contagem 10s por stem, +3.5 dB master, Saída Dupla Bluetooth e WAV 24-bit! Baixe aqui:",
   "plans": [
     {
       "id": "free",
@@ -74,7 +78,7 @@
       "duration": "Para Sempre",
       "price": "R$ 0",
       "billingType": "Kit de Fábrica",
-      "description": "Banco A (16 pads) + até 3 áudios próprios.",
+      "description": "Banco A (16 pads) + até 3 áudios próprios, layouts 4×4 / 4×4 MAX / 8×2, DESLIZE, PITCH 16, Tema Dia/Noite e Escala DPI.",
       "ctaLabel": "Baixar Grátis",
       "highlight": false,
       "badge": ""
@@ -85,7 +89,7 @@
       "duration": "48 Horas",
       "price": "R$ 12,90",
       "billingType": "Compra avulsa • Sem renovação",
-      "description": "Libera todos os recursos PRO por 48 horas.",
+      "description": "Ideal para shows e eventos no fim de semana. Libera todos os recursos PRO por 48 horas.",
       "ctaLabel": "Ativar no App",
       "highlight": false,
       "badge": ""
@@ -96,7 +100,7 @@
       "duration": "7 Dias",
       "price": "R$ 24,90",
       "billingType": "Compra avulsa • Sem renovação",
-      "description": "Produção completa e Saída Dupla Bluetooth por 7 dias.",
+      "description": "Produção completa, Saída Dupla Bluetooth, Stems e exportação de Kits .ZIP por 7 dias.",
       "ctaLabel": "Ativar no App",
       "highlight": false,
       "badge": ""
@@ -107,7 +111,7 @@
       "duration": "30 Dias",
       "price": "R$ 44,90",
       "billingType": "Assinatura mensal",
-      "description": "Todos os 8 bancos (128 pads), skins, Kits .ZIP e IA.",
+      "description": "Todos os 8 bancos (128 pads), janela flutuante, skins, Kits .ZIP ilimitados, Saída Dupla Bluetooth e LP Studio IA.",
       "ctaLabel": "Ativar no App",
       "highlight": false,
       "badge": ""
@@ -118,20 +122,18 @@
       "duration": "365 Dias",
       "price": "R$ 249,90",
       "billingType": "Assinatura anual",
-      "description": "Melhor custo-benefício. Acesso VIP completo por 1 ano.",
+      "description": "Melhor custo-benefício (equivale a R$ 20,82/mês). Acesso VIP completo por 1 ano inteiro.",
       "ctaLabel": "Quero VIP Anual",
       "highlight": true,
       "badge": "Mais Vendido"
     }
   ],
   "changelog": [
-    "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
-    "Novidades da v39.0:",
-    "Agulha em tempo real dentro dos pads (opacidade 0–100%).",
-    "Contagem regressiva de 10s nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental).",
-    "Ordem de Execução (#1, #2, #3...) e Temporizador por faixa no Editar Pad.",
-    "Ganho master +3.5 dB com limiter suave anti-clipping.",
-    "Correção definitiva de áudio\/samples ao minimizar ou voltar ao app (cache até 15 min + autorrecuperação).",
-    "Menu Editar Pad com rolagem vertical fluida e cabeçalho fixo."
+    "Agulha em tempo real nos pads: acompanhe o andamento da faixa diretamente dentro de cada pad tocando, com ajuste de transparência da onda de 0% a 100%.",
+    "Contagem regressiva de 10s por stem: ao faltar 10 segundos para o fim de um vocal, bateria, baixo ou instrumental, os pads do mesmo stem exibem a contagem para entrar no tempo exato.",
+    "Ordem de execução e temporizador por faixa: organize a sequência de toque (#1, #2, #3...) e ative o tempo restante (-M:SS) individualmente no modo Editar Pad.",
+    "Som mais forte (+3.5 dB master): ganho de saída aumentado com limiter suave anti-clipping para um áudio mais encorpado e limpo.",
+    "Maior estabilidade ao minimizar ou trocar de app: suporte aprimorado para faixas longas (cache até 15 minutos) e recuperação automática dos samples em segundo plano.",
+    "Menu Editar Pad com rolagem: cabeçalho fixo e rolagem vertical fluida no modo paisagem para acessar todas as opções com facilidade."
   ]
 }

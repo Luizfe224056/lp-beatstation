@@ -30,7 +30,7 @@ try {
 }
 
 const DEFAULT_SITE_URL = "https://lp-beatstation.vercel.app";
-const SITE_URL = String(process.env.SITE_URL || fileCfg.siteUrl || DEFAULT_SITE_URL).replace(/\/$/, "");
+const SITE_URL = String(process.env.SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, "");
 const GITHUB_PAGES_URL = String(fileCfg.siteUrl || "https://luizfe224056.github.io/lp-beatstation").replace(/\/$/, "");
 const PLAY_STORE_URL = fileCfg.downloads?.playStoreUrl || "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt";
 const FIXED_APK_URL = fileCfg.downloads?.directApkUrl || "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk";
@@ -102,7 +102,7 @@ const FALLBACK_ANGLES = [
     gancho: "Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real!",
     destaque: "Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.",
     reelScript: "0-3s: Celular conectado na caixa Bluetooth + retorno no fone. 3-10s: Mostre o painel de Dual Audio BT e os 128 pads. 10-15s: Link na bio para baixar gratis.",
-    tagsPt: "#bluetoothaudio #saidadaula #dj #funk #samplesgratis #lpstems",
+    tagsPt: "#bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems",
     tagsEn: "#dualaudio #bluetoothdj #mobilebeats #sampler #producerlife",
     tagsEs: "#audiobluetooth #djandroid #samples #beatslatinos",
     screenshotIndexes: [5, 0, 4]
@@ -344,7 +344,7 @@ async function main() {
     highlight: angle.destaque,
     socialCaption,
     telegramCaption: whatsappText,
-    facebookCaption: `${socialCaption}\n\nLink direto: ${SITE_URL}`,
+    facebookCaption: socialCaption,
     reelCaption: `${angle.gancho}\n\n${angle.destaque}\n\nTeste gratis: ${SITE_URL}\n\n${angle.tagsPt}`,
     reelScript: angle.reelScript,
     carouselSlides,

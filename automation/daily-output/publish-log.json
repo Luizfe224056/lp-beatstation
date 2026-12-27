@@ -1,24 +1,12 @@
 {
-  "executedAt": "2026-12-27T10:11:31.402Z",
+  "executedAt": "2026-12-27T10:15:51.677Z",
   "date": "2026-12-27",
   "theme": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
   "mediaBase": "https://raw.githubusercontent.com/Luizfe224056/lp-beatstation/main/automation/generated",
   "results": {
     "buffer": {
-      "status": "partial",
-      "published": [
-        {
-          "channel": "Lp BeatStation Studio",
-          "service": "facebook",
-          "type": "post",
-          "id": "6b30e44de1a66c0620b25ced"
-        }
-      ],
-      "errors": [
-        "instagram (lp_beatstation) feed: Buffer GraphQL: Variable \"$input\" got invalid value { type: \"post\" } at \"input.metadata.instagram\"; Expected value of type \"InstagramPostMetadataInput\" to include required field \"shouldShareToFeed\", found: { type: \"post\" }.",
-        "instagram (lp_beatstation) reel: Buffer GraphQL: Variable \"$input\" got invalid value { type: \"reel\" } at \"input.metadata.instagram\"; Expected value of type \"InstagramPostMetadataInput\" to include required field \"shouldShareToFeed\", found: { type: \"reel\" }."
-      ],
-      "note": "1 publicacao(oes) enviada(s) via Buffer (shareNow)."
+      "status": "skipped",
+      "note": "BUFFER_API_KEY nao configurada."
     },
     "telegram": {
       "status": "skipped",
@@ -26,7 +14,7 @@
     },
     "facebookPage": {
       "status": "skipped",
-      "note": "Ja publicado via Buffer."
+      "note": "META_ACCESS_TOKEN / FB_PAGE_ID nao configurados."
     },
     "instagramFeed": {
       "status": "skipped",

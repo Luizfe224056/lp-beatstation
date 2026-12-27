@@ -38,7 +38,7 @@ function listScreenshots() {
     .map((f) => path.join(SHOTS_DIR, f));
 }
 
-function wrapText(raw, maxCharsPerLine = 26, maxLines = 2) {
+function wrapLines(raw, maxCharsPerLine = 26, maxLines = 2) {
   const words = String(raw || "").trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let cur = "";
@@ -57,13 +57,21 @@ function wrapText(raw, maxCharsPerLine = 26, maxLines = 2) {
     }
   }
   if (cur && lines.length < maxLines) lines.push(cur);
-  return lines.join("\n");
+  return lines;
 }
 
 function writeTextFile(name, text) {
   const p = path.join(TMP_DIR, name);
-  fs.writeFileSync(p, String(text || ""), "utf8");
+  fs.writeFileSync(p, String(text || "").replace(/[\r\n]+/g, " ").trim(), "utf8");
   return p;
+}
+
+function buildCenteredTextFilters(lines, { font, prefix, fontsize, fontcolor, startY, lineStep, shadow }) {
+  return lines.map((line, i) => {
+    const tf = writeTextFile(`${prefix}_${i}.txt`, line);
+    const sh = shadow ? `:shadowcolor=black@0.8:shadowx=0:shadowy=${shadow}` : "";
+    return `drawtext=fontfile='${font}':textfile='${tf}':fontsize=${fontsize}:fontcolor=${fontcolor}:x=(w-text_w)/2:y=${startY + i * lineStep}${sh}`;
+  });
 }
 
 function runFfmpeg(args, label) {
@@ -106,13 +114,21 @@ function main() {
   const shotC = shots[Math.abs(idxs[2]) % shots.length];
 
   const badgeTxt = writeTextFile("badge.txt", `LP BEATSTATION STUDIO  •  v${payload.appVersion}`);
-  const headTxt = writeTextFile("headline.txt", wrapText(payload.headline || "128 PADS NO ANDROID", 20, 2));
-  const subTxt = writeTextFile("sub.txt", wrapText(payload.subheadline || "Estudio movel profissional com audio limpo", 38, 2));
+  const headLines = wrapLines(payload.headline || "128 PADS NO ANDROID", 20, 2);
+  const subLines = wrapLines(payload.subheadline || "Estudio movel profissional com audio limpo", 38, 2);
   const ctaTxt = writeTextFile("cta.txt", `TESTE GRATIS  •  ${safeHost(payload.siteUrl)}`);
   const footerTxt = writeTextFile("footer.txt", "128 PADS  •  ZOOM 64x  •  SAIDA DUPLA BT  •  WAV 24-BIT");
 
   // 1) POST FEED 1080x1080 (Instagram / Facebook / Telegram)
   const feedOut = path.join(GEN_DIR, "post-feed-1080x1080.jpg");
+  const feedHeadFilters = buildCenteredTextFilters(headLines, {
+    font, prefix: "feed_h", fontsize: 56, fontcolor: "white",
+    startY: headLines.length === 1 ? 175 : 148, lineStep: 68, shadow: 4
+  });
+  const feedSubFilters = buildCenteredTextFilters(subLines, {
+    font, prefix: "feed_s", fontsize: 28, fontcolor: "0xCBD5E1",
+    startY: subLines.length === 1 ? 318 : 302, lineStep: 38, shadow: 2
+  });
   const feedFilter = [
     "[0:v]split=2[bgi][fgi]",
     "[bgi]scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080,boxblur=26:6,eq=brightness=-0.34:saturation=1.2[bg]",
@@ -125,8 +141,8 @@ function main() {
       "drawbox=x=60:y=56:w=600:h=54:color=0x08101C@0.9:t=fill",
       "drawbox=x=60:y=56:w=600:h=54:color=0x00E5FF@0.85:t=2",
       `drawtext=fontfile='${font}':textfile='${badgeTxt}':fontsize=24:fontcolor=0x00E5FF:x=86:y=71`,
-      `drawtext=fontfile='${font}':textfile='${headTxt}':fontsize=54:fontcolor=white:line_spacing=12:x=(w-text_w)/2:y=146:shadowcolor=black@0.75:shadowx=0:shadowy=4`,
-      `drawtext=fontfile='${font}':textfile='${subTxt}':fontsize=27:fontcolor=0xCBD5E1:line_spacing=8:x=(w-text_w)/2:y=298:shadowcolor=black@0.7:shadowx=0:shadowy=2`,
+      ...feedHeadFilters,
+      ...feedSubFilters,
       `drawtext=fontfile='${font}':textfile='${ctaTxt}':fontsize=27:fontcolor=0x00E676:x=(w-text_w)/2:y=1018`
     ].join(",")
   ].join(";");
@@ -138,6 +154,14 @@ function main() {
 
   // 2) STORY / REELS COVER 1080x1920
   const storyOut = path.join(GEN_DIR, "story-reel-1080x1920.jpg");
+  const storyHeadFilters = buildCenteredTextFilters(headLines, {
+    font, prefix: "story_h", fontsize: 60, fontcolor: "white",
+    startY: headLines.length === 1 ? 390 : 356, lineStep: 74, shadow: 4
+  });
+  const storySubFilters = buildCenteredTextFilters(subLines, {
+    font, prefix: "story_s", fontsize: 31, fontcolor: "0xDCE7F5",
+    startY: subLines.length === 1 ? 578 : 556, lineStep: 44, shadow: 2
+  });
   const storyFilter = [
     "[0:v]split=2[bgi][fgi]",
     "[bgi]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:8,eq=brightness=-0.36:saturation=1.25[bg]",
@@ -148,8 +172,8 @@ function main() {
       "drawbox=x=90:y=220:w=900:h=68:color=0x08101C@0.9:t=fill",
       "drawbox=x=90:y=220:w=900:h=68:color=0x00E5FF@0.85:t=2",
       `drawtext=fontfile='${font}':textfile='${badgeTxt}':fontsize=30:fontcolor=0x00E5FF:x=(w-text_w)/2:y=240`,
-      `drawtext=fontfile='${font}':textfile='${headTxt}':fontsize=58:fontcolor=white:line_spacing=14:x=(w-text_w)/2:y=356:shadowcolor=black@0.8:shadowx=0:shadowy=4`,
-      `drawtext=fontfile='${font}':textfile='${subTxt}':fontsize=31:fontcolor=0xDCE7F5:line_spacing=10:x=(w-text_w)/2:y=556:shadowcolor=black@0.75:shadowx=0:shadowy=2`,
+      ...storyHeadFilters,
+      ...storySubFilters,
       "drawbox=x=70:y=1460:w=940:h=96:color=0x00E5FF@0.96:t=fill",
       `drawtext=fontfile='${font}':textfile='${ctaTxt}':fontsize=30:fontcolor=0x041218:x=(w-text_w)/2:y=1493`,
       `drawtext=fontfile='${font}':textfile='${footerTxt}':fontsize=22:fontcolor=0x9AA4B8:x=(w-text_w)/2:y=1610`
@@ -162,7 +186,6 @@ function main() {
   );
 
   // 3) REEL PROMO VIDEO 1080x1920 (12s, 30fps, H.264 + AAC 120 BPM beat sintetizado sem copyright)
-  // Cada imagem gera exatamente 120 frames (4s @ 30fps) via zoompan em entrada unica (rapido e preciso).
   const videoOut = path.join(GEN_DIR, "reel-promo-1080x1920.mp4");
   const vidFilter = [
     "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=28:6,eq=brightness=-0.38:saturation=1.2,zoompan=z='1.0':d=120:s=1080x1920:fps=30[bg0]",
@@ -180,8 +203,8 @@ function main() {
       "drawbox=x=90:y=220:w=900:h=68:color=0x08101C@0.9:t=fill",
       "drawbox=x=90:y=220:w=900:h=68:color=0x00E5FF@0.85:t=2",
       `drawtext=fontfile='${font}':textfile='${badgeTxt}':fontsize=30:fontcolor=0x00E5FF:x=(w-text_w)/2:y=240`,
-      `drawtext=fontfile='${font}':textfile='${headTxt}':fontsize=58:fontcolor=white:line_spacing=14:x=(w-text_w)/2:y=350:shadowcolor=black@0.8:shadowx=0:shadowy=4`,
-      `drawtext=fontfile='${font}':textfile='${subTxt}':fontsize=31:fontcolor=0xDCE7F5:line_spacing=10:x=(w-text_w)/2:y=550:shadowcolor=black@0.75:shadowx=0:shadowy=2`,
+      ...storyHeadFilters,
+      ...storySubFilters,
       "drawbox=x=70:y=1460:w=940:h=96:color=0x00E5FF@0.96:t=fill",
       `drawtext=fontfile='${font}':textfile='${ctaTxt}':fontsize=30:fontcolor=0x041218:x=(w-text_w)/2:y=1494`,
       `drawtext=fontfile='${font}':textfile='${footerTxt}':fontsize=22:fontcolor=0x9AA4B8:x=(w-text_w)/2:y=1610[vout]`

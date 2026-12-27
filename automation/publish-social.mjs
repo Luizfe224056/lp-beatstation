@@ -112,7 +112,10 @@ async function bufferCreatePost({ channelId, text, assetId, assetKind, service, 
 
   const metadata = {};
   if (service === "instagram") {
-    metadata.instagram = { type: postType || "post" };
+    metadata.instagram = {
+      type: postType || "post",
+      shouldShareToFeed: true
+    };
   } else if (service === "facebook") {
     metadata.facebook = { type: postType || "post" };
   }
@@ -191,8 +194,6 @@ async function publishBuffer(payload) {
       return { status: "error", note: "Nenhum canal conectado no Buffer." };
     }
 
-    const feedAssetId = await uploadBufferAsset(photoPath, orgId);
-    let videoAssetId = null;
     const published = [];
     const errors = [];
 
@@ -207,6 +208,8 @@ async function publishBuffer(payload) {
         : payload.socialCaption;
 
       try {
+        // Sobe um asset dedicado por post para evitar erro de reuso de assetId entre redes
+        const feedAssetId = await uploadBufferAsset(photoPath, orgId);
         const post = await bufferCreatePost({
           channelId: ch.id,
           text: caption,
@@ -223,9 +226,7 @@ async function publishBuffer(payload) {
       // Publica tambem o video Reel 12s no Instagram conectado
       if (service === "instagram" && BUFFER_POST_REELS && fs.existsSync(videoPath)) {
         try {
-          if (!videoAssetId) {
-            videoAssetId = await uploadBufferAsset(videoPath, orgId);
-          }
+          const videoAssetId = await uploadBufferAsset(videoPath, orgId);
           const reel = await bufferCreatePost({
             channelId: ch.id,
             text: payload.reelCaption,

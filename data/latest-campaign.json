@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-27T10:11:06.699Z",
+  "generatedAt": "2026-12-27T10:15:46.178Z",
   "date": "2026-12-27",
   "version": "39.0",
   "build": "39",
   "aiEngine": "template",
-  "siteUrl": "https://luizfe224056.github.io/lp-beatstation",
+  "siteUrl": "https://lp-beatstation.vercel.app",
   "themeOfDay": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
   "mediaUrls": {
     "feedImage": "https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg",
@@ -17,7 +17,7 @@
       "name": "Agente 01 — SEO & Sitemap Keeper",
       "mode": "auto",
       "modeLabel": "Auto Ativo",
-      "output": "sitemap.xml atualizado com <lastmod>2026-12-27</lastmod> (https://luizfe224056.github.io/lp-beatstation)."
+      "output": "sitemap.xml atualizado com <lastmod>2026-12-27</lastmod> (https://lp-beatstation.vercel.app)."
     },
     {
       "id": "02",
@@ -31,35 +31,35 @@
       "name": "Agente 03 — Roteirista Reels / Shorts / TikTok",
       "mode": "auto",
       "modeLabel": "Template Pro",
-      "output": "0-3s: Celular conectado na caixa Bluetooth + retorno no fone. 3-10s: Mostre o painel de Dual Audio BT e os 128 pads. 10-15s: Link na bio para baixar gratis.\n\nTags: #bluetoothaudio #saidadaula #dj #funk #samplesgratis #lpstems"
+      "output": "0-3s: Celular conectado na caixa Bluetooth + retorno no fone. 3-10s: Mostre o painel de Dual Audio BT e os 128 pads. 10-15s: Link na bio para baixar gratis.\n\nTags: #bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems"
     },
     {
       "id": "04",
       "name": "Agente 04 — Criador de Legendas Instagram & Facebook",
       "mode": "auto",
       "modeLabel": "Pronto + Meta API",
-      "output": "🔥 Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real!\n\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ LP Beatstation Studio v39.0 (Android)\n✅ 128 Pads, Agulha ao vivo, Contagem 10s por stem, +3.5 dB Master\n✅ Demo Web e Banco A 100% gratis para testar agora\n\n👉 Acesse e baixe: https://luizfe224056.github.io/lp-beatstation\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n\n#bluetoothaudio #saidadaula #dj #funk #samplesgratis #lpstems"
+      "output": "🔥 Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real!\n\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ LP Beatstation Studio v39.0 (Android)\n✅ 128 Pads, Agulha ao vivo, Contagem 10s por stem, +3.5 dB Master\n✅ Demo Web e Banco A 100% gratis para testar agora\n\n👉 Acesse e baixe: https://lp-beatstation.vercel.app\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n\n#bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems"
     },
     {
       "id": "05",
       "name": "Agente 05 — Carrossel 5 Slides (Instagram)",
       "mode": "auto",
       "modeLabel": "Pronto Diariamente",
-      "output": "Slide 1 (Capa): SAIDA DUPLA BLUETOOTH — direto no Android\nSlide 2 (Dor): App de pad travando ou baixo acaba com o show.\nSlide 3 (Solucao): Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\nSlide 4 (Mais recursos): 128 Pads, Zoom 64x, +3.5 dB Master, WAV 24-bit e Kits .ZIP.\nSlide 5 (CTA): Teste gratis agora em https://luizfe224056.github.io/lp-beatstation"
+      "output": "Slide 1 (Capa): SAIDA DUPLA BLUETOOTH — direto no Android\nSlide 2 (Dor): App de pad travando ou baixo acaba com o show.\nSlide 3 (Solucao): Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\nSlide 4 (Mais recursos): 128 Pads, Zoom 64x, +3.5 dB Master, WAV 24-bit e Kits .ZIP.\nSlide 5 (CTA): Teste gratis agora em https://lp-beatstation.vercel.app"
     },
     {
       "id": "06",
       "name": "Agente 06 — Testes A/B para Meta Ads",
       "mode": "auto",
       "modeLabel": "Pronto para Impulsionar",
-      "output": "[Anuncio A - Foco Dor/Solucao] Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Conheca o LP Beatstation Studio v39.0: Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis: https://luizfe224056.github.io/lp-beatstation\n\n[Anuncio B - Foco Novidade] Novo LP Beatstation Studio v39.0! Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems. Baixe o APK oficial ou na Google Play: https://luizfe224056.github.io/lp-beatstation"
+      "output": "[Anuncio A - Foco Dor/Solucao] Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Conheca o LP Beatstation Studio v39.0: Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis: https://lp-beatstation.vercel.app\n\n[Anuncio B - Foco Novidade] Novo LP Beatstation Studio v39.0! Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems. Baixe o APK oficial ou na Google Play: https://lp-beatstation.vercel.app"
     },
     {
       "id": "07",
       "name": "Agente 07 — Broadcast Telegram & WhatsApp",
       "mode": "api",
       "modeLabel": "Pronto + Bot Opcional",
-      "output": "🔥 *LP Beatstation Studio v39.0 (Android)*\n\nDestaque de hoje: *Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems*\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ Banco A + Demo Web gratis\n✅ 128 Pads, Zoom 64x, +3.5 dB Master e Saida Dupla Bluetooth\n\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt"
+      "output": "🔥 *LP Beatstation Studio v39.0 (Android)*\n\nDestaque de hoje: *Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems*\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ Banco A + Demo Web gratis\n✅ 128 Pads, Zoom 64x, +3.5 dB Master e Saida Dupla Bluetooth\n\n🌐 Site oficial: https://lp-beatstation.vercel.app\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt"
     },
     {
       "id": "08",
@@ -73,7 +73,7 @@
       "name": "Agente 09 — Hashtags PT / EN / ES",
       "mode": "auto",
       "modeLabel": "Rotacao Diaria",
-      "output": "PT:\n#bluetoothaudio #saidadaula #dj #funk #samplesgratis #lpstems\n\nEN:\n#dualaudio #bluetoothdj #mobilebeats #sampler #producerlife\n\nES:\n#audiobluetooth #djandroid #samples #beatslatinos"
+      "output": "PT:\n#bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems\n\nEN:\n#dualaudio #bluetoothdj #mobilebeats #sampler #producerlife\n\nES:\n#audiobluetooth #djandroid #samples #beatslatinos"
     },
     {
       "id": "10",
