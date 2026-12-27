@@ -1,8 +1,8 @@
-name: "LP Beatstation - Automacao Diaria IA + Midia + Redes Sociais"
+name: "LP Beatstation - 10 Agentes de Crescimento (Gratis 24h)"
 
 on:
   schedule:
-    # Todos os dias as 09:00 (Brasilia) / 12:00 UTC — 100% gratis no GitHub Actions
+    # Roda todos os dias automaticamente às 09:00 (Brasília) / 12:00 UTC — 100% grátis no GitHub Actions
     - cron: "0 12 * * *"
   workflow_dispatch:
 
@@ -10,10 +10,10 @@ permissions:
   contents: write
 
 jobs:
-  run_autonomous_marketing:
+  run_growth_agents:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar repositorio do site
+      - name: Baixar repositório do site
         uses: actions/checkout@v4
 
       - name: Configurar Node.js 20
@@ -21,53 +21,19 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Instalar FFmpeg e fontes para gerar imagens e videos
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
-
-      - name: Gerar campanha diaria com IA Gemini + SEO + RSS
+      - name: Executar os 10 Agentes Orgânicos
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APP_VERSION: "33.0"
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
         run: node automation/10-agentes-promocao.mjs
 
-      - name: Gerar criativos diarios (Feed JPG, Story JPG e Reel MP4 12s)
-        run: node automation/generate-media.mjs
-
-      - name: Publicar midias, sitemap, RSS e campanha no repositorio
+      - name: Salvar sitemap, RSS e campanha diária
         run: |
           git config user.name "lp-growth-agents[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sitemap.xml promo-feed.xml data/latest-campaign.json automation/daily-output/ automation/generated/
-          git diff --cached --quiet || git commit -m "chore(ads): campanha e criativos diarios automaticos"
-          git push
-
-      - name: Aguardar propagacao das midias publicas
-        run: sleep 12
-
-      - name: Disparar publicacao oficial (Buffer, Telegram, Facebook e Instagram)
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          BUFFER_MODE: ${{ vars.BUFFER_MODE }}
-          BUFFER_POST_REELS: ${{ vars.BUFFER_POST_REELS }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-          IG_POST_REELS: ${{ vars.IG_POST_REELS }}
-          MEDIA_BASE_URL: ${{ vars.MEDIA_BASE_URL }}
-        run: node automation/publish-social.mjs
-
-      - name: Registrar log de publicacao
-        run: |
-          git add automation/daily-output/publish-log.json
-          git diff --cached --quiet || git commit -m "chore(ads): log de publicacao social"
+          git add sitemap.xml promo-feed.xml data/latest-campaign.json automation/daily-output/
+          git diff --cached --quiet || git commit -m "chore(seo): campanha diária dos 10 agentes"
           git push

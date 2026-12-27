@@ -1,86 +1,79 @@
 {
-  "generatedAt": "2026-12-27T17:35:16.810Z",
-  "date": "2026-12-27",
-  "version": "39.0",
-  "build": "39",
-  "aiEngine": "template",
-  "siteUrl": "https://lp-beatstation.vercel.app",
-  "themeOfDay": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
-  "mediaUrls": {
-    "feedImage": "https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg",
-    "storyImage": "https://luizfe224056.github.io/lp-beatstation/automation/generated/story-reel-1080x1920.jpg",
-    "reelVideo": "https://luizfe224056.github.io/lp-beatstation/automation/generated/reel-promo-1080x1920.mp4"
-  },
+  "generatedAt": "2026-12-25T06:26:40.343Z",
+  "date": "2026-12-25",
+  "version": "33.0",
+  "siteUrl": "https://luizfe224056.github.io/lp-beatstation",
+  "themeOfDay": "128 Pads, Pitch 16 Melódico e Deslize",
   "agents": [
     {
       "id": "01",
       "name": "Agente 01 — SEO & Sitemap Keeper",
       "mode": "auto",
-      "modeLabel": "Auto Ativo",
-      "output": "sitemap.xml atualizado com <lastmod>2026-12-27</lastmod> (https://lp-beatstation.vercel.app)."
+      "modeLabel": "Auto 100% Grátis",
+      "output": "sitemap.xml atualizado com <lastmod>2026-12-25</lastmod> (URL base: https://luizfe224056.github.io/lp-beatstation)."
     },
     {
       "id": "02",
       "name": "Agente 02 — IndexNow Instant Pinger",
       "mode": "api",
-      "modeLabel": "Secret Opcional",
-      "output": "Em espera: defina INDEXNOW_KEY nos GitHub Secrets para ping instantaneo no Bing/IndexNow."
+      "modeLabel": "API Grátis Opcional",
+      "output": "Em espera: defina SITE_URL real e INDEXNOW_KEY nos GitHub Secrets para ping automático real no Bing/IndexNow."
     },
     {
       "id": "03",
-      "name": "Agente 03 — Roteirista Reels / Shorts / TikTok",
-      "mode": "auto",
-      "modeLabel": "Template Pro",
-      "output": "0-3s: Celular conectado na caixa Bluetooth + retorno no fone. 3-10s: Mostre o painel de Dual Audio BT e os 128 pads. 10-15s: Link na bio para baixar gratis.\n\nTags: #bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems"
+      "name": "Agente 03 — Roteirista YouTube Shorts (25s)",
+      "mode": "copy",
+      "modeLabel": "Roteiro Diário Pronto",
+      "output": "[0-3s GANCHO] \"Transforme UM único vocal ou 808 em 16 tons diferentes na grade inteira!\"\n[3-15s DEMO] Grave a tela em modo paisagem usando o recurso: 128 Pads, Pitch 16 Melódico e Deslize.\n[15-22s PROVA] Mostre o áudio limpo e a frase: \"8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\"\n[22-25s CTA] \"Link grátis no comentário fixado — LP Beatstation Studio!\"\n\nTags: #pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical"
     },
     {
       "id": "04",
-      "name": "Agente 04 — Criador de Legendas Instagram & Facebook",
-      "mode": "auto",
-      "modeLabel": "Pronto + Meta API",
-      "output": "🔥 Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real!\n\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ LP Beatstation Studio v39.0 (Android)\n✅ 128 Pads, Agulha ao vivo, Contagem 10s por stem, +3.5 dB Master\n✅ Demo Web e Banco A 100% gratis para testar agora\n\n👉 Acesse e baixe: https://lp-beatstation.vercel.app\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n\n#bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems"
+      "name": "Agente 04 — Criador TikTok & Reels",
+      "mode": "copy",
+      "modeLabel": "Legenda Viral Pronta",
+      "output": "Transforme UM único vocal ou 808 em 16 tons diferentes na grade inteira!\n\n8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nE o melhor: o Banco A é grátis com até 3 áudios seus direto do celular!\n\n👇 Comente \"PADS\" que eu mando o link direto ou acesse na bio:\nhttps://luizfe224056.github.io/lp-beatstation\n\n#pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical"
     },
     {
       "id": "05",
-      "name": "Agente 05 — Carrossel 5 Slides (Instagram)",
-      "mode": "auto",
-      "modeLabel": "Pronto Diariamente",
-      "output": "Slide 1 (Capa): SAIDA DUPLA BLUETOOTH — direto no Android\nSlide 2 (Dor): App de pad travando ou baixo acaba com o show.\nSlide 3 (Solucao): Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\nSlide 4 (Mais recursos): 128 Pads, Zoom 64x, +3.5 dB Master, WAV 24-bit e Kits .ZIP.\nSlide 5 (CTA): Teste gratis agora em https://lp-beatstation.vercel.app"
+      "name": "Agente 05 — Especialista em Carrossel Instagram",
+      "mode": "copy",
+      "modeLabel": "5 Slides Prontos",
+      "output": "Slide 1 (Capa): 128 Pads, Pitch 16 Melódico e Deslize direto no Android 🎛️\nSlide 2 (Dor): App de pad travando ou atrasando no Bluetooth acaba com o show.\nSlide 3 (Solução): 8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nSlide 4 (Extra): 128 Pads, Zoom 64×, 808 Synth, Stems e Bounce WAV 24-bit.\nSlide 5 (CTA): Teste grátis o Banco A hoje → https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "06",
-      "name": "Agente 06 — Testes A/B para Meta Ads",
-      "mode": "auto",
-      "modeLabel": "Pronto para Impulsionar",
-      "output": "[Anuncio A - Foco Dor/Solucao] Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Conheca o LP Beatstation Studio v39.0: Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis: https://lp-beatstation.vercel.app\n\n[Anuncio B - Foco Novidade] Novo LP Beatstation Studio v39.0! Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems. Baixe o APK oficial ou na Google Play: https://lp-beatstation.vercel.app"
+      "name": "Agente 06 — Comunidades & Fóruns (Reddit / Discord)",
+      "mode": "copy",
+      "modeLabel": "Post Educativo (Anti-Spam)",
+      "output": "Título: Fiz um sampler standalone para Android focado em palco (128 Pads, Pitch 16 Melódico e Deslize)\n\nFala galera! Queria compartilhar uma dica técnica que implementei no LP Beatstation Studio (v33.0): 8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\nO Banco A (+3 áudios próprios) é grátis pra quem quiser testar e me dar feedback real de latência no aparelho de vocês: https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "07",
-      "name": "Agente 07 — Broadcast Telegram & WhatsApp",
+      "name": "Agente 07 — Broadcast WhatsApp & Telegram",
       "mode": "api",
       "modeLabel": "Pronto + Bot Opcional",
-      "output": "🔥 *LP Beatstation Studio v39.0 (Android)*\n\nDestaque de hoje: *Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems*\nSincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples.\n\n✅ Banco A + Demo Web gratis\n✅ 128 Pads, Zoom 64x, +3.5 dB Master e Saida Dupla Bluetooth\n\n🌐 Site oficial: https://lp-beatstation.vercel.app\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt"
+      "output": "🔥 *LP Beatstation Studio v33.0 (Android)*\n\nHoje o destaque é: *128 Pads, Pitch 16 Melódico e Deslize*\n8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar.\n\n✅ Banco A grátis (+3 áudios seus)\n✅ 128 Pads, Zoom 64×, 808 Synth, Stems e WAV 24-bit\n\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n\n[Status Bot Telegram]: Pronto para copiar (opcional: configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID para disparo automático 100% grátis)."
     },
     {
       "id": "08",
-      "name": "Agente 08 — Feed RSS c/ Imagem (Buffer/Make/IFTTT)",
+      "name": "Agente 08 — Sindicador RSS (Buffer / IFTTT / Bluesky)",
       "mode": "auto",
-      "modeLabel": "Auto Ativo",
-      "output": "promo-feed.xml atualizado com imagem enclosure (pronto para Buffer, Make, IFTTT, Bluesky e Pinterest).\nEndpoint: https://luizfe224056.github.io/lp-beatstation/promo-feed.xml"
+      "modeLabel": "Auto 100% Grátis",
+      "output": "promo-feed.xml atualizado (pronto para conectar grátis em Buffer, IFTTT, Zapier, Bluesky ou Mastodon).\nEndpoint: https://luizfe224056.github.io/lp-beatstation/promo-feed.xml"
     },
     {
       "id": "09",
-      "name": "Agente 09 — Hashtags PT / EN / ES",
+      "name": "Agente 09 — Cluster de Hashtags (PT / EN / ES)",
       "mode": "auto",
-      "modeLabel": "Rotacao Diaria",
-      "output": "PT:\n#bluetoothaudio #saidadupla #dj #funk #samplesgratis #lpstems\n\nEN:\n#dualaudio #bluetoothdj #mobilebeats #sampler #producerlife\n\nES:\n#audiobluetooth #djandroid #samples #beatslatinos"
+      "modeLabel": "Rotação Diária",
+      "output": "PT-BR:\n#pitch16 #pads3d #funkautomotivo #djsbrasil #808bass #producaomusical\n\nEN:\n#808synth #pitchplay #liveperformance #beatpad #electronicmusic #producerlife\n\nES:\n#pads #djenvivo #bajo808 #musicaurbana #remix"
     },
     {
       "id": "10",
-      "name": "Agente 10 — Gerador de Artes & Video MP4 (FFmpeg)",
-      "mode": "auto",
-      "modeLabel": "Auto Ativo",
-      "output": "Gera diariamente: post-feed-1080x1080.jpg, story-reel-1080x1920.jpg e reel-promo-1080x1920.mp4 (12s c/ batida 120 BPM)."
+      "name": "Agente 10 — Pitch para DJs & Criadores (Parceria R$0)",
+      "mode": "copy",
+      "modeLabel": "DM Personalizada",
+      "output": "Salve [NOME]! Acompanho seus vídeos de [ESTILO] e curti demais sua pegada.\nSou criador do LP Beatstation Studio (sampler Android 128 pads com 128 Pads, Pitch 16 Melódico e Deslize).\nPosso liberar uma chave VIP anual grátis pra você testar no seu setup e, se curtir de verdade, gravar um review sincero? Link: https://luizfe224056.github.io/lp-beatstation"
     }
   ]
 }

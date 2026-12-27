@@ -43,38 +43,47 @@
 
   let liveConfig = {
     appName: defaults.appName || "LP Beatstation Studio",
-    version: defaults.version || "39.0",
-    versionCode: defaults.versionCode || 39,
+    version: defaults.version || "41.0",
+    versionCode: defaults.versionCode || 41,
     minAndroid: defaults.minAndroid || "Android 7.0+",
     architecture: defaults.architecture || "Modo Paisagem • Auto-DPI",
-    engineSpec: defaults.engineSpec || "DSP 44.1 / 48 kHz • +3.5 dB Master • Saída Dupla BT",
+    engineSpec: defaults.engineSpec || "DSP 44.1 / 48 kHz • +3.5 dB Master",
     siteUrl: defaults.siteUrl || "https://luizfe224056.github.io/lp-beatstation/",
-    shareMessage: defaults.shareMessage || "Baixe o LP Beatstation Studio v39.0 para Android:",
+    shareMessage: defaults.shareMessage || "Baixe o LP Beatstation Studio para Android:",
     banner: {
       enabled: true,
-      badge: "NOVIDADE v39.0",
-      text: "LP Beatstation Studio v39.0 disponível: Agulha nos pads, contagem 10s por stem e +3.5 dB master!",
-      linkText: "Baixar v39.0",
+      badge: "NOVIDADE v41.0",
+      text: "Versão 41.0 disponível: acesso e bloqueio em tempo real, importar pasta inteira nos pads e busca no celular!",
+      linkText: "Baixar agora",
       linkUrl: "#download"
     },
     updateAlert: {
       enabled: true,
-      title: "Nova atualização v39.0 disponível!",
-      message: "Agulha em tempo real nos pads, contagem regressiva de 10s por stem e som +3.5 dB master.",
-      publishedAt: "2026-12-27T07:01:39Z"
+      title: "Nova atualização disponível!",
+      message: "Confira as melhorias mais recentes do LP Beatstation Studio.",
+      publishedAt: ""
     },
     contacts: {
       primaryEmail: defaults.primaryEmail || "lpbeatstation@gmail.com",
       secondaryEmail: defaults.secondaryEmail || "luuiz.amorim@gmail.com",
       whatsappNumber: defaults.whatsappNumber || "+55 21 993038280",
       whatsappUrl: defaults.whatsappUrl || "https://wa.me/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio.",
-      instagramUrl: defaults.instagramUrl || "https://www.instagram.com/lp_beatstation?knvt=cGNkcDNpYjNwOWV4",
+      instagramUrl: defaults.instagramUrl || "https://www.instagram.com/amorim.lipeh?cnvx=MTNxdWNkeGpsbXhi",
       telegramUrl: defaults.telegramUrl || "",
       youtubeUrl: "",
       tiktokUrl: ""
     },
     downloads: {
+      playGateMode: defaults.playGateMode === "ADMIN_APPROVAL" ? "ADMIN_APPROVAL" : "GUIDED",
       playStoreUrl: defaults.playStoreUrl || "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt",
+      playTesterOptInUrl: defaults.playTesterOptInUrl || "https://play.google.com/apps/testing/com.aistudio.beatstationxl.mpxkqt",
+      playTesterGroupUrls: Array.isArray(defaults.playTesterGroupUrls) && defaults.playTesterGroupUrls.length > 0
+        ? defaults.playTesterGroupUrls
+        : [
+            { name: "Grupo Testadores 1", email: "appteste-controle@googlegroups.com", url: "https://groups.google.com/g/appteste-controle" },
+            { name: "Grupo Testadores 2", email: "testadores-lp-beatstation@googlegroups.com", url: "https://groups.google.com/g/testadores-lp-beatstation" }
+          ],
+      mediafireApkUrl: defaults.mediafireApkUrl || "https://www.mediafire.com/file/uu8yddgh4nbd2gt/LPBeatstationStudio_v39.0_EXTERNO.apk/file",
       directApkUrl: defaults.directApkUrl || "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk",
       extraLinks: []
     },
@@ -133,21 +142,25 @@
   }
 
   function resolveExternalApkUrl(cfg) {
+    const mediafire = String(cfg?.downloads?.mediafireApkUrl || "").trim();
+    if (mediafire && /^https?:\/\//i.test(mediafire)) {
+      return { url: safeUrl(mediafire, "#download"), label: "MediaFire" };
+    }
     const direct = String(cfg?.downloads?.directApkUrl || "").trim();
     if (direct && /^https?:\/\//i.test(direct)) {
       return { url: safeUrl(direct, "#download"), label: "APK Oficial" };
     }
     const extras = Array.isArray(cfg?.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-    const validExtra = extras.find((item) => {
-      if (!item || !item.url || !/^https?:\/\//i.test(String(item.url).trim())) return false;
-      const cat = String(item.category || "MIRROR").trim().toUpperCase();
-      return cat !== "APP";
-    });
+    const validExtra = extras.find((item) => item && item.url && /^https?:\/\//i.test(String(item.url).trim()));
     if (validExtra) {
       return { url: safeUrl(validExtra.url, "#download"), label: String(validExtra.label || "Download Externo") };
     }
     return { url: "#download", label: "Download Externo" };
   }
+
+  document.getElementById("planModalGuideLink")?.addEventListener("click", () => {
+    closePlanModal();
+  });
 
   function openPlanModal(plan) {
     if (!planModal) return;
@@ -155,8 +168,12 @@
     if (planModalTitle) planModalTitle.textContent = plan.title || "Plano PRO";
     if (planModalPrice) planModalPrice.textContent = plan.price || "Consulte no App";
     if (planModalDesc) planModalDesc.textContent = plan.description || "";
-    if (planModalPlayBtn) {
-      planModalPlayBtn.href = safeUrl(liveConfig.downloads?.playStoreUrl, "#download");
+    const optInLink = document.getElementById("planModalOptInLink");
+    if (optInLink) {
+      optInLink.href = safeUrl(liveConfig.downloads?.playTesterOptInUrl, "https://play.google.com/apps/testing/com.aistudio.beatstationxl.mpxkqt");
+    }
+    if (typeof renderPlayGate === "function") {
+      renderPlayGate();
     }
     if (planModalApkBtn) {
       const ext = resolveExternalApkUrl(liveConfig);
@@ -291,101 +308,88 @@
     const navBrand = document.getElementById("navBrandName");
     if (navBrand && cfg.appName) navBrand.textContent = cfg.appName;
 
-    // Download links — prioritize MediaFire / active external mirror so users never hit 404
-    const playUrl = safeUrl(cfg.downloads?.playStoreUrl, "#download");
-    const extPrimary = resolveExternalApkUrl(cfg);
-    document.querySelectorAll('[data-cfg-href="playStoreUrl"]').forEach((el) => el.setAttribute("href", playUrl));
-    document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", extPrimary.url));
+    // Download links — single source of truth from data/site-config.json
+    // Note: Google Play download buttons ([data-play-gate-btn="1"]) are strictly controlled by renderPlayGate()
+    const optInUrl = safeUrl(cfg.downloads?.playTesterOptInUrl, "https://play.google.com/apps/testing/com.aistudio.beatstationxl.mpxkqt");
+    const mediafireUrl = safeUrl(cfg.downloads?.mediafireApkUrl, "");
+    const directApkUrl = safeUrl(cfg.downloads?.directApkUrl, "#download");
+    document.querySelectorAll('[data-cfg-href="playTesterOptInUrl"]').forEach((el) => el.setAttribute("href", optInUrl));
+    document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", directApkUrl));
+    document.querySelectorAll('[data-cfg-href="mediafireApkUrl"]').forEach((el) => {
+      if (mediafireUrl && mediafireUrl !== "#") {
+        el.setAttribute("href", mediafireUrl);
+        el.style.display = "inline-flex";
+      } else {
+        el.style.display = "none";
+      }
+    });
 
-    // Extra external links: separate APK mirrors (#downloadGrid) from Other Apps (#otherAppsBlock)
+    // Dynamic Google Play Tester Groups (Step 1)
+    const groupsBox = document.getElementById("playTesterGroupsBox");
+    if (groupsBox) {
+      const groups = Array.isArray(cfg.downloads?.playTesterGroupUrls) && cfg.downloads.playTesterGroupUrls.length > 0
+        ? cfg.downloads.playTesterGroupUrls
+        : [];
+      if (groups.length > 0) {
+        groupsBox.innerHTML = "";
+        groups.forEach((g) => {
+          if (!g || !g.url) return;
+          const a = document.createElement("a");
+          a.href = safeUrl(g.url, "#download");
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.className = "play-group-btn";
+          const line1 = document.createElement("span");
+          line1.textContent = `👥 ${String(g.name || "Grupo de Testadores")}`;
+          const br = document.createElement("br");
+          const line2 = document.createElement("span");
+          line2.style.fontWeight = "600";
+          line2.style.fontSize = "0.72rem";
+          line2.style.opacity = "0.9";
+          line2.textContent = String(g.email || g.url);
+          a.append(line1, br, line2);
+          groupsBox.appendChild(a);
+        });
+      }
+    }
+
+    // Extra external downloads (e.g., LP Stems Studio) — avoid duplicating primary mediafireApkUrl
     const extraBox = document.getElementById("extraDownloads");
     const dlGrid = document.getElementById("downloadGrid");
-    const otherAppsBlock = document.getElementById("otherAppsBlock");
-    const otherAppsGrid = document.getElementById("otherAppsGrid");
-
     if (dlGrid) {
       dlGrid.querySelectorAll(".extra-dl-card").forEach((el) => el.remove());
     }
     if (extraBox) {
       extraBox.innerHTML = "";
-    }
-    if (otherAppsGrid) {
-      otherAppsGrid.innerHTML = "";
-    }
-
-    const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-    const mirrorItems = [];
-    const appItems = [];
-
-    extras.forEach((item) => {
-      if (!item || !item.url || !item.label) return;
-      const rawCat = String(item.category || "").trim().toUpperCase();
-      const labelUpper = String(item.label || "").toUpperCase();
-      const hasAppMeta = Boolean(String(item.description || "").trim() || String(item.badge || "").trim() || String(item.ctaLabel || "").trim());
-      const isApp = rawCat === "APP" || (rawCat !== "MIRROR" && (hasAppMeta || labelUpper.includes("STEMS")));
-      if (isApp) {
-        appItems.push(item);
-      } else {
-        mirrorItems.push(item);
-      }
-    });
-
-    if (dlGrid) {
-      mirrorItems.forEach((item) => {
+      const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
+      extras.forEach((item) => {
+        if (!item || !item.url || !item.label) return;
         const safeHref = safeUrl(item.url, "#download");
-        const card = document.createElement("div");
-        card.className = "download-card extra-dl-card";
-        const pill = document.createElement("span");
-        pill.className = "led-pill emerald";
-        pill.style.alignSelf = "flex-start";
-        pill.textContent = String(item.badge || "").trim() || "Download Externo Oficial";
-        const h3 = document.createElement("h3");
-        h3.textContent = String(item.label);
-        const p = document.createElement("p");
-        p.style.color = "var(--text-secondary)";
-        p.style.margin = "0 0 12px";
-        p.textContent = String(item.description || "").trim() ||
-          "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
-        const a = document.createElement("a");
-        a.href = safeHref;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.className = "btn btn-mirror";
-        a.textContent = String(item.ctaLabel || "").trim() || `⬇ Baixar (${item.label})`;
-        card.append(pill, h3, p, a);
-        dlGrid.appendChild(card);
-      });
-    }
+        if (mediafireUrl && safeHref === mediafireUrl) return;
 
-    if (otherAppsBlock && otherAppsGrid) {
-      if (appItems.length > 0) {
-        otherAppsBlock.classList.remove("hidden");
-        appItems.forEach((item) => {
-          const safeHref = safeUrl(item.url, "#download");
-          const card = document.createElement("article");
-          card.className = "other-app-card";
+        if (dlGrid) {
+          const card = document.createElement("div");
+          card.className = "download-card extra-dl-card";
           const pill = document.createElement("span");
-          pill.className = "led-pill magenta";
+          pill.className = "led-pill emerald";
           pill.style.alignSelf = "flex-start";
-          pill.textContent = String(item.badge || "").trim() || "NOVO APP";
-          const h4 = document.createElement("h4");
-          h4.textContent = String(item.label);
-          const desc = document.createElement("p");
-          desc.className = "other-app-desc";
-          desc.textContent = String(item.description || "").trim() ||
-            "Aplicativo ou projeto externo oficial publicado pelo desenvolvedor.";
+          pill.textContent = "Aplicativo Auxiliar Oficial";
+          const h3 = document.createElement("h3");
+          h3.textContent = String(item.label);
+          const p = document.createElement("p");
+          p.style.color = "var(--text-secondary)";
+          p.style.margin = "0 0 12px";
+          p.textContent = "Ferramenta complementar oficial disponível para download direto.";
           const a = document.createElement("a");
           a.href = safeHref;
           a.target = "_blank";
           a.rel = "noopener";
-          a.className = "btn btn-magenta";
-          a.textContent = String(item.ctaLabel || "").trim() || "Acessar / Baixar";
-          card.append(pill, h4, desc, a);
-          otherAppsGrid.appendChild(card);
-        });
-      } else {
-        otherAppsBlock.classList.add("hidden");
-      }
+          a.className = "btn btn-amber";
+          a.textContent = `⬇ Baixar (${item.label})`;
+          card.append(pill, h3, p, a);
+          dlGrid.appendChild(card);
+        }
+      });
     }
 
     // Banner
@@ -480,7 +484,484 @@
     if (window.LP_WEB_DEMO_CONTROLLER && typeof window.LP_WEB_DEMO_CONTROLLER.applyConfig === "function") {
       window.LP_WEB_DEMO_CONTROLLER.applyConfig(cfg);
     }
+
+    // Re-evaluate 2-layer Google Play Gate whenever config refreshes
+    if (typeof renderPlayGate === "function") {
+      renderPlayGate();
+    }
   }
+
+  // ---- 2-Layer Google Play Closed Test Gate (No Fake Verification) ----
+  const PLAY_GATE_STORAGE_KEY = "lp_play_gate_v1";
+  const FIRESTORE_PROJECT_ID = defaults.firestoreProjectId || "gen-lang-client-0974980621";
+  const FIRESTORE_DATABASE_ID = defaults.firestoreDatabaseId || "ai-studio-android-beatstat-5d5573b3-9d42-43b1-9089-5d329ec0be71";
+  const FIRESTORE_REST_BASE = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIRESTORE_PROJECT_ID)}/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}/documents`;
+
+  let liveFirestorePlayGateMode = null; // Overrides site-config.json when reachable in real time
+  let playGateState = {
+    step1Clicked: false,
+    step1Done: false,
+    step2Clicked: false,
+    step2Done: false,
+    email: "",
+    approvalState: "unknown", // unknown | checking | approved | pending | denied | error
+    requestSentForEmail: ""
+  };
+
+  try {
+    const rawSaved = localStorage.getItem(PLAY_GATE_STORAGE_KEY);
+    if (rawSaved) {
+      const parsed = JSON.parse(rawSaved);
+      if (parsed && typeof parsed === "object") {
+        playGateState = {
+          ...playGateState,
+          step1Clicked: Boolean(parsed.step1Clicked),
+          step1Done: Boolean(parsed.step1Done),
+          step2Clicked: Boolean(parsed.step2Clicked),
+          step2Done: Boolean(parsed.step2Done),
+          email: typeof parsed.email === "string" ? parsed.email : "",
+          approvalState: parsed.approvalState === "approved" ? "approved" : "unknown",
+          requestSentForEmail: typeof parsed.requestSentForEmail === "string" ? parsed.requestSentForEmail : ""
+        };
+      }
+    }
+  } catch (_) {}
+
+  function savePlayGateState() {
+    try {
+      localStorage.setItem(PLAY_GATE_STORAGE_KEY, JSON.stringify({
+        step1Clicked: playGateState.step1Clicked,
+        step1Done: playGateState.step1Done,
+        step2Clicked: playGateState.step2Clicked,
+        step2Done: playGateState.step2Done,
+        email: playGateState.email,
+        approvalState: playGateState.approvalState === "approved" ? "approved" : "unknown",
+        requestSentForEmail: playGateState.requestSentForEmail
+      }));
+    } catch (_) {}
+  }
+
+  function getActivePlayGateMode() {
+    if (liveFirestorePlayGateMode === "ADMIN_APPROVAL" || liveFirestorePlayGateMode === "GUIDED") {
+      return liveFirestorePlayGateMode;
+    }
+    const cfgMode = String(liveConfig.downloads?.playGateMode || "GUIDED").trim().toUpperCase();
+    return cfgMode === "ADMIN_APPROVAL" ? "ADMIN_APPROVAL" : "GUIDED";
+  }
+
+  function normalizeEmail(raw) {
+    return String(raw || "").trim().toLowerCase();
+  }
+
+  function isValidEmailBasic(email) {
+    return email.length >= 5 && email.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  async function sha256UpperHex(text) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("Navegador sem suporte a Web Crypto SHA-256.");
+    }
+    const data = new TextEncoder().encode(text);
+    const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  }
+
+  function isPlayDownloadUnlocked() {
+    const stepsOk = playGateState.step1Done && playGateState.step2Done;
+    if (!stepsOk) return false;
+    if (getActivePlayGateMode() === "ADMIN_APPROVAL") {
+      return playGateState.approvalState === "approved";
+    }
+    return true;
+  }
+
+  function lockAnchorButton(el, labelText) {
+    if (!el) return;
+    el.removeAttribute("href");
+    el.removeAttribute("target");
+    el.removeAttribute("rel");
+    el.setAttribute("aria-disabled", "true");
+    el.setAttribute("role", "button");
+    el.classList.remove("btn-primary", "btn-play-unlocked");
+    el.classList.add("btn-play-locked");
+    el.textContent = labelText;
+  }
+
+  function unlockAnchorButton(el, href, labelText) {
+    if (!el) return;
+    el.setAttribute("href", href);
+    el.setAttribute("target", "_blank");
+    el.setAttribute("rel", "noopener");
+    el.removeAttribute("aria-disabled");
+    el.setAttribute("role", "link");
+    el.classList.remove("btn-play-locked");
+    el.classList.add("btn-primary", "btn-play-unlocked");
+    el.textContent = labelText;
+  }
+
+  function renderPlayGate() {
+    const mode = getActivePlayGateMode();
+    const isAdminMode = mode === "ADMIN_APPROVAL";
+    const playUrl = safeUrl(liveConfig.downloads?.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt");
+    const optInUrl = safeUrl(liveConfig.downloads?.playTesterOptInUrl, "https://play.google.com/apps/testing/com.aistudio.beatstationxl.mpxkqt");
+    const unlocked = isPlayDownloadUnlocked();
+
+    const modeBadge = document.getElementById("playGateModeBadge");
+    if (modeBadge) {
+      modeBadge.textContent = isAdminMode ? "Etapas + Aprovação Admin" : "Liberação em 3 Etapas";
+      modeBadge.className = `led-pill ${isAdminMode ? "amber" : "emerald"}`;
+    }
+
+    const extraRule = document.getElementById("playStep3ExtraRule");
+    if (extraRule) {
+      extraRule.textContent = isAdminMode ? " e ter seu e-mail liberado pelo administrador" : "";
+    }
+
+    // Step 1 UI
+    const step1Card = document.getElementById("playStep1Card");
+    const step1CheckWrap = document.getElementById("playStep1CheckWrap");
+    const step1Check = document.getElementById("playStep1Check");
+    if (step1Card) step1Card.classList.toggle("step-done", playGateState.step1Done);
+    if (step1Check) {
+      step1Check.disabled = !playGateState.step1Clicked;
+      step1Check.checked = playGateState.step1Done;
+    }
+    if (step1CheckWrap) {
+      step1CheckWrap.classList.toggle("disabled", !playGateState.step1Clicked);
+    }
+
+    // Step 2 UI
+    const step2Card = document.getElementById("playStep2Card");
+    const step2Btn = document.getElementById("playStep2OptInBtn");
+    const step2CheckWrap = document.getElementById("playStep2CheckWrap");
+    const step2Check = document.getElementById("playStep2Check");
+    if (step2Card) {
+      step2Card.classList.toggle("step-locked", !playGateState.step1Done);
+      step2Card.classList.toggle("step-done", playGateState.step2Done);
+    }
+    if (step2Btn) {
+      if (playGateState.step1Done) {
+        unlockAnchorButton(step2Btn, optInUrl, "🌐 Abrir convite e Tornar-se testador");
+      } else {
+        lockAnchorButton(step2Btn, "🔒 Tornar-se testador (Faça o Passo 1)");
+      }
+    }
+    if (step2Check) {
+      step2Check.disabled = !(playGateState.step1Done && playGateState.step2Clicked);
+      step2Check.checked = playGateState.step2Done;
+    }
+    if (step2CheckWrap) {
+      step2CheckWrap.classList.toggle("disabled", !(playGateState.step1Done && playGateState.step2Clicked));
+    }
+
+    // Step 3 UI + all Play download buttons
+    const step3Card = document.getElementById("playStep3Card");
+    if (step3Card) {
+      step3Card.classList.toggle("step-locked", !unlocked);
+      step3Card.classList.toggle("step-done", unlocked);
+    }
+
+    document.querySelectorAll('[data-play-gate-btn="1"]').forEach((btn) => {
+      if (unlocked) {
+        const label = btn.id === "planModalPlayBtn"
+          ? "▶ Baixar na Google Play (Liberado)"
+          : "▶ 3. Baixar na Google Play (Liberado)";
+        unlockAnchorButton(btn, playUrl, label);
+      } else if (!playGateState.step1Done) {
+        lockAnchorButton(btn, "🔒 3. Baixar na Google Play (Faça o Passo 1)");
+      } else if (!playGateState.step2Done) {
+        lockAnchorButton(btn, "🔒 3. Baixar na Google Play (Faça o Passo 2)");
+      } else {
+        lockAnchorButton(btn, "🔒 3. Aguardando liberação do Admin");
+      }
+    });
+
+    const dlStatus = document.getElementById("dlCardGateStatus");
+    if (dlStatus) {
+      if (unlocked) {
+        dlStatus.className = "play-gate-status ok";
+        dlStatus.textContent = "✅ Liberado! Toque em “Baixar na Google Play” usando a mesma conta Google dos passos.";
+      } else if (!playGateState.step1Done) {
+        dlStatus.className = "play-gate-status pending";
+        dlStatus.textContent = "🔒 Conclua o Passo 1 (entrar em um Grupo do Google) no guia abaixo para destravar o botão.";
+      } else if (!playGateState.step2Done) {
+        dlStatus.className = "play-gate-status pending";
+        dlStatus.textContent = "🔒 Falta o Passo 2: abra o convite oficial e confirme “Tornar-se testador”.";
+      } else {
+        dlStatus.className = "play-gate-status pending";
+        dlStatus.textContent = "🛡️ Aguardando liberação do administrador: verifique seu e-mail no quadro abaixo.";
+      }
+    }
+
+    const modalUnlockBtn = document.getElementById("planModalUnlockBtn");
+    if (modalUnlockBtn) {
+      modalUnlockBtn.style.display = unlocked ? "none" : "inline-flex";
+    }
+
+    // Layer 2 Admin Approval Box
+    const approvalBox = document.getElementById("playApprovalBox");
+    const approvalEmailInput = document.getElementById("playApprovalEmail");
+    const approvalReqBtn = document.getElementById("playApprovalRequestBtn");
+    const approvalStatus = document.getElementById("playApprovalStatus");
+    if (approvalBox) {
+      approvalBox.classList.toggle("visible", isAdminMode);
+    }
+    if (approvalEmailInput && document.activeElement !== approvalEmailInput && playGateState.email && !approvalEmailInput.value) {
+      approvalEmailInput.value = playGateState.email;
+    }
+    if (approvalStatus && isAdminMode) {
+      const cleanMail = normalizeEmail(playGateState.email);
+      if (playGateState.approvalState === "checking") {
+        approvalStatus.className = "play-gate-status pending";
+        approvalStatus.textContent = "⏳ Consultando liberação do seu e-mail...";
+      } else if (playGateState.approvalState === "approved") {
+        approvalStatus.className = "play-gate-status ok";
+        approvalStatus.textContent = `✅ E-mail liberado pelo administrador (${cleanMail || "confirmado"}). O botão da Google Play está destravado!`;
+      } else if (playGateState.approvalState === "denied") {
+        approvalStatus.className = "play-gate-status denied";
+        approvalStatus.textContent = "⛔ Este e-mail não foi aprovado ou foi removido. Use o APK Externo / MediaFire livre ou fale no suporte.";
+      } else if (playGateState.approvalState === "pending") {
+        approvalStatus.className = "play-gate-status pending";
+        approvalStatus.textContent = playGateState.requestSentForEmail === cleanMail && cleanMail
+          ? "📩 Pedido enviado! Aguardando liberação do administrador (pode baixar o APK Externo / MediaFire enquanto isso)."
+          : "⏳ Aguardando liberação do administrador para este e-mail. Toque em “Solicitar liberação” para avisar o Admin.";
+      } else if (playGateState.approvalState === "error") {
+        approvalStatus.className = "play-gate-status denied";
+        approvalStatus.textContent = "⚠️ Não foi possível consultar agora. Tente novamente em instantes ou use o APK Externo / MediaFire.";
+      } else {
+        approvalStatus.className = "play-gate-status";
+        approvalStatus.textContent = "Digite o e-mail da sua conta Google para verificar se já está liberado.";
+      }
+    }
+    if (approvalReqBtn) {
+      const cleanMail = normalizeEmail(approvalEmailInput?.value || playGateState.email);
+      const showReq = isAdminMode && playGateState.approvalState === "pending" && playGateState.requestSentForEmail !== cleanMail;
+      approvalReqBtn.style.display = showReq ? "inline-flex" : "none";
+    }
+  }
+
+  function jumpToPlayGuide(msg) {
+    closePlanModal();
+    showToast(msg || "Conclua os passos abaixo para liberar o download na Google Play.");
+    document.getElementById("playGuideCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Event delegation on Step 1 Google Groups container (handles dynamic config re-renders)
+  document.getElementById("playTesterGroupsBox")?.addEventListener("click", (e) => {
+    const anchor = e.target.closest("a.play-group-btn, a[data-step1-group]");
+    if (!anchor) return;
+    playGateState.step1Clicked = true;
+    savePlayGateState();
+    renderPlayGate();
+    showToast("Grupo aberto! Depois de entrar, marque a confirmação do Passo 1.");
+  });
+
+  document.getElementById("playStep1Check")?.addEventListener("change", (e) => {
+    if (!playGateState.step1Clicked) {
+      e.target.checked = false;
+      showToast("Abra um dos Grupos do Google primeiro.");
+      return;
+    }
+    playGateState.step1Done = Boolean(e.target.checked);
+    if (!playGateState.step1Done) {
+      playGateState.step2Clicked = false;
+      playGateState.step2Done = false;
+    }
+    savePlayGateState();
+    renderPlayGate();
+  });
+
+  document.getElementById("playStep2OptInBtn")?.addEventListener("click", (e) => {
+    if (!playGateState.step1Done) {
+      e.preventDefault();
+      showToast("Conclua o Passo 1 antes de abrir o convite de testador.");
+      return;
+    }
+    playGateState.step2Clicked = true;
+    savePlayGateState();
+    renderPlayGate();
+    showToast("Convite aberto! Toque em 'Tornar-se testador' e marque a confirmação do Passo 2.");
+  });
+
+  document.getElementById("playStep2Check")?.addEventListener("change", (e) => {
+    if (!(playGateState.step1Done && playGateState.step2Clicked)) {
+      e.target.checked = false;
+      showToast("Abra o convite oficial no Passo 2 primeiro.");
+      return;
+    }
+    playGateState.step2Done = Boolean(e.target.checked);
+    savePlayGateState();
+    renderPlayGate();
+    if (playGateState.step2Done && isPlayDownloadUnlocked()) {
+      showToast("✅ Passo 3 liberado! Agora você pode baixar na Google Play.");
+    }
+  });
+
+  // Intercept clicks on any locked Play download button (never bypass!)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest('[data-play-gate-btn="1"]');
+    if (!btn) return;
+    if (!isPlayDownloadUnlocked()) {
+      e.preventDefault();
+      if (!playGateState.step1Done) {
+        jumpToPlayGuide("Conclua o Passo 1 (Grupo do Google) para liberar.");
+      } else if (!playGateState.step2Done) {
+        jumpToPlayGuide("Conclua o Passo 2 (Tornar-se testador) para liberar.");
+      } else {
+        jumpToPlayGuide("Aguardando liberação do administrador. Verifique seu e-mail abaixo.");
+      }
+    }
+  });
+
+  document.getElementById("planModalUnlockBtn")?.addEventListener("click", () => {
+    closePlanModal();
+  });
+
+  document.getElementById("playGateResetBtn")?.addEventListener("click", () => {
+    playGateState = {
+      step1Clicked: false,
+      step1Done: false,
+      step2Clicked: false,
+      step2Done: false,
+      email: "",
+      approvalState: "unknown",
+      requestSentForEmail: ""
+    };
+    const emailInput = document.getElementById("playApprovalEmail");
+    if (emailInput) emailInput.value = "";
+    savePlayGateState();
+    renderPlayGate();
+    showToast("Passos reiniciados.");
+  });
+
+  async function fetchLivePlayGateModeFromFirestore() {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+    try {
+      const resp = await fetch(`${FIRESTORE_REST_BASE}/app_config/current`, {
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (!resp.ok) return;
+      const doc = await resp.json();
+      const modeRaw = doc?.fields?.playGateMode?.stringValue;
+      if (modeRaw === "ADMIN_APPROVAL" || modeRaw === "GUIDED") {
+        if (liveFirestorePlayGateMode !== modeRaw) {
+          liveFirestorePlayGateMode = modeRaw;
+          renderPlayGate();
+        }
+      }
+    } catch (_) {
+      // Fallback silently to data/site-config.json value
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function checkTesterApproval(rawEmail) {
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmailBasic(email)) {
+      showToast("Digite um e-mail Google válido.");
+      return;
+    }
+    playGateState.email = email;
+    playGateState.approvalState = "checking";
+    savePlayGateState();
+    renderPlayGate();
+    try {
+      const hash = await sha256UpperHex(email);
+      const resp = await fetch(`${FIRESTORE_REST_BASE}/tester_approvals/${hash}`, { cache: "no-store" });
+      if (resp.status === 404) {
+        playGateState.approvalState = "pending";
+      } else if (resp.ok) {
+        const doc = await resp.json();
+        const approved = doc?.fields?.approved?.booleanValue === true;
+        playGateState.approvalState = approved ? "approved" : "denied";
+      } else {
+        playGateState.approvalState = "error";
+      }
+    } catch (_) {
+      playGateState.approvalState = "error";
+    }
+    savePlayGateState();
+    renderPlayGate();
+  }
+
+  async function submitTesterRequest(rawEmail) {
+    const email = normalizeEmail(rawEmail);
+    if (!isValidEmailBasic(email)) {
+      showToast("Digite um e-mail Google válido.");
+      return;
+    }
+    const reqBtn = document.getElementById("playApprovalRequestBtn");
+    if (reqBtn) reqBtn.disabled = true;
+    try {
+      const emailHash = await sha256UpperHex(email);
+      const randBytes = new Uint8Array(4);
+      window.crypto.getRandomValues(randBytes);
+      const randHex = Array.from(randBytes).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      const docId = `REQ_${Math.floor(Date.now() / 1000)}_${randHex}`;
+      // Use a small negative offset so client clock never trips `<= request.time`
+      const safeIsoNow = new Date(Date.now() - 5000).toISOString();
+      const body = {
+        fields: {
+          version: { integerValue: "1" },
+          email: { stringValue: email },
+          emailHash: { stringValue: emailHash },
+          status: { stringValue: "PENDING" },
+          source: { stringValue: "WEBSITE" },
+          note: { stringValue: "" },
+          createdAt: { timestampValue: safeIsoNow },
+          updatedAt: { timestampValue: safeIsoNow }
+        }
+      };
+      const resp = await fetch(`${FIRESTORE_REST_BASE}/tester_requests?documentId=${encodeURIComponent(docId)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      playGateState.email = email;
+      playGateState.requestSentForEmail = email;
+      playGateState.approvalState = "pending";
+      savePlayGateState();
+      renderPlayGate();
+      showToast("Pedido enviado ao administrador! Aguarde a liberação.");
+    } catch (_) {
+      showToast("Erro ao enviar solicitação. Tente novamente ou use o suporte.");
+    } finally {
+      if (reqBtn) reqBtn.disabled = false;
+    }
+  }
+
+  document.getElementById("playApprovalCheckBtn")?.addEventListener("click", () => {
+    const emailInput = document.getElementById("playApprovalEmail");
+    checkTesterApproval(emailInput?.value || "");
+  });
+
+  document.getElementById("playApprovalEmail")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      checkTesterApproval(e.target.value || "");
+    }
+  });
+
+  document.getElementById("playApprovalRequestBtn")?.addEventListener("click", () => {
+    const emailInput = document.getElementById("playApprovalEmail");
+    submitTesterRequest(emailInput?.value || "");
+  });
+
+  // Initial Play Gate sync & live mode fetch
+  renderPlayGate();
+  fetchLivePlayGateModeFromFirestore();
+  setInterval(() => {
+    if (!document.hidden) fetchLivePlayGateModeFromFirestore();
+  }, 15 * 1000);
 
   // ---- Automatic New-Version Alert (compares versionCode/publishedAt vs localStorage) ----
   const SEEN_UPDATE_STORAGE_KEY = "lp_seen_update_key_v1";
@@ -957,148 +1438,4 @@
       showToast("Copie manualmente o endereço do site.");
     }
   });
-
-  // ---- Real-Time Zero-PII Site Visit & Download Click Counter (Firestore Atomic Increment) ----
-  const ANALYTICS_PROJECT = "gen-lang-client-0232197871";
-  const ANALYTICS_DB = "ai-studio-android-beatstat-5d5573b3-9d42-43b1-9089-5d329ec0be71";
-  const ANALYTICS_DOC_BASE = `projects/${ANALYTICS_PROJECT}/databases/${ANALYTICS_DB}/documents/site_analytics`;
-  const ANALYTICS_COMMIT_URL = `https://firestore.googleapis.com/v1/projects/${ANALYTICS_PROJECT}/databases/${ANALYTICS_DB}/documents:commit`;
-  const lastEventTsByKey = {};
-
-  function utcDateKey() {
-    const d = new Date();
-    const y = d.getUTCFullYear();
-    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(d.getUTCDate()).padStart(2, "0");
-    return `daily_${y}-${m}-${day}`;
-  }
-
-  function sanitizeLabel(raw, fallback) {
-    const clean = String(raw || fallback || "").replace(/\s+/g, " ").trim();
-    return (clean || fallback || "Acao").slice(0, 80);
-  }
-
-  function buildAnalyticsWrite(docId, eventType, label, counterFields) {
-    const transforms = counterFields.map((fieldPath) => ({
-      fieldPath,
-      increment: { integerValue: "1" }
-    }));
-    transforms.push({ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" });
-    return {
-      update: {
-        name: `${ANALYTICS_DOC_BASE}/${docId}`,
-        fields: {
-          lastEventType: { stringValue: eventType },
-          lastEventLabel: { stringValue: sanitizeLabel(label, eventType) }
-        }
-      },
-      updateMask: {
-        fieldPaths: ["lastEventType", "lastEventLabel"]
-      },
-      updateTransforms: transforms
-    };
-  }
-
-  function sendSiteAnalytics(eventType, label, counterFields) {
-    if (!Array.isArray(counterFields) || counterFields.length === 0) return;
-    const now = Date.now();
-    const dedupeKey = `${eventType}|${counterFields.join(",")}`;
-    if (eventType !== "VISIT" && now - (lastEventTsByKey[dedupeKey] || 0) < 600) return;
-    lastEventTsByKey[dedupeKey] = now;
-
-    const payload = JSON.stringify({
-      writes: [
-        buildAnalyticsWrite("current", eventType, label, counterFields),
-        buildAnalyticsWrite(utcDateKey(), eventType, label, counterFields)
-      ]
-    });
-
-    try {
-      fetch(ANALYTICS_COMMIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload,
-        keepalive: true,
-        mode: "cors"
-      }).catch(() => {});
-    } catch (_) {}
-  }
-
-  function trackSiteEvent(eventType, label) {
-    switch (eventType) {
-      case "PLAY_STORE":
-        sendSiteAnalytics("PLAY_STORE", label || "Google Play Store", ["totalDownloadClicks", "playStoreClicks"]);
-        break;
-      case "DIRECT_APK":
-        sendSiteAnalytics("DIRECT_APK", label || "APK Oficial", ["totalDownloadClicks", "directApkClicks"]);
-        break;
-      case "MIRROR":
-        sendSiteAnalytics("MIRROR", label || "Espelho Externo", ["totalDownloadClicks", "mirrorClicks"]);
-        break;
-      case "STEMS_APP":
-        sendSiteAnalytics("STEMS_APP", label || "LP Stems Studio / Outros Apps", ["totalDownloadClicks", "stemsAppClicks"]);
-        break;
-      case "DEMO_WEB":
-        sendSiteAnalytics("DEMO_WEB", label || "Demo Web", ["demoWebClicks"]);
-        break;
-      case "WHATSAPP":
-        sendSiteAnalytics("WHATSAPP", label || "WhatsApp", ["whatsappClicks"]);
-        break;
-      default:
-        break;
-    }
-  }
-
-  window.LP_TRACK_SITE_EVENT = trackSiteEvent;
-
-  // Count 1 site visit per tab session + 1 unique visitor on first browser visit
-  try {
-    const VISIT_SESSION_KEY = "lp_site_visit_counted_v1";
-    const UNIQUE_VISITOR_KEY = "lp_site_unique_visitor_v1";
-    if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
-      sessionStorage.setItem(VISIT_SESSION_KEY, "1");
-      const fields = ["siteVisits"];
-      if (!localStorage.getItem(UNIQUE_VISITOR_KEY)) {
-        localStorage.setItem(UNIQUE_VISITOR_KEY, "1");
-        fields.push("uniqueVisitors");
-      }
-      sendSiteAnalytics("VISIT", "Visita ao site oficial", fields);
-    }
-  } catch (_) {
-    sendSiteAnalytics("VISIT", "Visita ao site oficial", ["siteVisits"]);
-  }
-
-  // Track every download / CTA click across static & dynamically rendered buttons
-  document.addEventListener("click", (e) => {
-    const target = e.target && typeof e.target.closest === "function" ? e.target.closest("a, button") : null;
-    if (!target) return;
-
-    const id = target.id || "";
-    const cfgHref = target.getAttribute("data-cfg-href") || "";
-    const txt = (target.textContent || "").trim();
-
-    if (cfgHref === "playStoreUrl" || id === "planModalPlayBtn" || id === "mpxLockPlay") {
-      trackSiteEvent("PLAY_STORE", txt || "Google Play Store");
-      return;
-    }
-    if (cfgHref === "directApkUrl" || id === "planModalApkBtn" || id === "updateAlertDownloadBtn" || id === "mpxLockExt") {
-      trackSiteEvent("DIRECT_APK", txt || "APK Oficial");
-      return;
-    }
-    if (target.closest(".extra-dl-card")) {
-      trackSiteEvent("MIRROR", txt || "Download Externo");
-      return;
-    }
-    if (target.closest(".other-app-card") || target.closest("#stems-companion")) {
-      trackSiteEvent("STEMS_APP", txt || "LP Stems Studio");
-      return;
-    }
-    if (id === "demoOpenStudioBtn" || target.classList.contains("btn-demo-hero") || target.classList.contains("nav-demo-cta") || target.classList.contains("nav-demo-mobile-pill") || target.classList.contains("mqb-demo")) {
-      trackSiteEvent("DEMO_WEB", txt || "Demo Web");
-      return;
-    }
-    if (id === "linkWhatsapp" || id === "planModalWhatsappBtn" || id === "mpxLockWa" || target.classList.contains("wa")) {
-      trackSiteEvent("WHATSAPP", txt || "WhatsApp");
-    }
-  }, true);
 })();
