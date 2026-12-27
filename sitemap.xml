@@ -3,21 +3,21 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://luizfe224056.github.io/lp-beatstation/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://luizfe224056.github.io/lp-beatstation/assets/feature-graphic.png</image:loc>
-      <image:title>LP Beatstation Studio — Sampler e Beatmaker Profissional para Android</image:title>
+      <image:title>LP Beatstation Studio v39.0 — Sampler e Beatmaker Profissional para Android</image:title>
     </image:image>
     <image:image>
       <image:loc>https://luizfe224056.github.io/lp-beatstation/assets/screenshots/01_pads_mixer_1920x1080.jpg</image:loc>
-      <image:title>Pads 3D Expressivos e Mixer — LP Beatstation Studio</image:title>
+      <image:title>Pads 3D Expressivos e Mixer — LP Beatstation Studio v39.0</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://luizfe224056.github.io/lp-beatstation/agentes.html</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>

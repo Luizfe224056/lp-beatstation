@@ -3,15 +3,15 @@
   <channel>
     <title>LP Beatstation Studio — Novidades &amp; Dicas</title>
     <link>https://luizfe224056.github.io/lp-beatstation</link>
-    <description>Feed oficial de novidades, tutoriais e campanhas orgânicas do LP Beatstation Studio (v33.0).</description>
+    <description>Feed oficial de novidades, tutoriais e lançamentos do LP Beatstation Studio (v39.0).</description>
     <language>pt-BR</language>
-    <lastBuildDate>Fri, 25 Dec 2026 06:26:40 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 23:25:00 GMT</lastBuildDate>
     <item>
-      <title>LP Beatstation Studio v33.0: 128 Pads, Pitch 16 Melódico e Deslize</title>
+      <title>LP Beatstation Studio v39.0: Agulha nos Pads, Contagem 10s por Stem e +3.5 dB Master</title>
       <link>https://luizfe224056.github.io/lp-beatstation/#download</link>
-      <guid isPermaLink="false">lp-beatstation-2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 06:26:40 GMT</pubDate>
-      <description>Transforme UM único vocal ou 808 em 16 tons diferentes na grade inteira! 8 bancos (A–H), layout 4×4 MAX fixo, PITCH 16, DESLIZE contínuo e Key Lock sem desafinar. Baixe grátis no site oficial.</description>
+      <guid isPermaLink="false">lp-beatstation-2026-12-26-v39</guid>
+      <pubDate>Sat, 26 Dec 2026 23:25:00 GMT</pubDate>
+      <description>Nova versão v39.0 (Build 39): agulha em tempo real dentro de cada pad com opacidade 0–100%, contagem regressiva de 10s por stem, ordem de execução e temporizador por faixa, som mais forte (+3.5 dB master com limiter suave) e estabilidade em segundo plano com cache de até 15 minutos.</description>
     </item>
   </channel>
 </rss>

@@ -43,39 +43,39 @@
 
   let liveConfig = {
     appName: defaults.appName || "LP Beatstation Studio",
-    version: defaults.version || "33.0",
-    versionCode: defaults.versionCode || 33,
+    version: defaults.version || "39.0",
+    versionCode: defaults.versionCode || 39,
     minAndroid: defaults.minAndroid || "Android 7.0+",
     architecture: defaults.architecture || "Modo Paisagem • Auto-DPI",
-    engineSpec: defaults.engineSpec || "DSP 44.1 / 48 kHz • Saída Dupla Bluetooth",
+    engineSpec: defaults.engineSpec || "DSP 44.1 / 48 kHz • +3.5 dB Master • Saída Dupla BT",
     siteUrl: defaults.siteUrl || "https://luizfe224056.github.io/lp-beatstation/",
-    shareMessage: defaults.shareMessage || "Baixe o LP Beatstation Studio para Android:",
+    shareMessage: defaults.shareMessage || "Baixe o LP Beatstation Studio v39.0 para Android:",
     banner: {
       enabled: true,
-      badge: "NOVIDADE",
-      text: "Versão 33.0 disponível com Saída Dupla Bluetooth aprimorada!",
-      linkText: "Baixar agora",
+      badge: "NOVIDADE v39.0",
+      text: "LP Beatstation Studio v39.0 disponível: Agulha nos pads, contagem 10s por stem e +3.5 dB master!",
+      linkText: "Baixar v39.0",
       linkUrl: "#download"
     },
     updateAlert: {
       enabled: true,
-      title: "Nova atualização disponível!",
-      message: "Confira as melhorias mais recentes do LP Beatstation Studio.",
-      publishedAt: ""
+      title: "Nova atualização v39.0 disponível!",
+      message: "Agulha em tempo real nos pads, contagem regressiva de 10s por stem e som +3.5 dB master.",
+      publishedAt: "2026-12-27T07:01:39Z"
     },
     contacts: {
       primaryEmail: defaults.primaryEmail || "lpbeatstation@gmail.com",
       secondaryEmail: defaults.secondaryEmail || "luuiz.amorim@gmail.com",
       whatsappNumber: defaults.whatsappNumber || "+55 21 993038280",
       whatsappUrl: defaults.whatsappUrl || "https://wa.me/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio.",
-      instagramUrl: defaults.instagramUrl || "https://www.instagram.com/amorim.lipeh?cnvx=MTNxdWNkeGpsbXhi",
+      instagramUrl: defaults.instagramUrl || "https://www.instagram.com/lp_beatstation?knvt=cGNkcDNpYjNwOWV4",
       telegramUrl: defaults.telegramUrl || "",
       youtubeUrl: "",
       tiktokUrl: ""
     },
     downloads: {
       playStoreUrl: defaults.playStoreUrl || "https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt",
-      directApkUrl: defaults.directApkUrl || "https://www.mediafire.com/file/t0uc0fn4g147mgg/LPBeatstationStudio_v33.0_EXTERNO.apk/file",
+      directApkUrl: defaults.directApkUrl || "https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk",
       extraLinks: []
     },
     plans: [
@@ -133,14 +133,18 @@
   }
 
   function resolveExternalApkUrl(cfg) {
-    const extras = Array.isArray(cfg?.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-    const validExtra = extras.find((item) => item && item.url && /^https?:\/\//i.test(String(item.url).trim()));
-    if (validExtra) {
-      return { url: safeUrl(validExtra.url, "#download"), label: String(validExtra.label || "Download Externo") };
-    }
     const direct = String(cfg?.downloads?.directApkUrl || "").trim();
     if (direct && /^https?:\/\//i.test(direct)) {
       return { url: safeUrl(direct, "#download"), label: "APK Oficial" };
+    }
+    const extras = Array.isArray(cfg?.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
+    const validExtra = extras.find((item) => {
+      if (!item || !item.url || !/^https?:\/\//i.test(String(item.url).trim())) return false;
+      const cat = String(item.category || "MIRROR").trim().toUpperCase();
+      return cat !== "APP";
+    });
+    if (validExtra) {
+      return { url: safeUrl(validExtra.url, "#download"), label: String(validExtra.label || "Download Externo") };
     }
     return { url: "#download", label: "Download Externo" };
   }
@@ -293,42 +297,95 @@
     document.querySelectorAll('[data-cfg-href="playStoreUrl"]').forEach((el) => el.setAttribute("href", playUrl));
     document.querySelectorAll('[data-cfg-href="directApkUrl"]').forEach((el) => el.setAttribute("href", extPrimary.url));
 
-    // Extra external downloads (e.g., MediaFire) — rendered as prominent buttons AND cards!
+    // Extra external links: separate APK mirrors (#downloadGrid) from Other Apps (#otherAppsBlock)
     const extraBox = document.getElementById("extraDownloads");
     const dlGrid = document.getElementById("downloadGrid");
+    const otherAppsBlock = document.getElementById("otherAppsBlock");
+    const otherAppsGrid = document.getElementById("otherAppsGrid");
+
     if (dlGrid) {
       dlGrid.querySelectorAll(".extra-dl-card").forEach((el) => el.remove());
     }
     if (extraBox) {
       extraBox.innerHTML = "";
-      const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
-      extras.forEach((item) => {
-        if (!item || !item.url || !item.label) return;
-        const safeHref = safeUrl(item.url, "#download");
+    }
+    if (otherAppsGrid) {
+      otherAppsGrid.innerHTML = "";
+    }
 
-        if (dlGrid) {
-          const card = document.createElement("div");
-          card.className = "download-card extra-dl-card";
+    const extras = Array.isArray(cfg.downloads?.extraLinks) ? cfg.downloads.extraLinks : [];
+    const mirrorItems = [];
+    const appItems = [];
+
+    extras.forEach((item) => {
+      if (!item || !item.url || !item.label) return;
+      const rawCat = String(item.category || "").trim().toUpperCase();
+      const labelUpper = String(item.label || "").toUpperCase();
+      const hasAppMeta = Boolean(String(item.description || "").trim() || String(item.badge || "").trim() || String(item.ctaLabel || "").trim());
+      const isApp = rawCat === "APP" || (rawCat !== "MIRROR" && (hasAppMeta || labelUpper.includes("STEMS")));
+      if (isApp) {
+        appItems.push(item);
+      } else {
+        mirrorItems.push(item);
+      }
+    });
+
+    if (dlGrid) {
+      mirrorItems.forEach((item) => {
+        const safeHref = safeUrl(item.url, "#download");
+        const card = document.createElement("div");
+        card.className = "download-card extra-dl-card";
+        const pill = document.createElement("span");
+        pill.className = "led-pill emerald";
+        pill.style.alignSelf = "flex-start";
+        pill.textContent = String(item.badge || "").trim() || "Download Externo Oficial";
+        const h3 = document.createElement("h3");
+        h3.textContent = String(item.label);
+        const p = document.createElement("p");
+        p.style.color = "var(--text-secondary)";
+        p.style.margin = "0 0 12px";
+        p.textContent = String(item.description || "").trim() ||
+          "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
+        const a = document.createElement("a");
+        a.href = safeHref;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.className = "btn btn-mirror";
+        a.textContent = String(item.ctaLabel || "").trim() || `⬇ Baixar (${item.label})`;
+        card.append(pill, h3, p, a);
+        dlGrid.appendChild(card);
+      });
+    }
+
+    if (otherAppsBlock && otherAppsGrid) {
+      if (appItems.length > 0) {
+        otherAppsBlock.classList.remove("hidden");
+        appItems.forEach((item) => {
+          const safeHref = safeUrl(item.url, "#download");
+          const card = document.createElement("article");
+          card.className = "other-app-card";
           const pill = document.createElement("span");
-          pill.className = "led-pill emerald";
+          pill.className = "led-pill magenta";
           pill.style.alignSelf = "flex-start";
-          pill.textContent = "Download Externo Oficial";
-          const h3 = document.createElement("h3");
-          h3.textContent = String(item.label);
-          const p = document.createElement("p");
-          p.style.color = "var(--text-secondary)";
-          p.style.margin = "0 0 12px";
-          p.textContent = "Espelho externo direto adicionado pelo administrador para download alternativo rápido.";
+          pill.textContent = String(item.badge || "").trim() || "NOVO APP";
+          const h4 = document.createElement("h4");
+          h4.textContent = String(item.label);
+          const desc = document.createElement("p");
+          desc.className = "other-app-desc";
+          desc.textContent = String(item.description || "").trim() ||
+            "Aplicativo ou projeto externo oficial publicado pelo desenvolvedor.";
           const a = document.createElement("a");
           a.href = safeHref;
           a.target = "_blank";
           a.rel = "noopener";
-          a.className = "btn btn-amber";
-          a.textContent = `⬇ Baixar (${item.label})`;
-          card.append(pill, h3, p, a);
-          dlGrid.appendChild(card);
-        }
-      });
+          a.className = "btn btn-magenta";
+          a.textContent = String(item.ctaLabel || "").trim() || "Acessar / Baixar";
+          card.append(pill, h4, desc, a);
+          otherAppsGrid.appendChild(card);
+        });
+      } else {
+        otherAppsBlock.classList.add("hidden");
+      }
     }
 
     // Banner
@@ -900,4 +957,148 @@
       showToast("Copie manualmente o endereço do site.");
     }
   });
+
+  // ---- Real-Time Zero-PII Site Visit & Download Click Counter (Firestore Atomic Increment) ----
+  const ANALYTICS_PROJECT = "gen-lang-client-0232197871";
+  const ANALYTICS_DB = "ai-studio-android-beatstat-5d5573b3-9d42-43b1-9089-5d329ec0be71";
+  const ANALYTICS_DOC_BASE = `projects/${ANALYTICS_PROJECT}/databases/${ANALYTICS_DB}/documents/site_analytics`;
+  const ANALYTICS_COMMIT_URL = `https://firestore.googleapis.com/v1/projects/${ANALYTICS_PROJECT}/databases/${ANALYTICS_DB}/documents:commit`;
+  const lastEventTsByKey = {};
+
+  function utcDateKey() {
+    const d = new Date();
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `daily_${y}-${m}-${day}`;
+  }
+
+  function sanitizeLabel(raw, fallback) {
+    const clean = String(raw || fallback || "").replace(/\s+/g, " ").trim();
+    return (clean || fallback || "Acao").slice(0, 80);
+  }
+
+  function buildAnalyticsWrite(docId, eventType, label, counterFields) {
+    const transforms = counterFields.map((fieldPath) => ({
+      fieldPath,
+      increment: { integerValue: "1" }
+    }));
+    transforms.push({ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" });
+    return {
+      update: {
+        name: `${ANALYTICS_DOC_BASE}/${docId}`,
+        fields: {
+          lastEventType: { stringValue: eventType },
+          lastEventLabel: { stringValue: sanitizeLabel(label, eventType) }
+        }
+      },
+      updateMask: {
+        fieldPaths: ["lastEventType", "lastEventLabel"]
+      },
+      updateTransforms: transforms
+    };
+  }
+
+  function sendSiteAnalytics(eventType, label, counterFields) {
+    if (!Array.isArray(counterFields) || counterFields.length === 0) return;
+    const now = Date.now();
+    const dedupeKey = `${eventType}|${counterFields.join(",")}`;
+    if (eventType !== "VISIT" && now - (lastEventTsByKey[dedupeKey] || 0) < 600) return;
+    lastEventTsByKey[dedupeKey] = now;
+
+    const payload = JSON.stringify({
+      writes: [
+        buildAnalyticsWrite("current", eventType, label, counterFields),
+        buildAnalyticsWrite(utcDateKey(), eventType, label, counterFields)
+      ]
+    });
+
+    try {
+      fetch(ANALYTICS_COMMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+        mode: "cors"
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function trackSiteEvent(eventType, label) {
+    switch (eventType) {
+      case "PLAY_STORE":
+        sendSiteAnalytics("PLAY_STORE", label || "Google Play Store", ["totalDownloadClicks", "playStoreClicks"]);
+        break;
+      case "DIRECT_APK":
+        sendSiteAnalytics("DIRECT_APK", label || "APK Oficial", ["totalDownloadClicks", "directApkClicks"]);
+        break;
+      case "MIRROR":
+        sendSiteAnalytics("MIRROR", label || "Espelho Externo", ["totalDownloadClicks", "mirrorClicks"]);
+        break;
+      case "STEMS_APP":
+        sendSiteAnalytics("STEMS_APP", label || "LP Stems Studio / Outros Apps", ["totalDownloadClicks", "stemsAppClicks"]);
+        break;
+      case "DEMO_WEB":
+        sendSiteAnalytics("DEMO_WEB", label || "Demo Web", ["demoWebClicks"]);
+        break;
+      case "WHATSAPP":
+        sendSiteAnalytics("WHATSAPP", label || "WhatsApp", ["whatsappClicks"]);
+        break;
+      default:
+        break;
+    }
+  }
+
+  window.LP_TRACK_SITE_EVENT = trackSiteEvent;
+
+  // Count 1 site visit per tab session + 1 unique visitor on first browser visit
+  try {
+    const VISIT_SESSION_KEY = "lp_site_visit_counted_v1";
+    const UNIQUE_VISITOR_KEY = "lp_site_unique_visitor_v1";
+    if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
+      sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+      const fields = ["siteVisits"];
+      if (!localStorage.getItem(UNIQUE_VISITOR_KEY)) {
+        localStorage.setItem(UNIQUE_VISITOR_KEY, "1");
+        fields.push("uniqueVisitors");
+      }
+      sendSiteAnalytics("VISIT", "Visita ao site oficial", fields);
+    }
+  } catch (_) {
+    sendSiteAnalytics("VISIT", "Visita ao site oficial", ["siteVisits"]);
+  }
+
+  // Track every download / CTA click across static & dynamically rendered buttons
+  document.addEventListener("click", (e) => {
+    const target = e.target && typeof e.target.closest === "function" ? e.target.closest("a, button") : null;
+    if (!target) return;
+
+    const id = target.id || "";
+    const cfgHref = target.getAttribute("data-cfg-href") || "";
+    const txt = (target.textContent || "").trim();
+
+    if (cfgHref === "playStoreUrl" || id === "planModalPlayBtn" || id === "mpxLockPlay") {
+      trackSiteEvent("PLAY_STORE", txt || "Google Play Store");
+      return;
+    }
+    if (cfgHref === "directApkUrl" || id === "planModalApkBtn" || id === "updateAlertDownloadBtn" || id === "mpxLockExt") {
+      trackSiteEvent("DIRECT_APK", txt || "APK Oficial");
+      return;
+    }
+    if (target.closest(".extra-dl-card")) {
+      trackSiteEvent("MIRROR", txt || "Download Externo");
+      return;
+    }
+    if (target.closest(".other-app-card") || target.closest("#stems-companion")) {
+      trackSiteEvent("STEMS_APP", txt || "LP Stems Studio");
+      return;
+    }
+    if (id === "demoOpenStudioBtn" || target.classList.contains("btn-demo-hero") || target.classList.contains("nav-demo-cta") || target.classList.contains("nav-demo-mobile-pill") || target.classList.contains("mqb-demo")) {
+      trackSiteEvent("DEMO_WEB", txt || "Demo Web");
+      return;
+    }
+    if (id === "linkWhatsapp" || id === "planModalWhatsappBtn" || id === "mpxLockWa" || target.classList.contains("wa")) {
+      trackSiteEvent("WHATSAPP", txt || "WhatsApp");
+    }
+  }, true);
 })();

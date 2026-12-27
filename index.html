@@ -41,8 +41,8 @@
         "url": "https://luizfe224056.github.io/lp-beatstation/",
         "operatingSystem": "Android 7.0+",
         "applicationCategory": "MultimediaApplication",
-        "softwareVersion": "33.0",
-        "description": "Estação standalone de produção musical e sampler para Android com 128 pads expressivos (Bancos A-H), waveform chopper com zoom 64x, sequenciador 16 passos, arranger, sintetizador 808, separação de stems, Saída Dupla Bluetooth + Alto-falante/P2 em tempo real, skins personalizadas e exportação WAV/ZIP.",
+        "softwareVersion": "39.0",
+        "description": "Estação standalone de produção musical e sampler para Android com 128 pads expressivos (Bancos A-H), agulha em tempo real nos pads, contagem regressiva de 10s por stem, som +3.5 dB master, waveform chopper com zoom 64x, sequenciador 16 passos, sintetizador 808, Saída Dupla Bluetooth + Alto-falante/P2 em tempo real, skins personalizadas e exportação WAV/ZIP.",
         "offers": [
           { "@type": "Offer", "name": "Modo Grátis (Banco A)", "price": "0.00", "priceCurrency": "BRL" },
           { "@type": "Offer", "name": "Passe Baile 48h", "price": "12.90", "priceCurrency": "BRL" },
@@ -78,17 +78,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=39" />
-  <script src="./config.js?v=39"></script>
+  <link rel="stylesheet" href="./styles.css?v=42" />
+  <script src="./config.js?v=42"></script>
 </head>
 <body>
 
   <!-- DYNAMIC ANNOUNCEMENT BANNER (CONTROLLED VIA ADMIN APP / site-config.json) -->
   <div class="site-banner" id="siteBanner" role="region" aria-label="Aviso oficial">
     <div class="site-banner-inner">
-      <span class="banner-badge" id="bannerBadge">NOVIDADE</span>
-      <span id="bannerText">Versão 33.0 disponível com Saída Dupla Bluetooth aprimorada e novo Editor de Skin!</span>
-      <a href="#download" class="banner-link" id="bannerLink">Baixar agora</a>
+      <span class="banner-badge" id="bannerBadge">NOVIDADE v39.0</span>
+      <span id="bannerText">LP Beatstation Studio v39.0 disponível: Agulha nos pads, contagem 10s por stem e som +3.5 dB master!</span>
+      <a href="#download" class="banner-link" id="bannerLink">Baixar v39.0</a>
     </div>
   </div>
 
@@ -99,7 +99,7 @@
         <img src="./assets/icon-512.png" alt="Ícone LP Beatstation Studio" class="brand-icon" width="40" height="40" />
         <div class="brand-text">
           <span class="brand-name" id="navBrandName">LP Beatstation Studio</span>
-          <span class="brand-sub">ESTÚDIO MÓVEL • v<span data-cfg="version">33.0</span></span>
+          <span class="brand-sub">ESTÚDIO MÓVEL • v<span data-cfg="version">39.0</span></span>
         </div>
       </a>
 
@@ -107,6 +107,7 @@
         <a href="#demo" class="nav-demo-cta"><span class="demo-live-dot" aria-hidden="true"></span>▶ Demo Web <span class="nav-demo-tag">GRÁTIS</span></a>
         <a href="#showcase" class="nav-link">Apresentação</a>
         <a href="#recursos" class="nav-link">Recursos</a>
+        <a href="#stems-companion" class="nav-link">App Stems</a>
         <a href="#galeria" class="nav-link">Imagens</a>
         <a href="#manual" class="nav-link">Manual</a>
         <a href="#planos" class="nav-link">Planos</a>
@@ -130,18 +131,18 @@
       <div class="container hero-grid">
         <div>
           <div class="badge-row">
-            <span class="led-pill"><span class="led-dot"></span> Versão <span data-cfg="version">33.0</span> Oficial</span>
+            <span class="led-pill"><span class="led-dot"></span> Versão <span data-cfg="version">39.0</span> Oficial</span>
             <span class="led-pill cyan">128 Pads • A–H</span>
-            <span class="led-pill amber">Saída Dupla BT</span>
-            <span class="led-pill magenta">Assistente IA 24h</span>
+            <span class="led-pill amber">+3.5 dB Master</span>
+            <span class="led-pill magenta">Saída Dupla BT</span>
           </div>
 
           <h1>Seu estúdio de <span class="accent">128 pads, sampler 64× e 808</span> direto no Android.</h1>
           <p class="hero-lead">
             Projetado em modo paisagem com resposta imediata e qualidade de estúdio:
-            pads 3D expressivos, edição de onda sonora não-destrutiva com zoom de 64×,
-            ajuste de velocidade sem desafinar (Key Lock), separação de faixas (Stems),
-            sequenciador de 16 passos, saída simultânea Bluetooth + Alto-falante/P2
+            <strong>agulha em tempo real dentro de cada pad</strong>, <strong>contagem de 10s por stem</strong>,
+            edição de onda não-destrutiva com zoom 64×, <strong>+3.5 dB master</strong> com limiter suave,
+            sequenciador de 16 passos, Saída Dupla Bluetooth + Alto-falante/P2
             e exportação em WAV 24-bit e Kits .ZIP.
           </p>
 
@@ -153,25 +154,26 @@
               ▶ Baixar no Google Play
             </a>
             <a href="#download" class="btn btn-secondary" data-cfg-href="directApkUrl" target="_blank" rel="noopener">
-              ⬇ Download APK Oficial
+              ⬇ Download APK v<span data-cfg="version">39.0</span>
             </a>
-            <a href="#showcase" class="btn btn-ghost">🎬 Ver Apresentação</a>
+            <a href="#novidades" class="btn btn-ghost">✨ Novidades v39.0</a>
           </div>
 
           <div class="hero-meta">
             <span>📱 <strong data-cfg="minAndroid">Android 7.0+</strong></span>
             <span>🔄 <strong data-cfg="architecture">Modo Paisagem • Auto-DPI</strong></span>
-            <span>🎚️ <strong data-cfg="engineSpec">DSP 44.1 / 48 kHz</strong></span>
+            <span>🎚️ <strong data-cfg="engineSpec">DSP 44.1 / 48 kHz • +3.5 dB Master</strong></span>
             <span>📴 <strong>100% Offline</strong> no palco</span>
           </div>
         </div>
 
         <div class="hero-visual">
           <div class="hardware-frame">
+            <span class="frame-live-tag"><span class="led-dot"></span> LAUNCH v<span data-cfg="version">39.0</span></span>
             <img src="./assets/promo-cover-wide.jpg" alt="Visual oficial LP Beatstation Studio com pads 3D iluminados" width="1280" height="720" fetchpriority="high" />
             <div class="hardware-frame-caption">
               <span>LP BEATSTATION STUDIO</span>
-              <span>ESTÚDIO DE PALCO • v<span data-cfg="version">33.0</span></span>
+              <span>ESTÚDIO DE PALCO • v<span data-cfg="version">39.0</span></span>
             </div>
           </div>
         </div>
@@ -181,20 +183,94 @@
         <div class="stats-strip">
           <div class="stat-card">
             <div class="stat-value">128 Pads</div>
-            <div class="stat-label">8 Bancos (A–H) • Modo 4×4 MAX fixo</div>
+            <div class="stat-label">8 Bancos (A–H) • Agulha ao vivo nos pads</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">64× Zoom</div>
-            <div class="stat-label">Edição precisa sem perder o áudio original</div>
+            <div class="stat-value">10s Stem</div>
+            <div class="stat-label">Contagem regressiva sincronizada por faixa</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">0–500 ms</div>
-            <div class="stat-label">Sincronia na Saída Dupla Bluetooth</div>
+            <div class="stat-value">+3.5 dB</div>
+            <div class="stat-label">Master encorpado com limiter anti-clipping</div>
           </div>
           <div class="stat-card">
             <div class="stat-value">24-bit WAV</div>
-            <div class="stat-label">Gravação Master + Kits &amp; Perfis .ZIP</div>
+            <div class="stat-label">Zoom 64×, Saída Dupla BT &amp; Kits .ZIP</div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHATS NEW v39.0 FLAGSHIP HIGHLIGHTS -->
+    <section id="novidades" class="section whatsnew-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Lançamento Oficial • Build <span data-cfg="versionCode">39</span></span>
+          <h2>O que chegou de novo na versão <span class="accent-cyan">v<span data-cfg="version">39.0</span></span></h2>
+          <p>Evolução direta para quem toca ao vivo: precisão visual em cada pad, mais volume limpo e máxima estabilidade mesmo em faixas longas.</p>
+        </div>
+
+        <div class="whatsnew-grid">
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">01</span>
+              <span class="whatsnew-tag cyan">Visual ao Vivo</span>
+            </div>
+            <h3>Agulha em Tempo Real nos Pads</h3>
+            <p>Acompanhe o andamento da faixa diretamente dentro de cada pad tocando, com ajuste de transparência da onda de <strong>0% a 100%</strong>.</p>
+          </article>
+
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">02</span>
+              <span class="whatsnew-tag emerald">Timing Perfeito</span>
+            </div>
+            <h3>Contagem Regressiva de 10s por Stem</h3>
+            <p>Ao faltar 10 segundos para o fim de um vocal, bateria, baixo ou instrumental, os pads do mesmo stem exibem a contagem para entrar no tempo exato.</p>
+          </article>
+
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">03</span>
+              <span class="whatsnew-tag amber">Organização Pro</span>
+            </div>
+            <h3>Ordem de Execução &amp; Temporizador</h3>
+            <p>Organize a sequência de toque (<strong>#1, #2, #3...</strong>) e ative o tempo restante (<strong>-M:SS</strong>) individualmente no modo <em>Editar Pad</em>.</p>
+          </article>
+
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">04</span>
+              <span class="whatsnew-tag magenta">Pressão de Palco</span>
+            </div>
+            <h3>Som Mais Forte (+3.5 dB Master)</h3>
+            <p>Ganho de saída aumentado com <strong>limiter suave anti-clipping</strong> para entregar um áudio mais encorpado, alto e limpo em qualquer caixa.</p>
+          </article>
+
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">05</span>
+              <span class="whatsnew-tag cyan">Blindagem 15 Min</span>
+            </div>
+            <h3>Estabilidade em Segundo Plano</h3>
+            <p>Suporte aprimorado para faixas longas (cache até <strong>15 minutos</strong>) e recuperação automática dos samples ao minimizar ou trocar de aplicativo.</p>
+          </article>
+
+          <article class="whatsnew-card">
+            <div class="whatsnew-top">
+              <span class="whatsnew-num">06</span>
+              <span class="whatsnew-tag emerald">Ergonomia Paisagem</span>
+            </div>
+            <h3>Menu Editar Pad com Rolagem</h3>
+            <p>Cabeçalho fixo e rolagem vertical fluida no modo paisagem para acessar todas as opções e ajustes com rapidez em qualquer tela.</p>
+          </article>
+        </div>
+
+        <div class="whatsnew-cta-row">
+          <a href="#download" class="btn btn-primary" data-cfg-href="directApkUrl" target="_blank" rel="noopener">
+            ⬇ Baixar LP Beatstation v<span data-cfg="version">39.0</span> (APK Oficial)
+          </a>
+          <a href="#demo" class="btn btn-ghost">🎛 Testar Demo Web Grátis</a>
         </div>
       </div>
     </section>
@@ -388,6 +464,80 @@
             <h3>Saída Dupla Bluetooth + Retorno</h3>
             <p>Toque na caixa Bluetooth enquanto ouve o retorno no alto-falante do celular, fone P2 ou adaptador USB-C de forma independente, com ajuste fino de atraso (0–500 ms) e proteção contra distorção nos graves.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPANION APP: LP STEMS STUDIO (AUXILIARY TOOL) -->
+    <section id="stems-companion" class="section section-alt">
+      <div class="container">
+        <div class="stems-companion-shell">
+          <div class="stems-companion-main">
+            <span class="led-pill magenta" style="align-self:flex-start;">App Auxiliar • Complemento para DJs</span>
+            <h2>LP Stems Studio <span class="stems-ver-badge">v4.5 TURBO</span></h2>
+            <p class="stems-companion-lead">
+              Enquanto o <strong>LP Beatstation Studio</strong> é o seu <strong>estúdio principal de 128 pads e performance ao vivo</strong>,
+              o <strong>LP Stems Studio</strong> entra como <strong>ferramenta complementar</strong> para extrair áudios, separar faixas e preparar samples e montagens com rapidez antes de jogar para os pads.
+            </p>
+
+            <div class="stems-mini-grid">
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">✂️</span>
+                <div>
+                  <strong>Editor Multipista Profissional</strong>
+                  <span>Corte, seleção de regiões e ajustes na faixa inteira ou só no trecho marcado.</span>
+                </div>
+              </div>
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">🎯</span>
+                <div>
+                  <strong>Marcação &amp; Fatiamento Automático</strong>
+                  <span>Partes (pt1, pt2, pt3...) por tempo (4s–64s), compasso (1–64, x2) ou livre (IN/OUT).</span>
+                </div>
+              </div>
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">↩️</span>
+                <div>
+                  <strong>Desfazer, Refazer &amp; Original</strong>
+                  <span>Histórico completo de edição com retorno imediato ao áudio intacto.</span>
+                </div>
+              </div>
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">〰️</span>
+                <div>
+                  <strong>Waveform HD &amp; Áudio Contínuo</strong>
+                  <span>Pico e corpo RMS em alta definição sem queda de volume ao arrastar a agulha.</span>
+                </div>
+              </div>
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">💾</span>
+                <div>
+                  <strong>Exportação WAV 24-bit &amp; ZIP</strong>
+                  <span>Exporte em pasta ou ZIP apenas os stems desejados, inclusive direto do Histórico.</span>
+                </div>
+              </div>
+              <div class="stems-mini-item">
+                <span class="stems-mini-ico">📱</span>
+                <div>
+                  <strong>Tela Cheia Imersiva</strong>
+                  <span>Barra de navegação recolhe automaticamente ao abrir ou retornar ao aplicativo.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="stems-companion-cta">
+            <span class="stems-cta-kicker">Fluxo Ideal de Produção</span>
+            <ol class="stems-flow-list">
+              <li>Extraia e separe os stems no <strong>LP Stems Studio</strong></li>
+              <li>Fatie e exporte em <strong>WAV 24-bit</strong> ou <strong>.ZIP</strong></li>
+              <li>Carregue e toque ao vivo nos 128 pads do <strong>LP Beatstation Studio</strong></li>
+            </ol>
+            <a href="https://www.mediafire.com/file/f65o2zzezezt38l/LPStemsStudio_v4.5_TURBO+(1).apk/file" target="_blank" rel="noopener" class="btn btn-magenta" id="stemsCompanionDownloadBtn">
+              ⬇ Baixar LP Stems Studio
+            </a>
+            <span class="stems-cta-note">App auxiliar opcional • APK Android (MediaFire)</span>
+          </aside>
         </div>
       </div>
     </section>
@@ -602,14 +752,14 @@
 
           <div class="download-card">
             <span class="led-pill amber" style="align-self:flex-start;">Alternativa • Link Fixo Oficial</span>
-            <h3>APK Oficial (v<span data-cfg="version">33.0</span>)</h3>
+            <h3>APK Oficial (v<span data-cfg="version">39.0</span>)</h3>
             <ul class="download-list">
-              <li>Download direto sempre atualizado no mesmo endereço</li>
+              <li>Download direto oficial via GitHub Releases</li>
               <li>Ideal para testes e aparelhos sem Google Play</li>
               <li>Requisitos: <span data-cfg="minAndroid">Android 7.0+</span> em modo paisagem</li>
               <li>Para atualizar sem perder kits, instale por cima</li>
             </ul>
-            <a href="#" data-cfg-href="directApkUrl" target="_blank" rel="noopener" class="btn btn-secondary">
+            <a href="https://github.com/Luizfe224056/lp-beatstation/releases/download/latest/LP-Beatstation-Studio-Oficial.apk" data-cfg-href="directApkUrl" target="_blank" rel="noopener" class="btn btn-secondary">
               ⬇ Baixar APK Oficial
             </a>
           </div>
@@ -617,15 +767,24 @@
 
         <div class="extra-downloads" id="extraDownloads"></div>
 
+        <div class="other-apps-block hidden" id="otherAppsBlock">
+          <div class="other-apps-head">
+            <span class="led-pill magenta">Ecossistema • App Auxiliar Oficial</span>
+            <h3>Aplicativo Complementar para DJs &amp; Produtores</h3>
+            <p>Ferramenta auxiliar oficial para extrair áudios, separar stems e preparar samples para o LP Beatstation Studio.</p>
+          </div>
+          <div class="other-apps-grid" id="otherAppsGrid"></div>
+        </div>
+
         <div class="changelog-box" id="changelog">
           <h4>🚀 Novidades da Versão <span data-cfg="version">39.0</span> (Build <span data-cfg="versionCode">39</span>)</h4>
           <ul class="download-list" id="changelogList">
-            <li>Agulha de reprodução em tempo real no painel esquerdo e dentro de cada pad tocando, com opacidade da waveform ajustável de 0% a 100%.</li>
-            <li>Contagem regressiva de 10 segundos nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental) + Ordem de Execução (#1, #2, #3...) no modo Editar Pad.</li>
-            <li>Novo Temporizador da Faixa por pad (-M:SS em destaque nos últimos 10s).</li>
-            <li>Aumento de ganho master em +3.5 dB com limiter suave anti-clipping.</li>
-            <li>Correção definitiva de áudio e samples ao minimizar/voltar para o app (cache até 15 min, autorrecuperação automática e no Debug).</li>
-            <li>Menu Editar Pad com rolagem vertical fluida e cabeçalho fixo no modo paisagem.</li>
+            <li>Agulha em tempo real nos pads: acompanhe o andamento da faixa diretamente dentro de cada pad tocando, com ajuste de transparência da onda de 0% a 100%.</li>
+            <li>Contagem regressiva de 10s por stem: ao faltar 10 segundos para o fim de um vocal, bateria, baixo ou instrumental, os pads do mesmo stem exibem a contagem para entrar no tempo exato.</li>
+            <li>Ordem de execução e temporizador por faixa: organize a sequência de toque (#1, #2, #3...) e ative o tempo restante (-M:SS) individualmente no modo Editar Pad.</li>
+            <li>Som mais forte (+3.5 dB master): ganho de saída aumentado com limiter suave anti-clipping para um áudio mais encorpado e limpo.</li>
+            <li>Maior estabilidade ao minimizar ou trocar de app: suporte aprimorado para faixas longas (cache até 15 minutos) e recuperação automática dos samples em segundo plano.</li>
+            <li>Menu Editar Pad com rolagem: cabeçalho fixo e rolagem vertical fluida no modo paisagem para acessar todas as opções com facilidade.</li>
           </ul>
         </div>
       </div>
@@ -646,7 +805,7 @@
             <p>Tire dúvidas sobre recursos, ativações ou áudio Bluetooth direto pelos nossos canais oficiais.</p>
             <div class="social-pills" id="socialLinksBox">
               <a href="https://wa.me/5521993038280?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20LP%20Beatstation%20Studio." class="social-pill" id="linkWhatsapp" target="_blank" rel="noopener">📱 WhatsApp</a>
-              <a href="https://www.instagram.com/amorim.lipeh?cnvx=MTNxdWNkeGpsbXhi" class="social-pill" id="linkInstagram" target="_blank" rel="noopener">📸 Instagram</a>
+              <a href="https://www.instagram.com/lp_beatstation?knvt=cGNkcDNpYjNwOWV4" class="social-pill" id="linkInstagram" target="_blank" rel="noopener">📸 Instagram</a>
               <a href="#" class="social-pill" id="linkTelegram" target="_blank" rel="noopener" style="display:none;">✈️ Telegram</a>
               <a href="#" class="social-pill" id="linkYoutube" target="_blank" rel="noopener" style="display:none;">▶ YouTube</a>
               <a href="#" class="social-pill" id="linkTiktok" target="_blank" rel="noopener" style="display:none;">🎵 TikTok</a>
@@ -731,10 +890,10 @@
             <img src="./assets/icon-512.png" alt="LP Beatstation Studio" width="38" height="38" class="footer-logo" />
             <div>
               <div class="footer-brand-name">LP Beatstation Studio</div>
-              <div class="footer-brand-sub">VERSÃO <span data-cfg="version">33.0</span> • ESTÚDIO MÓVEL</div>
+              <div class="footer-brand-sub">VERSÃO <span data-cfg="version">39.0</span> • ESTÚDIO MÓVEL</div>
             </div>
           </div>
-          <p class="footer-desc">Sampler e estação de produção musical em modo paisagem para Android: 128 pads 3D, Waveform 64×, 808 synth, Stems e Saída Dupla Bluetooth.</p>
+          <p class="footer-desc">Sampler e estação de produção musical em modo paisagem para Android: 128 pads 3D com agulha ao vivo, contagem 10s por stem, +3.5 dB master, Waveform 64× e Saída Dupla Bluetooth.</p>
           <div class="footer-status"><span class="led-dot"></span> Canais oficiais e downloads verificados</div>
         </div>
 
@@ -809,9 +968,9 @@
       <span class="update-alert-badge"><span class="led-dot"></span> NOVA ATUALIZAÇÃO</span>
       <button type="button" class="update-alert-close" id="updateAlertClose" aria-label="Fechar aviso de atualização">×</button>
     </div>
-    <h3 class="update-alert-title" id="updateAlertTitle">Nova versão disponível!</h3>
-    <p class="update-alert-msg" id="updateAlertMsg">Confira as melhorias mais recentes do LP Beatstation Studio.</p>
-    <div class="update-alert-meta" id="updateAlertMeta">Versão 33.0 • Build 33</div>
+    <h3 class="update-alert-title" id="updateAlertTitle">Nova atualização v39.0 disponível!</h3>
+    <p class="update-alert-msg" id="updateAlertMsg">Agulha em tempo real nos pads, contagem 10s por stem, ordem de execução e som +3.5 dB master.</p>
+    <div class="update-alert-meta" id="updateAlertMeta">Versão 39.0 • Build 39</div>
     <div class="update-alert-actions">
       <a href="#" id="updateAlertDownloadBtn" target="_blank" rel="noopener" class="btn btn-primary">⬇ Baixar APK</a>
       <a href="#changelog" id="updateAlertNotesBtn" class="btn btn-ghost">Ver novidades</a>
@@ -1447,9 +1606,20 @@
     </div>
   </div>
 
+  <!-- MOBILE STICKY QUICK ACTION BAR (SHOWN <= 720px) -->
+  <nav class="mobile-quick-bar" aria-label="Ações rápidas">
+    <a href="#demo" class="mqb-btn mqb-demo">
+      <span class="demo-live-dot" aria-hidden="true"></span>
+      <span>Demo Grátis</span>
+    </a>
+    <a href="#download" class="mqb-btn mqb-dl">
+      <span>⬇ Baixar v<span data-cfg="version">39.0</span></span>
+    </a>
+  </nav>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=39"></script>
+  <script src="./app.js?v=42"></script>
   <script src="./web-demo.js?v=39"></script>
 </body>
 </html>
