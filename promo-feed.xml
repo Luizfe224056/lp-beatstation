@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
-    <title>LP Beatstation Studio — Novidades &amp; Dicas</title>
-    <link>https://luizfe224056.github.io/lp-beatstation</link>
-    <description>Feed oficial de novidades, tutoriais e lançamentos do LP Beatstation Studio (v39.0).</description>
+    <title>LP Beatstation Studio — Novidades &amp; Anuncios</title>
+    <link>https://lp-beatstation.vercel.app</link>
+    <description>Feed oficial automatico com imagens e novidades do LP Beatstation Studio (v39.0).</description>
     <language>pt-BR</language>
-    <lastBuildDate>Sat, 26 Dec 2026 23:25:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 08:20:58 GMT</lastBuildDate>
     <item>
-      <title>LP Beatstation Studio v39.0: Agulha nos Pads, Contagem 10s por Stem e +3.5 dB Master</title>
-      <link>https://luizfe224056.github.io/lp-beatstation/#download</link>
-      <guid isPermaLink="false">lp-beatstation-2026-12-26-v39</guid>
-      <pubDate>Sat, 26 Dec 2026 23:25:00 GMT</pubDate>
-      <description>Nova versão v39.0 (Build 39): agulha em tempo real dentro de cada pad com opacidade 0–100%, contagem regressiva de 10s por stem, ordem de execução e temporizador por faixa, som mais forte (+3.5 dB master com limiter suave) e estabilidade em segundo plano com cache de até 15 minutos.</description>
+      <title>LP Beatstation Studio v39.0: Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems</title>
+      <link>https://lp-beatstation.vercel.app/#download</link>
+      <guid isPermaLink="false">lp-beatstation-2026-12-27-39</guid>
+      <pubDate>Sun, 27 Dec 2026 08:20:58 GMT</pubDate>
+      <description>Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis em https://lp-beatstation.vercel.app</description>
+      <enclosure url="https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg" type="image/jpeg" length="180000" />
+      <media:content url="https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg" medium="image" type="image/jpeg" />
     </item>
   </channel>
 </rss>

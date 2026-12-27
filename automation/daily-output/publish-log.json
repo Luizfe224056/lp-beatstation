@@ -1,0 +1,28 @@
+{
+  "executedAt": "2026-12-27T09:54:03.374Z",
+  "date": "2026-12-27",
+  "theme": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
+  "mediaBase": "https://raw.githubusercontent.com/Luizfe224056/lp-beatstation/main/automation/generated",
+  "results": {
+    "buffer": {
+      "status": "skipped",
+      "note": "BUFFER_API_KEY nao configurada."
+    },
+    "telegram": {
+      "status": "skipped",
+      "note": "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID nao configurados."
+    },
+    "facebookPage": {
+      "status": "skipped",
+      "note": "META_ACCESS_TOKEN / FB_PAGE_ID nao configurados."
+    },
+    "instagramFeed": {
+      "status": "skipped",
+      "note": "META_ACCESS_TOKEN / IG_USER_ID nao configurados."
+    },
+    "instagramReel": {
+      "status": "skipped",
+      "note": "META_ACCESS_TOKEN / IG_USER_ID nao configurados."
+    }
+  }
+}
