@@ -11,15 +11,15 @@
   "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
   "banner": {
     "enabled": true,
-    "badge": "ATUALIZAÇÃO v36.0",
-    "text": "Nova versão v36.0 disponível! LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "badge": "ATUALIZAÇÃO v39.0",
+    "text": "Nova versão v39.0 disponível! LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
     "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
   },
   "updateAlert": {
     "enabled": true,
-    "title": "Nova atualização v36.0 disponível!",
-    "message": "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "title": "Nova atualização v39.0 disponível!",
+    "message": "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
     "publishedAt": "2026-12-26T16:25:15Z"
   },
   "contacts": {
@@ -34,7 +34,7 @@
   },
   "downloads": {
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/31rauqwu2siud23\/LPBeatstationStudio_v36.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/www.mediafire.com\/file\/uu8yddgh4nbd2gt\/LPBeatstationStudio_v39.0_EXTERNO.apk\/file",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
@@ -125,7 +125,13 @@
     }
   ],
   "changelog": [
-    "LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
-    "Novidades: Remoção completa de limites de duração nos pads (vozes e músicas completas de 4+ minutos tocam inteiras), edição individual de BPM por pad isolada do Master, salvamento de cortes e FX 100% preservados, e estabilidade aprimorada na Saída Dupla Bluetooth."
+    "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
+    "Novidades da v39.0:",
+    "Agulha em tempo real dentro dos pads (opacidade 0–100%).",
+    "Contagem regressiva de 10s nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental).",
+    "Ordem de Execução (#1, #2, #3...) e Temporizador por faixa no Editar Pad.",
+    "Ganho master +3.5 dB com limiter suave anti-clipping.",
+    "Correção definitiva de áudio\/samples ao minimizar ou voltar ao app (cache até 15 min + autorrecuperação).",
+    "Menu Editar Pad com rolagem vertical fluida e cabeçalho fixo."
   ]
 }
