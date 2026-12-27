@@ -2,16 +2,16 @@
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>LP Beatstation Studio — Novidades &amp; Anuncios</title>
-    <link>https://lp-beatstation.vercel.app</link>
+    <link>https://luizfe224056.github.io/lp-beatstation</link>
     <description>Feed oficial automatico com imagens e novidades do LP Beatstation Studio (v39.0).</description>
     <language>pt-BR</language>
-    <lastBuildDate>Sun, 27 Dec 2026 08:20:58 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 10:11:06 GMT</lastBuildDate>
     <item>
       <title>LP Beatstation Studio v39.0: Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems</title>
-      <link>https://lp-beatstation.vercel.app/#download</link>
+      <link>https://luizfe224056.github.io/lp-beatstation/#download</link>
       <guid isPermaLink="false">lp-beatstation-2026-12-27-39</guid>
-      <pubDate>Sun, 27 Dec 2026 08:20:58 GMT</pubDate>
-      <description>Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis em https://lp-beatstation.vercel.app</description>
+      <pubDate>Sun, 27 Dec 2026 10:11:06 GMT</pubDate>
+      <description>Toque sem medo na caixa Bluetooth com monitoramento dedicado em tempo real! Sincronia de 0 a 500 ms entre Bluetooth e alto-falante/P2. E use o LP Stems Studio como app auxiliar para extrair samples. Teste gratis em https://luizfe224056.github.io/lp-beatstation</description>
       <enclosure url="https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg" type="image/jpeg" length="180000" />
       <media:content url="https://luizfe224056.github.io/lp-beatstation/automation/generated/post-feed-1080x1080.jpg" medium="image" type="image/jpeg" />
     </item>
