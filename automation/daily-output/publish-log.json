@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-27T10:28:09.469Z",
+  "executedAt": "2026-12-27T15:39:46.663Z",
   "date": "2026-12-27",
   "theme": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
   "mediaBase": "https://raw.githubusercontent.com/Luizfe224056/lp-beatstation/main/automation/generated",
@@ -11,19 +11,19 @@
           "channel": "Lp BeatStation Studio",
           "service": "facebook",
           "type": "post",
-          "id": "6b30e81ed03096894374b903"
+          "id": "6b3131294276e63d639476bf"
         },
         {
           "channel": "lp_beatstation",
           "service": "instagram",
           "type": "post",
-          "id": "6b30e823d03096894374bb5f"
+          "id": "6b31312fcd21efd2629dd77a"
         },
         {
           "channel": "lp_beatstation",
           "service": "instagram",
           "type": "reel",
-          "id": "6b30e82f099bea9d03f69be7"
+          "id": "6b313138099bea9d03139208"
         }
       ],
       "errors": [],
