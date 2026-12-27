@@ -1,8 +1,8 @@
 {
   "appName": "LP Beatstation Studio",
   "tagline": "Estação de Produção Musical e Sampler Profissional para Android",
-  "version": "39.0",
-  "versionCode": 39,
+  "version": "40.",
+  "versionCode": 40,
   "updatedAt": "2026-12-27",
   "minAndroid": "Android 7.0+",
   "architecture": "Modo Paisagem • Auto-DPI",
@@ -11,16 +11,16 @@
   "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
   "banner": {
     "enabled": true,
-    "badge": "ATUALIZAÇÃO v34.0",
-    "text": "Nova versão v40.0 disponível! LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
+    "badge": "ATUALIZAÇÃO v40.",
+    "text": "Nova versão v40. disponível! LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
     "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
   },
   "updateAlert": {
     "enabled": true,
-    "title": "Nova atualização v40.0 disponível!",
+    "title": "Nova atualização v40. disponível!",
     "message": "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
-    "publishedAt": "2026-12-27T07:01:39Z"
+    "publishedAt": "2026-12-27T17:50:53Z"
   },
   "contacts": {
     "primaryEmail": "lpbeatstation@gmail.com",
@@ -34,7 +34,7 @@
   },
   "downloads": {
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/uu8yddgh4nbd2gt\/LPBeatstationStudio_v39.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
@@ -126,7 +126,7 @@
   ],
   "changelog": [
     "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
-    "Novidades da v40.0:",
+    "Novidades da v39.0:",
     "Agulha em tempo real dentro dos pads (opacidade 0–100%).",
     "Contagem regressiva de 10s nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental).",
     "Ordem de Execução (#1, #2, #3...) e Temporizador por faixa no Editar Pad.",
