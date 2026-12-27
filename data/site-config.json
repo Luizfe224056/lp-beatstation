@@ -1,9 +1,9 @@
 {
   "appName": "LP Beatstation Studio",
   "tagline": "Estação de Produção Musical e Sampler Profissional para Android",
-  "version": "36.0",
-  "versionCode": 36,
-  "updatedAt": "2026-12-26",
+  "version": "39.0",
+  "versionCode": 39,
+  "updatedAt": "2026-12-27",
   "minAndroid": "Android 7.0+",
   "architecture": "Modo Paisagem • Auto-DPI",
   "engineSpec": "DSP 44.1 \/ 48 kHz • Saída Dupla Bluetooth",
@@ -12,7 +12,7 @@
   "banner": {
     "enabled": true,
     "badge": "ATUALIZAÇÃO v39.0",
-    "text": "Nova versão v39.0 disponível! LP Beatstation Studio v36.0 — Áudios Longos Sem Limites & BPM Individual",
+    "text": "Nova versão v39.0 disponível! LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
     "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
   },
@@ -20,7 +20,7 @@
     "enabled": true,
     "title": "Nova atualização v39.0 disponível!",
     "message": "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
-    "publishedAt": "2026-12-26T16:25:15Z"
+    "publishedAt": "2026-12-27T06:59:18Z"
   },
   "contacts": {
     "primaryEmail": "lpbeatstation@gmail.com",
@@ -34,7 +34,7 @@
   },
   "downloads": {
     "playStoreUrl": "https:\/\/play.google.com\/store\/apps\/details?id=com.aistudio.beatstationxl.mpxkqt",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/uu8yddgh4nbd2gt\/LPBeatstationStudio_v39.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
