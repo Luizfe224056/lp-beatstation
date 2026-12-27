@@ -20,7 +20,7 @@
     "enabled": true,
     "title": "Nova atualização v40. disponível!",
     "message": "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
-    "publishedAt": "2026-12-27T17:50:53Z"
+    "publishedAt": "2026-12-27T19:53:02Z"
   },
   "contacts": {
     "primaryEmail": "lpbeatstation@gmail.com",
@@ -49,7 +49,7 @@
       }
     ],
     "mediafireApkUrl": "",
-    "directApkUrl": "https:\/\/www.mediafire.com\/file\/aape8izr6u263i9\/LPBeatstationStudio_v40.0_EXTERNO.apk\/file",
+    "directApkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk",
     "releaseNotesUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/tag\/latest",
     "extraLinks": [
       {
@@ -137,12 +137,12 @@
   ],
   "changelog": [
     "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
-    "Novidades da v39.0:",
-    "Agulha em tempo real dentro dos pads (opacidade 0–100%).",
-    "Contagem regressiva de 10s nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental).",
-    "Ordem de Execução (#1, #2, #3...) e Temporizador por faixa no Editar Pad.",
+    "Novidades da v40.0:",
+    "Importar pasta inteira nos pads com 1 clique (proteção de RAM).",
+    "Nova janela PASTAS com busca rápida no app e no celular + prévia.",
+    "Agulha em tempo real nos pads e contagem de 10s por stem.",
+    "Ordem de Execução (#1, #2...) e Temporizador por faixa.",
     "Ganho master +3.5 dB com limiter suave anti-clipping.",
-    "Correção definitiva de áudio\/samples ao minimizar ou voltar ao app (cache até 15 min + autorrecuperação).",
-    "Menu Editar Pad com rolagem vertical fluida e cabeçalho fixo."
+    "Áudio estável ao minimizar e sincronização em nuvem atualizada."
   ]
 }
