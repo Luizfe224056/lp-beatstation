@@ -5,8 +5,8 @@
 window.LP_SITE_CONFIG = {
   appName: "LP Beatstation Studio",
   tagline: "Estação de Produção Musical e Sampler Profissional para Android",
-  version: "33.0",
-  versionCode: 33,
+  version: "39.0",
+  versionCode: 39,
   minAndroid: "Android 7.0+",
   architecture: "Modo Paisagem • Auto-DPI",
   engineSpec: "DSP 44.1 / 48 kHz • Saída Dupla Bluetooth",
