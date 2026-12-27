@@ -11,15 +11,15 @@
   "agentsUrl": "https:\/\/luizfe224056.github.io\/lp-beatstation\/agentes.html",
   "banner": {
     "enabled": true,
-    "badge": "ATUALIZAÇÃO v39.0",
-    "text": "Nova versão v39.0 disponível! LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
+    "badge": "ATUALIZAÇÃO v34.0",
+    "text": "Nova versão v40.0 disponível! LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
     "linkText": "Baixar agora",
     "linkUrl": "https:\/\/github.com\/Luizfe224056\/lp-beatstation\/releases\/download\/latest\/LP-Beatstation-Studio-Oficial.apk"
   },
   "updateAlert": {
     "enabled": true,
-    "title": "Nova atualização v39.0 disponível!",
-    "message": "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
+    "title": "Nova atualização v40.0 disponível!",
+    "message": "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
     "publishedAt": "2026-12-27T07:01:39Z"
   },
   "contacts": {
@@ -125,8 +125,8 @@
     }
   ],
   "changelog": [
-    "LP Beatstation Studio v39.0 — Áudios Longos Sem Limites & BPM Individual",
-    "Novidades da v39.0:",
+    "LP Beatstation Studio v40.0 — Áudios Longos Sem Limites & BPM Individual",
+    "Novidades da v40.0:",
     "Agulha em tempo real dentro dos pads (opacidade 0–100%).",
     "Contagem regressiva de 10s nos pads do mesmo stem (Vocal, Bateria, Baixo, Instrumental).",
     "Ordem de Execução (#1, #2, #3...) e Temporizador por faixa no Editar Pad.",
