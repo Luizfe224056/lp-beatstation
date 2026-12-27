@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-27T10:15:51.595Z",
+  "generatedAt": "2026-12-27T10:22:42.522Z",
   "date": "2026-12-27",
   "theme": "Saida Dupla Bluetooth + Retorno + App Auxiliar LP Stems",
   "files": {
     "feedImage": {
       "path": "automation/generated/post-feed-1080x1080.jpg",
-      "bytes": 138789
+      "bytes": 145251
     },
     "storyImage": {
       "path": "automation/generated/story-reel-1080x1920.jpg",
-      "bytes": 178351
+      "bytes": 183930
     },
     "reelVideo": {
       "path": "automation/generated/reel-promo-1080x1920.mp4",
-      "bytes": 995521
+      "bytes": 1142092
     }
   }
 }
