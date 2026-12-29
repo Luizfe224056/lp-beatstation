@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-28T21:45:19.147Z",
-  "date": "2026-12-28",
+  "generatedAt": "2026-12-29T19:18:50.101Z",
+  "date": "2026-12-29",
   "version": "33.0",
   "siteUrl": "https://luizfe224056.github.io/lp-beatstation",
-  "themeOfDay": "Dual Audio Bluetooth + Alto-falante em Tempo Real",
+  "themeOfDay": "Waveform Chopper com Zoom 64× Não-Destrutivo",
   "agents": [
     {
       "id": "01",
       "name": "Agente 01 — SEO & Sitemap Keeper",
       "mode": "auto",
       "modeLabel": "Auto 100% Grátis",
-      "output": "sitemap.xml atualizado com <lastmod>2026-12-28</lastmod> (URL base: https://luizfe224056.github.io/lp-beatstation)."
+      "output": "sitemap.xml atualizado com <lastmod>2026-12-29</lastmod> (URL base: https://luizfe224056.github.io/lp-beatstation)."
     },
     {
       "id": "02",
@@ -24,35 +24,35 @@
       "name": "Agente 03 — Roteirista YouTube Shorts (25s)",
       "mode": "copy",
       "modeLabel": "Roteiro Diário Pronto",
-      "output": "[0-3s GANCHO] \"Você já tentou tocar pads na caixa Bluetooth e sofreu com atraso? Olha isso no celular!\"\n[3-15s DEMO] Grave a tela em modo paisagem usando o recurso: Dual Audio Bluetooth + Alto-falante em Tempo Real.\n[15-22s PROVA] Mostre o áudio limpo e a frase: \"Toca na caixa Bluetooth e monitora no alto-falante ou fone P2 ao mesmo tempo com buffer lock-free.\"\n[22-25s CTA] \"Link grátis no comentário fixado — LP Beatstation Studio!\"\n\nTags: #beatmaker #djbrasil #funkbr #sampler #produçãomusical #bluetoothaudio #android"
+      "output": "[0-3s GANCHO] \"Tirar milissegundo de silêncio no começo do sample sem cortar o final da música!\"\n[3-15s DEMO] Grave a tela em modo paisagem usando o recurso: Waveform Chopper com Zoom 64× Não-Destrutivo.\n[15-22s PROVA] Mostre o áudio limpo e a frase: \"720 amostras na tela, Zoom 64x com pinça, SALVAR NO PAD 100% não-destrutivo e Delay dedicado por pad.\"\n[22-25s CTA] \"Link grátis no comentário fixado — LP Beatstation Studio!\"\n\nTags: #samplechopper #beatmaking #trapbr #mpc #bailefunk #androidstudio #musica"
     },
     {
       "id": "04",
       "name": "Agente 04 — Criador TikTok & Reels",
       "mode": "copy",
       "modeLabel": "Legenda Viral Pronta",
-      "output": "Você já tentou tocar pads na caixa Bluetooth e sofreu com atraso? Olha isso no celular!\n\nToca na caixa Bluetooth e monitora no alto-falante ou fone P2 ao mesmo tempo com buffer lock-free.\nE o melhor: o Banco A é grátis com até 3 áudios seus direto do celular!\n\n👇 Comente \"PADS\" que eu mando o link direto ou acesse na bio:\nhttps://luizfe224056.github.io/lp-beatstation\n\n#beatmaker #djbrasil #funkbr #sampler #produçãomusical #bluetoothaudio #android"
+      "output": "Tirar milissegundo de silêncio no começo do sample sem cortar o final da música!\n\n720 amostras na tela, Zoom 64x com pinça, SALVAR NO PAD 100% não-destrutivo e Delay dedicado por pad.\nE o melhor: o Banco A é grátis com até 3 áudios seus direto do celular!\n\n👇 Comente \"PADS\" que eu mando o link direto ou acesse na bio:\nhttps://luizfe224056.github.io/lp-beatstation\n\n#samplechopper #beatmaking #trapbr #mpc #bailefunk #androidstudio #musica"
     },
     {
       "id": "05",
       "name": "Agente 05 — Especialista em Carrossel Instagram",
       "mode": "copy",
       "modeLabel": "5 Slides Prontos",
-      "output": "Slide 1 (Capa): Dual Audio Bluetooth + Alto-falante em Tempo Real direto no Android 🎛️\nSlide 2 (Dor): App de pad travando ou atrasando no Bluetooth acaba com o show.\nSlide 3 (Solução): Toca na caixa Bluetooth e monitora no alto-falante ou fone P2 ao mesmo tempo com buffer lock-free.\nSlide 4 (Extra): 128 Pads, Zoom 64×, 808 Synth, Stems e Bounce WAV 24-bit.\nSlide 5 (CTA): Teste grátis o Banco A hoje → https://luizfe224056.github.io/lp-beatstation"
+      "output": "Slide 1 (Capa): Waveform Chopper com Zoom 64× Não-Destrutivo direto no Android 🎛️\nSlide 2 (Dor): App de pad travando ou atrasando no Bluetooth acaba com o show.\nSlide 3 (Solução): 720 amostras na tela, Zoom 64x com pinça, SALVAR NO PAD 100% não-destrutivo e Delay dedicado por pad.\nSlide 4 (Extra): 128 Pads, Zoom 64×, 808 Synth, Stems e Bounce WAV 24-bit.\nSlide 5 (CTA): Teste grátis o Banco A hoje → https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "06",
       "name": "Agente 06 — Comunidades & Fóruns (Reddit / Discord)",
       "mode": "copy",
       "modeLabel": "Post Educativo (Anti-Spam)",
-      "output": "Título: Fiz um sampler standalone para Android focado em palco (Dual Audio Bluetooth + Alto-falante em Tempo Real)\n\nFala galera! Queria compartilhar uma dica técnica que implementei no LP Beatstation Studio (v33.0): Toca na caixa Bluetooth e monitora no alto-falante ou fone P2 ao mesmo tempo com buffer lock-free.\nO Banco A (+3 áudios próprios) é grátis pra quem quiser testar e me dar feedback real de latência no aparelho de vocês: https://luizfe224056.github.io/lp-beatstation"
+      "output": "Título: Fiz um sampler standalone para Android focado em palco (Waveform Chopper com Zoom 64× Não-Destrutivo)\n\nFala galera! Queria compartilhar uma dica técnica que implementei no LP Beatstation Studio (v33.0): 720 amostras na tela, Zoom 64x com pinça, SALVAR NO PAD 100% não-destrutivo e Delay dedicado por pad.\nO Banco A (+3 áudios próprios) é grátis pra quem quiser testar e me dar feedback real de latência no aparelho de vocês: https://luizfe224056.github.io/lp-beatstation"
     },
     {
       "id": "07",
       "name": "Agente 07 — Broadcast WhatsApp & Telegram",
       "mode": "api",
       "modeLabel": "Pronto + Bot Opcional",
-      "output": "🔥 *LP Beatstation Studio v33.0 (Android)*\n\nHoje o destaque é: *Dual Audio Bluetooth + Alto-falante em Tempo Real*\nToca na caixa Bluetooth e monitora no alto-falante ou fone P2 ao mesmo tempo com buffer lock-free.\n\n✅ Banco A grátis (+3 áudios seus)\n✅ 128 Pads, Zoom 64×, 808 Synth, Stems e WAV 24-bit\n\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n\n[Status Bot Telegram]: Pronto para copiar (opcional: configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID para disparo automático 100% grátis)."
+      "output": "🔥 *LP Beatstation Studio v33.0 (Android)*\n\nHoje o destaque é: *Waveform Chopper com Zoom 64× Não-Destrutivo*\n720 amostras na tela, Zoom 64x com pinça, SALVAR NO PAD 100% não-destrutivo e Delay dedicado por pad.\n\n✅ Banco A grátis (+3 áudios seus)\n✅ 128 Pads, Zoom 64×, 808 Synth, Stems e WAV 24-bit\n\n▶ Google Play: https://play.google.com/store/apps/details?id=com.aistudio.beatstationxl.mpxkqt\n🌐 Site oficial: https://luizfe224056.github.io/lp-beatstation\n\n[Status Bot Telegram]: Pronto para copiar (opcional: configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID para disparo automático 100% grátis)."
     },
     {
       "id": "08",
@@ -66,14 +66,14 @@
       "name": "Agente 09 — Cluster de Hashtags (PT / EN / ES)",
       "mode": "auto",
       "modeLabel": "Rotação Diária",
-      "output": "PT-BR:\n#beatmaker #djbrasil #funkbr #sampler #produçãomusical #bluetoothaudio #android\n\nEN:\n#beatmaker #fingerdrumming #androidproducer #sampler #dualaudio #mobilemusic\n\nES:\n#productormusical #djandroid #sampler #ritmos #beatmakerlatino"
+      "output": "PT-BR:\n#samplechopper #beatmaking #trapbr #mpc #bailefunk #androidstudio #musica\n\nEN:\n#samplechop #mpcworkflow #boombap #trapbeats #fingerdrums #musicapp\n\nES:\n#samplear #beats #traplatino #produccionmusical #appdedj"
     },
     {
       "id": "10",
       "name": "Agente 10 — Pitch para DJs & Criadores (Parceria R$0)",
       "mode": "copy",
       "modeLabel": "DM Personalizada",
-      "output": "Salve [NOME]! Acompanho seus vídeos de [ESTILO] e curti demais sua pegada.\nSou criador do LP Beatstation Studio (sampler Android 128 pads com Dual Audio Bluetooth + Alto-falante em Tempo Real).\nPosso liberar uma chave VIP anual grátis pra você testar no seu setup e, se curtir de verdade, gravar um review sincero? Link: https://luizfe224056.github.io/lp-beatstation"
+      "output": "Salve [NOME]! Acompanho seus vídeos de [ESTILO] e curti demais sua pegada.\nSou criador do LP Beatstation Studio (sampler Android 128 pads com Waveform Chopper com Zoom 64× Não-Destrutivo).\nPosso liberar uma chave VIP anual grátis pra você testar no seu setup e, se curtir de verdade, gravar um review sincero? Link: https://luizfe224056.github.io/lp-beatstation"
     }
   ]
 }
